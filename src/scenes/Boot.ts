@@ -23,6 +23,12 @@ const ART_MAP: Record<string, string> = {
   tile_wall: 'assets/tiles/tile_wall.png',
   player: 'assets/sprites/player.png',
   npc_onc: 'assets/sprites/npc_onc.png',
+  // ward furniture (pixel-art props, background-stripped)
+  prop_bed: 'assets/props/prop_bed.png',
+  prop_plant: 'assets/props/prop_plant.png',
+  prop_desk: 'assets/props/prop_desk.png',
+  prop_chair: 'assets/props/prop_chair.png',
+  prop_bench: 'assets/props/prop_bench.png',
   blob: 'assets/sprites/blob.png',
   antibody: 'assets/sprites/antibody.png',
   nk: 'assets/sprites/nk.png',
@@ -49,7 +55,7 @@ export default class Boot extends Phaser.Scene {
 
   create(): void {
     this.makePlaceholders()
-    this.scene.start('Hub')
+    this.scene.start('Intro')
   }
 
   // ---- Procedural placeholders (only for keys real art didn't supply) ----

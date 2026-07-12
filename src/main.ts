@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { GAME_W, GAME_H, css, PAL } from './config'
 import Boot from './scenes/Boot'
+import Intro from './scenes/Intro'
 import Hub from './scenes/Hub'
 import TumorBoard from './scenes/TumorBoard'
 import MabRoom from './scenes/MabRoom'
@@ -33,7 +34,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
-  scene: [Boot, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom],
+  scene: [Boot, Intro, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom],
 })
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.

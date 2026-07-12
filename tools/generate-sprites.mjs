@@ -46,6 +46,42 @@ const ASSETS = [
     size: { width: 48, height: 48 },
     prompt: 'a single nurse character in blue scrubs, seen from a top-down 3/4 view, standing, centered, plain dark background',
   },
+
+  // Ward furniture — top-down 3/4 props to replace the procedural placeholders (Stardew-like detail).
+  // Rendered on a dark field, then background-stripped to alpha by tools/strip-bg.mjs.
+  {
+    key: 'prop_bed',
+    path: 'assets/props/prop_bed.png',
+    size: { width: 48, height: 64 },
+    prompt:
+      'a single hospital patient bed seen from a top-down three-quarter view, white sheets and a plump white pillow at the top, a neatly folded pale-blue blanket across the foot, chrome metal side rails and small wheels, centered, plain dark background',
+  },
+  {
+    key: 'prop_plant',
+    path: 'assets/props/prop_plant.png',
+    size: { width: 32, height: 40 },
+    prompt:
+      'a single leafy green potted houseplant in a terracotta pot, seen from a top-down three-quarter view, lush rounded leaves, centered, plain dark background',
+  },
+  {
+    key: 'prop_desk',
+    path: 'assets/props/prop_desk.png',
+    size: { width: 48, height: 44 },
+    prompt:
+      'a single wooden office desk seen from a top-down three-quarter view, with a small computer monitor and keyboard on top and a paper chart, centered, plain dark background',
+  },
+  {
+    key: 'prop_chair',
+    path: 'assets/props/prop_chair.png',
+    size: { width: 32, height: 36 },
+    prompt: 'a single blue clinic waiting-room chair seen from a top-down three-quarter view, centered, plain dark background',
+  },
+  {
+    key: 'prop_bench',
+    path: 'assets/props/prop_bench.png',
+    size: { width: 56, height: 32 },
+    prompt: 'a single wooden waiting-room bench with a backrest seen from a top-down three-quarter view, long and low, centered, plain dark background',
+  },
 ]
 
 async function exists(p) { try { await access(p); return true } catch { return false } }

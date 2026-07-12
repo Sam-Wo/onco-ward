@@ -178,25 +178,37 @@ export default class Hub extends Phaser.Scene {
     this.doors.push({ type, x: cx, y: cy, name: meta.name, sign })
   }
 
-  // A patient bed on its own floor bay, blanket in the case accent (its diegetic identity).
+  // A patient bed on its own floor bay. Uses the pixel-art sprite when present; the case accent
+  // rides as a small placard (its diegetic identity), with a full procedural fallback.
   private drawBed(cx: number, cy: number, accent: number): void {
-    const g = this.add.graphics().setDepth(5)
-    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 22, 42, 12)
-    g.fillStyle(PAL.bayFloor, 1).fillRoundedRect(cx - 23, cy - 24, 46, 50, 7)
-    g.fillStyle(PAL.bedFrame, 1).fillRoundedRect(cx - 16, cy - 26, 32, 50, 5)
-    g.fillStyle(PAL.sheet, 1).fillRoundedRect(cx - 13, cy - 22, 26, 42, 4)
-    g.fillStyle(PAL.cream, 1).fillRoundedRect(cx - 11, cy - 20, 22, 11, 3) // pillow
-    g.fillStyle(accent, 0.85).fillRoundedRect(cx - 13, cy - 3, 26, 23, 4) // blanket (case accent)
-    g.lineStyle(1, 0x000000, 0.12).strokeRoundedRect(cx - 13, cy - 22, 26, 42, 4)
+    const patch = this.add.graphics().setDepth(2)
+    patch.fillStyle(PAL.bayFloor, 1).fillRoundedRect(cx - 27, cy - 31, 54, 62, 8)
+    patch.lineStyle(1, PAL.wardSeam, 0.35).strokeRoundedRect(cx - 27, cy - 31, 54, 62, 8)
+    patch.fillStyle(0x000000, 0.18).fillEllipse(cx, cy + 25, 42, 12)
+    if (this.textures.exists('prop_bed')) {
+      this.add.image(cx, cy - 2, 'prop_bed').setDisplaySize(48, 62).setDepth(6)
+      this.add.rectangle(cx, cy + 22, 22, 5, accent, 0.95).setDepth(7)
+    } else {
+      const g = this.add.graphics().setDepth(6)
+      g.fillStyle(PAL.bedFrame, 1).fillRoundedRect(cx - 16, cy - 26, 32, 50, 5)
+      g.fillStyle(PAL.sheet, 1).fillRoundedRect(cx - 13, cy - 22, 26, 42, 4)
+      g.fillStyle(PAL.cream, 1).fillRoundedRect(cx - 11, cy - 20, 22, 11, 3)
+      g.fillStyle(accent, 0.85).fillRoundedRect(cx - 13, cy - 3, 26, 23, 4)
+    }
   }
 
   // An office desk + console (Tumor Board / Library / Pharmacy).
   private drawDesk(cx: number, cy: number, accent: number): void {
-    const g = this.add.graphics().setDepth(5)
-    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 16, 44, 10)
+    this.add.graphics().setDepth(2).fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 16, 44, 10)
+    if (this.textures.exists('prop_desk')) {
+      this.add.image(cx, cy - 2, 'prop_desk').setDisplaySize(46, 44).setDepth(6)
+      this.add.rectangle(cx, cy - 20, 6, 6, accent, 0.95).setDepth(7)
+      return
+    }
+    const g = this.add.graphics().setDepth(6)
     g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 22, cy - 4, 44, 22, 4)
     g.fillStyle(PAL.woodHi, 1).fillRect(cx - 22, cy - 4, 44, 4)
-    g.fillStyle(PAL.ink, 1).fillRoundedRect(cx - 12, cy - 22, 24, 16, 3) // monitor
+    g.fillStyle(PAL.ink, 1).fillRoundedRect(cx - 12, cy - 22, 24, 16, 3)
     g.fillStyle(accent, 0.9).fillRoundedRect(cx - 10, cy - 20, 20, 12, 2)
   }
 
@@ -204,25 +216,48 @@ export default class Hub extends Phaser.Scene {
     for (const [tx, ty] of [[1, 5], [28, 5], [1, 8], [28, 8], [1, 13], [28, 13]]) {
       if (this.tileAt(tx, ty) === '.') this.drawPlant(tx * TILE + TILE / 2, ty * TILE + TILE / 2)
     }
-    this.drawBench(13 * TILE, 13 * TILE + 8)
-    this.drawBench(16 * TILE, 13 * TILE + 8)
+    this.drawBench(13 * TILE + 16, 13 * TILE + 4)
+    this.drawBench(16 * TILE + 16, 13 * TILE + 4)
+    // a couple of clinic chairs flanking the offices for lived-in detail
+    for (const [tx, ty] of [[8, 6], [17, 6]]) {
+      if (this.tileAt(tx, ty) === '.') this.drawChair(tx * TILE + TILE / 2, ty * TILE + TILE / 2)
+    }
     for (const tx of [3, 12, 22]) this.drawPoster(tx * TILE + TILE / 2, 6) // on the top building wall
   }
 
+  private drawChair(cx: number, cy: number): void {
+    this.add.graphics().setDepth(2).fillStyle(0x000000, 0.14).fillEllipse(cx, cy + 10, 20, 6)
+    if (this.textures.exists('prop_chair')) {
+      this.add.image(cx, cy, 'prop_chair').setDisplaySize(26, 30).setDepth(6)
+      return
+    }
+    const g = this.add.graphics().setDepth(6)
+    g.fillStyle(PAL.scrub, 1).fillRoundedRect(cx - 9, cy - 6, 18, 14, 3)
+    g.fillStyle(PAL.antigen, 0.5).fillRoundedRect(cx - 9, cy - 12, 18, 6, 2)
+  }
+
   private drawPlant(cx: number, cy: number): void {
-    const g = this.add.graphics().setDepth(5)
-    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 12, 22, 7)
-    g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 8, cy + 4, 16, 12, 3) // pot
+    this.add.graphics().setDepth(2).fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 13, 22, 7)
+    if (this.textures.exists('prop_plant')) {
+      this.add.image(cx, cy, 'prop_plant').setDisplaySize(30, 38).setDepth(6)
+      return
+    }
+    const g = this.add.graphics().setDepth(6)
+    g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 8, cy + 4, 16, 12, 3)
     g.fillStyle(PAL.woodHi, 1).fillRect(cx - 8, cy + 4, 16, 3)
     g.fillStyle(PAL.plantLeaf, 1).fillCircle(cx, cy - 4, 11).fillCircle(cx - 8, cy + 2, 7).fillCircle(cx + 8, cy + 2, 7)
     g.fillStyle(PAL.plantHi, 1).fillCircle(cx - 3, cy - 7, 5)
   }
 
   private drawBench(cx: number, cy: number): void {
-    const g = this.add.graphics().setDepth(5)
-    g.fillStyle(0x000000, 0.14).fillEllipse(cx, cy + 12, 40, 8)
+    this.add.graphics().setDepth(2).fillStyle(0x000000, 0.14).fillEllipse(cx, cy + 12, 48, 9)
+    if (this.textures.exists('prop_bench')) {
+      this.add.image(cx, cy, 'prop_bench').setDisplaySize(54, 30).setDepth(6)
+      return
+    }
+    const g = this.add.graphics().setDepth(6)
     g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 20, cy - 2, 40, 12, 3)
-    g.fillStyle(PAL.woodHi, 1).fillRoundedRect(cx - 20, cy - 12, 40, 6, 3) // backrest
+    g.fillStyle(PAL.woodHi, 1).fillRoundedRect(cx - 20, cy - 12, 40, 6, 3)
   }
 
   private drawPoster(cx: number, cy: number): void {
