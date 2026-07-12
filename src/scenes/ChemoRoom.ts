@@ -28,20 +28,20 @@ const HEALTHY: { kind: 'marrow' | 'gut' | 'hair'; tint: number }[] = [
   { kind: 'hair', tint: PAL.scrub },
 ]
 const S_LO = 0.42
-const S_HI = 0.56 // S-phase window (~14% of the cycle)
-const TUMOR_PERIOD = 1.7 // s per full cycle (fast, but readable)
+const S_HI = 0.6 // S-phase window (~18% of the cycle) — widened slightly for more forgiving timing
+const TUMOR_PERIOD = 1.9 // s per full cycle (fast, but readable)
 const HEALTHY_PERIOD = 4.8 // s (slow)
 const TUMOR_HP = 2.6
 const BASE_DMG = 1.35
 const PULSE_CD = 0.26
 const TOX = { marrow: 15, gut: 14, hair: 11 }
-const TOX_DECAY = 3.5 // /s recovery
+const TOX_DECAY = 4.2 // /s recovery (eased slightly)
 const EFF_EVERY = 5 // kills between efflux tightenings
 const EFF_DECAY = 0.86
 const EFF_MIN = 0.55
 const COMBO_STEP = 0.07
 const COMBO_CAP = 12
-const PROLIF_INTERVAL = 5.5 // s between tumour divisions (cancer proliferates → out-kill it)
+const PROLIF_INTERVAL = 6.8 // s between tumour divisions (cancer proliferates → out-kill it; eased slightly)
 const PROLIF_MAX = 34 // cap on total tumour cells
 const PROLIF_MIN = 4 // don't divide once few cells remain, so the endgame is clearable
 

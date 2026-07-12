@@ -302,20 +302,35 @@ export default class MabRoom extends Phaser.Scene {
     const targets = this.cells.filter((c) => c.alive && c.flagged)
     if (targets.length === 0) return
     this.adccBtn.setDisabled(true)
+    // Deliberately slow and staggered so a non-specialist can SEE the ADCC steps: an NK cell
+    // drifts in → recognises the antibody-flagged cell and docks (pause) → then lyses it. Killing
+    // all the flagged cells in a 300ms blur taught nothing; this walks through the mechanism.
     targets.forEach((cell, k) => {
       const edge = this.randomEdge()
       const nk = this.add.image(edge.x, edge.y, 'nk').setDisplaySize(30, 30).setTint(PAL.nk).setDepth(30).setAlpha(0)
-      this.tweens.add({ targets: nk, alpha: 1, duration: 120 })
+      this.tweens.add({ targets: nk, alpha: 1, duration: 220, delay: k * 340 })
       this.tweens.add({
         targets: nk,
         x: cell.x,
         y: cell.y,
-        duration: 360,
-        delay: k * 70,
-        ease: 'Sine.in',
-        onComplete: () => this.lyse(cell, nk),
+        duration: 1100,
+        delay: k * 340,
+        ease: 'Sine.inOut',
+        onComplete: () => this.dockAndLyse(cell, nk),
       })
     })
+  }
+
+  // Recognition + docking beat: the NK pulses and the target shudders for a moment before lysis,
+  // so the engagement is legible rather than instantaneous.
+  private dockAndLyse(cell: Cell, nk: Phaser.GameObjects.Image): void {
+    if (this.ending || !cell.alive) {
+      this.tweens.add({ targets: nk, alpha: 0, duration: 300, onComplete: () => nk.destroy() })
+      return
+    }
+    this.tweens.add({ targets: nk, scale: nk.scale * 1.28, duration: 300, yoyo: true, repeat: 1, ease: 'Sine.inOut' })
+    this.tweens.add({ targets: cell.blob, angle: '+=7', duration: 100, yoyo: true, repeat: 5 })
+    this.time.delayedCall(850, () => this.lyse(cell, nk))
   }
 
   private lyse(cell: Cell, nk: Phaser.GameObjects.Image): void {
@@ -341,12 +356,12 @@ export default class MabRoom extends Phaser.Scene {
     burst.explode(14)
     this.time.delayedCall(500, () => burst.destroy())
 
-    this.tweens.add({ targets: nk, alpha: 0, scale: nk.scale * 1.4, duration: 260, onComplete: () => nk.destroy() })
+    this.tweens.add({ targets: nk, alpha: 0, scale: nk.scale * 1.4, duration: 420, onComplete: () => nk.destroy() })
     this.tweens.add({
       targets: [cell.blob, cell.ring],
       scale: 0,
       alpha: 0,
-      duration: 280,
+      duration: 560,
       ease: 'Back.in',
       onComplete: () => {
         cell.pips.forEach((p) => {

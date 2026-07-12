@@ -298,21 +298,25 @@ export default class AdcRoom extends Phaser.Scene {
     const armed = this.cells.filter((c) => c.alive && c.bound && !c.internalized)
     if (armed.length === 0) return
     this.releaseBtn.setDisabled(true)
+    // Paced slowly and one cell at a time so a non-specialist can follow the whole ADC mechanism:
+    // conjugate is internalised → (beat) → the cytotoxic payload bursts and its splash reaches the
+    // HER2-low neighbours the antibody could never bind. A 300ms blur hid exactly the payoff step.
     armed.forEach((cell, k) => {
       cell.internalized = true
       this.boundCount = Math.max(0, this.boundCount - 1)
-      // internalisation: the conjugate is drawn into the cell, a beat, then the payload bursts
-      this.tweens.add({ targets: cell.blob, scale: cell.blob.scale * 0.82, duration: 260, delay: k * 160, yoyo: true })
-      this.time.delayedCall(k * 160 + 300, () => this.burst(cell))
+      // internalisation: the conjugate is drawn into the cell, a clear beat, then the payload bursts
+      this.tweens.add({ targets: cell.blob, scale: cell.blob.scale * 0.82, duration: 480, delay: k * 480, yoyo: true })
+      this.time.delayedCall(k * 480 + 820, () => this.burst(cell))
     })
     this.updateHud()
   }
 
   private burst(cell: Cell): void {
     if (!cell.alive) return
-    // expanding cytotoxic splash
+    this.flashText(cell.x, cell.y - 30, 'payload released', PAL.bad)
+    // expanding cytotoxic splash — slow enough to see it sweep out over the neighbours
     const ring = this.add.circle(cell.x, cell.y, 4).setStrokeStyle(3, PAL.bad, 0.9).setDepth(6)
-    this.tweens.add({ targets: ring, radius: BYSTANDER_R, alpha: 0, duration: 520, ease: 'Cubic.out', onComplete: () => ring.destroy() })
+    this.tweens.add({ targets: ring, radius: BYSTANDER_R, alpha: 0, duration: 950, ease: 'Cubic.out', onComplete: () => ring.destroy() })
     const burst = this.add.particles(cell.x, cell.y, 'spark', {
       speed: { min: 50, max: 190 },
       lifespan: 480,
@@ -331,7 +335,8 @@ export default class AdcRoom extends Phaser.Scene {
     for (const other of this.cells) {
       if (!other.alive || other.her2 !== 'low') continue
       if (Phaser.Math.Distance.Between(cell.x, cell.y, other.x, other.y) <= BYSTANDER_R) {
-        this.time.delayedCall(220, () => {
+        // wait for the splash to visibly reach the neighbour before it dies (sequenced, not simultaneous)
+        this.time.delayedCall(700, () => {
           if (other.alive) {
             this.flashText(other.x, other.y - 26, 'bystander ✓', PAL.bad)
             this.killCell(other, 'bystander')
@@ -348,7 +353,7 @@ export default class AdcRoom extends Phaser.Scene {
       targets: [cell.blob, cell.ring],
       scale: 0,
       alpha: 0,
-      duration: 300,
+      duration: 460,
       ease: 'Back.in',
       onComplete: () =>
         cell.pips.forEach((p) => {

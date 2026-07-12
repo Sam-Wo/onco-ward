@@ -10,3 +10,6 @@ _smoke.mjs
 # generated art is committed by default so the game runs without keys; flip this if
 # you'd rather regenerate. Keep large source PSD/aseprite out.
 *.aseprite
+
+# temp verification/screenshot scripts
+_*.mjs

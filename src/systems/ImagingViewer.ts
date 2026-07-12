@@ -21,6 +21,7 @@ export interface ImagingSpec {
   caption: string
   findings: ImagingFinding[]
   tint?: number // scan accent (PET hot-spots default to warn/amber)
+  image?: string // texture key of a REAL scan (Imagen MRI/CT); when present it replaces the schematic
 }
 
 export class ImagingViewer {
@@ -51,6 +52,23 @@ export class ImagingViewer {
     this.content = c
     const r = { x: this.x + this.pad, y: this.y + this.pad, w: this.w - this.pad * 2, h: this.scanH - this.pad * 2 }
     const hot = spec.tint ?? PAL.warn
+
+    // Real scan (Imagen MRI/CT): fit the image into the scan window, contain-scaled, on the black
+    // field. The caption carries the teaching point (as with the histology slides) — cleaner and more
+    // honest than pinning synthetic arrows onto a generated image whose exact anatomy we don't control.
+    if (spec.image && s.textures.exists(spec.image)) {
+      const src = s.textures.get(spec.image).getSourceImage() as HTMLImageElement
+      const scale = Math.min(r.w / src.width, r.h / src.height)
+      const img = s.add.image(r.x + r.w / 2, r.y + r.h / 2, spec.image).setScale(scale).setDepth(3)
+      c.add(img)
+      // modality tag on a dark chip so it stays legible over the scan
+      const modBg = s.add.rectangle(r.x + 6, r.y + 6, spec.modality.length * 6.4 + 14, 20, 0x000000, 0.62).setOrigin(0).setDepth(4)
+      const mod = s.add.text(r.x + 13, r.y + 8, spec.modality, { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(4)
+      c.add(modBg)
+      c.add(mod)
+      c.add(s.add.text(this.x + this.w / 2, this.y + this.h - 17, spec.caption, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted), align: 'center', wordWrap: { width: this.w - 24 } }).setOrigin(0.5).setDepth(4))
+      return
+    }
 
     // body cross-section: a rounded torso silhouette with a faint spine
     const g = s.add.graphics().setDepth(3)

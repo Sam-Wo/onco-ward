@@ -30,6 +30,9 @@ const ART_MAP: Record<string, string> = {
   ihc_her2_3plus: 'assets/histology/ihc_her2_3plus.png',
   ihc_her2_0: 'assets/histology/ihc_her2_0.png',
   he_breast: 'assets/histology/he_breast_carcinoma.png',
+  // Radiology (Imagen-generated greyscale scans) shown in the ImagingViewer.
+  mri_sarcoma: 'assets/imaging/mri_sarcoma.png',
+  ct_pancreas: 'assets/imaging/ct_pancreas.png',
 }
 
 export default class Boot extends Phaser.Scene {

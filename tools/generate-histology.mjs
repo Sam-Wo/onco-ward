@@ -84,6 +84,36 @@ const ASSETS = [
       'smooth chromatin and only a thin rim of pale blue-grey cytoplasm. The bold deep-purple blast ' +
       'nuclei stand out dramatically against the salmon-pink red-cell background',
   },
+  {
+    // Radiology, not microscopy — its own greyscale style. Realism cues: circular limb cross-section,
+    // central bone, a discrete mass. Keeping it a clean axial slice stops Imagen drifting to a full-body render.
+    key: 'mri_sarcoma',
+    aspect: '1:1',
+    path: 'assets/imaging/mri_sarcoma.png',
+    style:
+      'axial T1-weighted contrast-enhanced MRI scan, greyscale black-and-white medical radiology cross-section, ' +
+      'high detail, sharp, radiology PACS viewer, pure black background around the body',
+    prompt:
+      'A single axial MRI slice through a human thigh: a roughly CIRCULAR cross-section of the leg in shades of ' +
+      'grey, with the round bright FEMUR BONE near the centre, layered thigh muscles around it, and a thin bright ' +
+      'rim of subcutaneous fat under the skin. Within the muscle sits a LARGE, WELL-CIRCUMSCRIBED, BRIGHTLY ' +
+      'ENHANCING ROUNDED SOFT-TISSUE MASS (a sarcoma) pushing the neighbouring structures aside. Symmetric, ' +
+      'anatomically realistic, one clean cross-section centred on a black field',
+  },
+  {
+    key: 'ct_pancreas',
+    aspect: '1:1',
+    path: 'assets/imaging/ct_pancreas.png',
+    style:
+      'axial contrast-enhanced CT scan of the abdomen, portal-venous phase, greyscale black-and-white medical ' +
+      'radiology cross-section, high detail, sharp, radiology PACS viewer, pure black background around the body',
+    prompt:
+      'A single axial CT slice through the upper abdomen: an OVAL body cross-section in shades of grey, the bright ' +
+      'oval VERTEBRAL BODY at the back centre, the large liver on one side, stomach and bowel loops, and a kidney ' +
+      'on each side. In the middle, in the head of the pancreas, sits an ILL-DEFINED HYPODENSE (darker grey) ' +
+      'TUMOUR MASS that surrounds and narrows the small round superior mesenteric artery. Anatomically realistic, ' +
+      'one clean cross-section centred on a black field',
+  },
 ]
 
 async function exists(p) {

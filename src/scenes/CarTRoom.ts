@@ -53,13 +53,15 @@ const CFG_41BB: CarCfg = { domain: '41bb', label: '4-1BB', tint: PAL.scrub, fire
 const CFG_CD28: CarCfg = { domain: 'cd28', label: 'CD28', tint: PAL.bad, fireCd: 0.36, dmg: 28, crsPerShot: 0.95, crsPerKill: 10 }
 
 // ---- Waves: cd19 = killable blasts, esc = CD19-negative escapees ----
+// Deliberately unhurried: blasts creep so a first-timer can watch the CAR-T acquire, fire, and
+// drive up cytokines — the whole point is to read the CRS mechanism, not twitch-defend.
 const WAVES = [
-  { cd19: 6, esc: 0, speed: 40, interval: 1.05 },
-  { cd19: 8, esc: 0, speed: 46, interval: 0.95 },
-  { cd19: 9, esc: 1, speed: 52, interval: 0.88 },
-  { cd19: 10, esc: 2, speed: 58, interval: 0.8 },
-  { cd19: 11, esc: 3, speed: 64, interval: 0.72 },
-  { cd19: 12, esc: 4, speed: 70, interval: 0.66 },
+  { cd19: 6, esc: 0, speed: 30, interval: 1.3 },
+  { cd19: 8, esc: 0, speed: 35, interval: 1.2 },
+  { cd19: 9, esc: 1, speed: 40, interval: 1.1 },
+  { cd19: 10, esc: 2, speed: 45, interval: 1.0 },
+  { cd19: 11, esc: 3, speed: 50, interval: 0.92 },
+  { cd19: 12, esc: 4, speed: 55, interval: 0.85 },
 ]
 
 interface Tower {
@@ -130,6 +132,9 @@ export default class CarTRoom extends Phaser.Scene {
   private hoverRing!: Phaser.GameObjects.Arc
   private marrow!: Phaser.GameObjects.Rectangle
   private patient!: PatientVitals
+  private crsHaze!: Phaser.GameObjects.Rectangle // cytokine flush over the field — visualises CRS
+  private crsHint!: Phaser.GameObjects.Text // dynamic "why tocilizumab" explainer next to the patient
+  private crsHintGrade = -1
   private modalObjs: Phaser.GameObjects.GameObject[] = []
 
   constructor() {
@@ -299,6 +304,10 @@ export default class CarTRoom extends Phaser.Scene {
     label(this, lx + 222, ly, 'CD19– escapee (antigen-loss — invisible to the CAR)', 11, PAL.warn, 0)
 
     this.hoverRing = this.add.circle(0, 0, RANGE).setStrokeStyle(2, PAL.scrub, 0.4).setDepth(2).setVisible(false)
+
+    // Cytokine haze: a field-wide flush (above the play art, below the HUD) whose intensity tracks the
+    // CRS meter — so "firing releases cytokines" is felt, not just read off a bar. Starts invisible.
+    this.crsHaze = this.add.rectangle(0, 0, GAME_W, GAME_H - 60, PAL.bad, 0).setOrigin(0).setDepth(12)
   }
 
   private buildPads(): void {
@@ -343,6 +352,25 @@ export default class CarTRoom extends Phaser.Scene {
     const ring = this.add.circle(x, y, RANGE).setStrokeStyle(2, cfg.tint, 0.5).setDepth(2)
     this.tweens.add({ targets: ring, alpha: 0, duration: 650, onComplete: () => ring.destroy() })
     this.towers.push({ x, y, cd: 0, divT: Phaser.Math.FloatBetween(2, 5), body })
+  }
+
+  // Cytokines made visible: little IL-6 motes puff off the engagement and drift up, so the player
+  // literally sees the CAR-T shedding cytokines every time it fires or lyses a blast.
+  private emitCytokines(x: number, y: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      const dot = this.add
+        .circle(x + Phaser.Math.Between(-8, 8), y + Phaser.Math.Between(-8, 8), Phaser.Math.FloatBetween(2, 3.4), PAL.warn, 0.9)
+        .setDepth(11)
+      this.tweens.add({
+        targets: dot,
+        y: dot.y - Phaser.Math.Between(24, 46),
+        x: dot.x + Phaser.Math.Between(-12, 12),
+        alpha: 0,
+        duration: Phaser.Math.Between(700, 1100),
+        ease: 'Sine.out',
+        onComplete: () => dot.destroy(),
+      })
+    }
   }
 
   // a small daughter cell buds off and fades — the CAR-T population expanding in vivo
@@ -415,6 +443,17 @@ export default class CarTRoom extends Phaser.Scene {
   private buildPatient(): void {
     this.patient = new PatientVitals(this, GAME_W - 232, 44, 216, 'Milo T., 9', ['fever', 'chills'])
     this.patient.setVital('Temp', '37.0°C', 'good')
+
+    // CRS explainer, docked under the patient — it names the mechanism (CAR-T kills → IL-6 → fever)
+    // and, crucially, WHY tocilizumab helps (it blocks IL-6R). The line escalates with the CRS grade.
+    const px = GAME_W - 232
+    const py = 182
+    const pw = 216
+    this.add.rectangle(px, py, pw, 62, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.antigen, 0.5).setDepth(20)
+    this.add.text(px + 12, py + 8, 'CYTOKINE RELEASE (CRS)', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
+    this.crsHint = this.add
+      .text(px + 12, py + 23, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 24 }, lineSpacing: 3 })
+      .setDepth(21)
   }
 
   private setupInput(): void {
@@ -679,6 +718,7 @@ export default class CarTRoom extends Phaser.Scene {
     e.hp -= cfg.dmg
     if (e.hpFill) e.hpFill.width = Math.max(0, e.barW * (e.hp / e.maxHp))
     this.tweens.add({ targets: e.body, scale: e.body.scale * 0.9, duration: 60, yoyo: true })
+    this.emitCytokines(e.cont.x, e.cont.y, 2)
     if (e.hp <= 0) this.killEnemy(e)
   }
 
@@ -698,6 +738,7 @@ export default class CarTRoom extends Phaser.Scene {
     })
     burst.explode(12)
     this.time.delayedCall(440, () => burst.destroy())
+    this.emitCytokines(e.cont.x, e.cont.y, 6) // a lysed blast dumps a burst of cytokines
     this.tweens.add({ targets: e.cont, scale: 0, alpha: 0, duration: 220, ease: 'Back.in', onComplete: () => e.cont.destroy() })
     this.removeEnemy(e)
   }
@@ -778,6 +819,24 @@ export default class CarTRoom extends Phaser.Scene {
     this.patient.setVital('Temp', `${temp.toFixed(1)}°C`, temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
     this.patient.setEffect('fever', grade >= 2, grade >= 4 ? 'bad' : 'warn')
     this.patient.setEffect('chills', grade >= 3, grade >= 4 ? 'bad' : 'warn')
+
+    // cytokine haze over the field flushes with the CRS level (visual reinforcement of the meter)
+    this.crsHaze.setFillStyle(grade >= 4 ? PAL.bad : PAL.warn, 1)
+    this.crsHaze.setAlpha((c / 100) * 0.26)
+
+    // escalating "why tocilizumab" line next to the patient (only rewrites when the grade changes)
+    if (grade !== this.crsHintGrade) {
+      this.crsHintGrade = grade
+      const hint =
+        grade >= 4
+          ? 'Cytokine storm! Tocilizumab now — it blocks IL-6 without disabling the CAR-T.'
+          : grade === 3
+            ? 'Cytokines high. Give tocilizumab (anti–IL-6R) or hold fire to cool it.'
+            : grade === 2
+              ? 'IL-6 climbing → fever. Tocilizumab blocks IL-6 to calm the response.'
+              : 'Each CAR-T kill sheds cytokines (IL-6). Low for now — Milo is stable.'
+      this.crsHint.setText(hint).setColor(css(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : PAL.muted))
+    }
   }
 
   // ---- Win ----

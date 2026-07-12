@@ -213,30 +213,25 @@ const sarcomaSurgery = (): Beat[] => [
   {
     title: 'MRI of the thigh mass',
     body:
-      'Mara noticed a deep, painless thigh mass that kept enlarging. MRI is the workhorse for sarcoma: it maps ' +
-      'the tumour’s compartment and — critically — how close it sits to the femoral neurovascular bundle. That ' +
-      'relationship decides whether a limb-sparing wide resection is even possible.',
+      'A deep, painless thigh mass that keeps enlarging. MRI maps the tumour and how close it sits to the femoral ' +
+      'neurovascular bundle — which decides whether a limb-sparing wide resection is possible.',
     visual: {
       kind: 'imaging',
       spec: {
+        image: 'mri_sarcoma',
         modality: 'MRI — T1 post-contrast',
-        caption: 'Deep mass abutting (not encasing) the neurovascular bundle → limb-sparing resection feasible',
-        findings: [
-          { nx: 0.42, ny: 0.46, r: 0.1, label: 'Enhancing soft-tissue mass', hot: false, side: 'left' },
-          { nx: 0.56, ny: 0.56, r: 0.03, label: 'Neurovascular bundle', hot: false, side: 'right' },
-        ],
+        caption: 'Large enhancing soft-tissue mass in the muscle, abutting (not encasing) the neurovascular bundle → limb-sparing resection is feasible.',
+        findings: [],
       },
     },
-    explain: 'In plain terms: the scan shows exactly where the tumour is and what delicate structures sit next to it.',
+    explain: 'In plain terms: the scan shows where the tumour is and what delicate structures sit right next to it.',
   },
   {
     title: 'Core-needle biopsy & grade',
     body:
-      'A core-needle biopsy (never a big open biopsy — that would contaminate tissue planes) shows a high-grade ' +
-      'spindle-cell sarcoma. The FNCLCC grade is built from differentiation, mitotic count and necrosis; grade 3 ' +
-      'raises metastatic risk and argues for peri-operative radiotherapy. But the curative act is SURGERY: a wide ' +
-      'excision that removes the tumour inside a cuff of normal tissue — an R0 (negative) margin. A positive ' +
-      'margin (R1) is the single biggest driver of local recurrence — that is what the operation is fighting.',
+      'Core-needle biopsy shows a high-grade (FNCLCC grade 3) spindle-cell sarcoma. The cure is surgery: a wide ' +
+      'excision that takes the tumour inside a cuff of normal tissue — a clean R0 margin. A positive margin (R1) ' +
+      'is the biggest driver of local recurrence.',
     visual: {
       kind: 'labs',
       spec: {
@@ -248,7 +243,7 @@ const sarcomaSurgery = (): Beat[] => [
           { name: 'Necrosis', value: 'present', flag: 'high' },
           { name: 'MDM2 (FISH)', value: 'not amplified', ref: 'rules out dediff. liposarcoma', flag: 'neg' },
         ],
-        footnote: 'The goal in theatre: take the whole tumour with a clean rim — R0. R1 (ink on tumour) recurs.',
+        footnote: 'R0 = whole tumour + a clean rim. R1 (ink on tumour) recurs locally.',
       },
     },
     explain: 'In plain terms: cut the tumour out with a margin of healthy tissue all around — no cancer left at the edge.',
@@ -259,9 +254,8 @@ const pancreaticRt = (): Beat[] => [
   {
     title: 'CA 19-9 & EUS biopsy',
     body:
-      'Tomas presented with painless jaundice, back pain and weight loss. CA 19-9 is markedly elevated and the ' +
-      'bilirubin is high from a blocked bile duct. Endoscopic-ultrasound fine-needle aspiration confirms ' +
-      'pancreatic ductal adenocarcinoma — the diagnosis is made; now the question is whether it can be removed.',
+      'Painless jaundice, weight loss, and a markedly raised CA 19-9 (bilirubin high from a blocked bile duct). ' +
+      'EUS-guided biopsy confirms pancreatic ductal adenocarcinoma — the question now is whether it can be removed.',
     visual: {
       kind: 'labs',
       spec: {
@@ -280,23 +274,19 @@ const pancreaticRt = (): Beat[] => [
   {
     title: 'Pancreatic-protocol CT',
     body:
-      'The staging CT decides the strategy. The head-of-pancreas tumour encases the superior mesenteric artery ' +
-      'through more than half its circumference — that vascular involvement makes it locally advanced and NOT ' +
-      'safely resectable up front. So radiation leads: cross-fire beams from several angles to pile dose onto the ' +
-      'tumour while the kidney, bowel and spinal cord — all sitting in the blast path — stay under tolerance. ' +
-      'Beware the hypoxic core: poorly-oxygenated tumour cells are markedly more radioresistant.',
+      'The CT decides everything: the tumour encases the superior mesenteric artery — locally advanced, not ' +
+      'resectable. So radiation leads: cross-fire beams concentrate dose on the tumour while the kidney, bowel ' +
+      'and spinal cord stay under tolerance.',
     visual: {
       kind: 'imaging',
       spec: {
+        image: 'ct_pancreas',
         modality: 'CT — pancreatic protocol',
-        caption: 'Tumour encases the SMA >180° → locally advanced, unresectable → chemoradiation',
-        findings: [
-          { nx: 0.46, ny: 0.5, r: 0.09, label: 'Pancreatic head mass', hot: false, side: 'left' },
-          { nx: 0.52, ny: 0.56, r: 0.025, label: 'Encased SMA', hot: false, side: 'right' },
-        ],
+        caption: 'Hypodense pancreatic-head mass encasing the SMA >180° → locally advanced, unresectable → chemoradiation.',
+        findings: [],
       },
     },
-    explain: 'In plain terms: the tumour has wrapped around a major artery, so instead of cutting we aim radiation at it.',
+    explain: 'In plain terms: it has wrapped a major artery, so we aim radiation instead of operating — but its low-oxygen core resists it.',
   },
 ]
 
