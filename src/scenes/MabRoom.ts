@@ -360,8 +360,36 @@ export default class MabRoom extends Phaser.Scene {
     this.updateHud()
     if (this.killed >= this.target && !this.ending) {
       this.ending = true
-      this.time.delayedCall(420, () => this.win())
+      this.time.delayedCall(500, () => this.revealResistance(() => this.win()))
     }
+  }
+
+  // Before the epilogue, let the player SEE resistance emerge: the survivors are the HER2-low clones
+  // the antibody kept missing. Spotlight them, name why, and hold a beat.
+  private revealResistance(then: () => void): void {
+    const survivors = this.cells.filter((c) => c.alive)
+    const banner = this.add
+      .text(GAME_W / 2, 118, '⚠ Resistance emerging — HER2-low clones survived', {
+        fontFamily: FONT,
+        fontSize: '18px',
+        color: css(PAL.warn),
+        backgroundColor: css(PAL.ink),
+      })
+      .setOrigin(0.5)
+      .setPadding(10, 6, 10, 6)
+      .setDepth(46)
+      .setAlpha(0)
+    this.tweens.add({ targets: banner, alpha: 1, duration: 300 })
+    survivors.forEach((cell) => {
+      cell.ring.setStrokeStyle(3, PAL.warn, 1)
+      this.tweens.add({ targets: cell.ring, scale: { from: 1, to: 1.4 }, duration: 520, yoyo: true, repeat: 2, ease: 'Sine.inOut' })
+      const lbl = this.add.text(cell.x, cell.y - 32, 'HER2-low ✗', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(46)
+      this.tweens.add({ targets: lbl, y: cell.y - 38, duration: 520, yoyo: true, repeat: 3, onComplete: () => this.time.delayedCall(400, () => lbl.destroy()) })
+    })
+    this.time.delayedCall(2300, () => {
+      banner.destroy()
+      then()
+    })
   }
 
   private randomEdge(): { x: number; y: number } {

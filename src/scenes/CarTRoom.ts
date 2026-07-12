@@ -521,7 +521,9 @@ export default class CarTRoom extends Phaser.Scene {
   private onWaveClear(): void {
     this.waveActive = false
     if (this.currentWave >= WAVES.length - 1) {
-      this.win()
+      // hold a beat on the resistance before the epilogue
+      this.banner(`Resistance: ${this.escThrough} CD19-negative clone${this.escThrough === 1 ? '' : 's'} escaped — the CAR never saw them.`, PAL.warn)
+      this.time.delayedCall(2200, () => this.win())
       return
     }
     this.betweenWaves = true

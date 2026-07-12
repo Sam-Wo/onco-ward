@@ -74,6 +74,7 @@ export default class ChemoRoom extends Phaser.Scene {
   private pulseCd = 0
   private playing = false
   private done = false
+  private winPending = false
   private outcome: '' | 'win' | 'marrow' | 'gut' = ''
 
   private burdenFill!: Phaser.GameObjects.Rectangle
@@ -101,6 +102,7 @@ export default class ChemoRoom extends Phaser.Scene {
     this.pulseCd = 0
     this.playing = false
     this.done = false
+    this.winPending = false
     this.outcome = ''
 
     this.makeTextures()
@@ -300,7 +302,22 @@ export default class ChemoRoom extends Phaser.Scene {
     burst.explode(8)
     this.time.delayedCall(400, () => burst.destroy())
     this.tweens.add({ targets: c.img, scale: 0, alpha: 0, duration: 220, ease: 'Back.in', onComplete: () => c.img.destroy() })
-    if (this.cells.every((x) => x.kind !== 'tumor' || !x.alive)) this.win()
+    if (this.cells.every((x) => x.kind !== 'tumor' || !x.alive) && !this.winPending && !this.done) {
+      this.winPending = true
+      this.playing = false // freeze the board for the resistance beat
+      const b = this.add
+        .text(GAME_W / 2, 74, `Resistance: efflux pumps blunted the drug — kill/dose fell to ${Math.round(this.killEff * 100)}%.`, {
+          fontFamily: FONT,
+          fontSize: '16px',
+          color: css(PAL.warn),
+          backgroundColor: css(PAL.ink),
+        })
+        .setOrigin(0.5)
+        .setPadding(8, 5, 8, 5)
+        .setDepth(48)
+      this.time.delayedCall(1900, () => b.destroy())
+      this.time.delayedCall(2000, () => this.win())
+    }
   }
 
   private addTox(kind: 'marrow' | 'gut' | 'hair', x: number, y: number): void {
