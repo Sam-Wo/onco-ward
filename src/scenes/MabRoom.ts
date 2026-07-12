@@ -51,6 +51,7 @@ export default class MabRoom extends Phaser.Scene {
   private meterFill!: Phaser.GameObjects.Rectangle
   private counter!: Phaser.GameObjects.Text
   private adccBtn!: Button
+  private ending = false // durable threshold reached; freeze further kills → the rest survive
   private done = false
 
   constructor() {
@@ -75,13 +76,12 @@ export default class MabRoom extends Phaser.Scene {
     this.buildCluster()
     this.buildTray()
     this.setupDragging()
-    this.intro()
   }
 
-  // ---- HUD: kill meter + counter ----
+  // ---- HUD: kill meter + counter + persistent hint ----
   private buildMeter(): void {
     const x = 40
-    const y = 74
+    const y = 70
     const w = GAME_W - 80
     this.add.rectangle(x, y, w, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     // target marker
@@ -90,6 +90,15 @@ export default class MabRoom extends Phaser.Scene {
     this.counter = this.add
       .text(x, y + 20, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
       .setOrigin(0, 0)
+    // persistent one-line hint (non-blocking; never covers the cluster)
+    this.add
+      .text(
+        GAME_W / 2,
+        y + 40,
+        'Drag antibody → cyan HER2 receptor · decoys (amber/red) won\'t bind · then Call in NK cells',
+        { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) },
+      )
+      .setOrigin(0.5, 0)
     this.updateHud()
   }
 
@@ -106,12 +115,12 @@ export default class MabRoom extends Phaser.Scene {
     const cols = 4
     const rows = 3
     const ox = [-225, -75, 75, 225]
-    const oy = [-108, 0, 108]
+    const oy = [-95, 0, 95]
     let i = 0
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = GAME_W / 2 + ox[c] + Phaser.Math.Between(-12, 12)
-        const y = 250 + oy[r] + Phaser.Math.Between(-12, 12)
+        const y = 300 + oy[r] + Phaser.Math.Between(-10, 10)
         this.makeCell(i++, x, y)
       }
     }
@@ -199,13 +208,10 @@ export default class MabRoom extends Phaser.Scene {
       }
     }
 
-    const reset = () => this.tweens.add({ targets: token, x: home.x, y: home.y, scale: 34 / 34, duration: 200, ease: 'Back.out' })
-    // normalise scale back (displaySize 34)
     const resetToken = () => {
       this.tweens.add({ targets: token, x: home.x, y: home.y, duration: 200, ease: 'Back.out' })
       token.setDisplaySize(34, 34).setDepth(20)
     }
-    void reset
 
     if (!near) {
       resetToken()
@@ -267,7 +273,10 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   private lyse(cell: Cell, nk: Phaser.GameObjects.Image): void {
-    if (!cell.alive) {
+    // Once the durable-response threshold is hit the round is over — any NK cells still in
+    // flight stand down, so the cells they were headed for survive (design doc §6: ~70–80%
+    // cleared, remainder persists → resistance).
+    if (this.ending || !cell.alive) {
       nk.destroy()
       return
     }
@@ -300,7 +309,10 @@ export default class MabRoom extends Phaser.Scene {
 
     this.killed++
     this.updateHud()
-    if (this.killed >= this.target) this.time.delayedCall(360, () => this.win())
+    if (this.killed >= this.target && !this.ending) {
+      this.ending = true
+      this.time.delayedCall(420, () => this.win())
+    }
   }
 
   private randomEdge(): { x: number; y: number } {
@@ -315,7 +327,7 @@ export default class MabRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
-    const survivors = this.total - this.killed
+    const survivors = this.cells.filter((c) => c.alive).length
     const c = State.case(CASE1_ID)
     if (!c.roomsCleared.includes('mab')) c.roomsCleared.push('mab')
     c.survivors = survivors
@@ -324,12 +336,12 @@ export default class MabRoom extends Phaser.Scene {
 
     const s = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
-    const bg = this.add.rectangle(0, 0, 560, 260, PAL.panel).setStrokeStyle(2, PAL.good)
-    const h = this.add.text(0, -100, 'Durable response', { fontFamily: FONT, fontSize: '24px', color: css(PAL.good) }).setOrigin(0.5)
+    const bg = this.add.rectangle(0, 0, 560, 288, PAL.panel).setStrokeStyle(2, PAL.good)
+    const h = this.add.text(0, -118, 'Durable response', { fontFamily: FONT, fontSize: '24px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
-        -50,
+        -78,
         `Trastuzumab flagged the HER2+ cells and NK-cell ADCC cleared ${this.killed} of ${this.total}.\n` +
           `${survivors} clone${survivors === 1 ? '' : 's'} survived — and they're the ones expressing less HER2.\n\n` +
           `That heterogeneity is exactly what drives resistance. (Next build: the resistance beat + ADC room.)`,
@@ -342,11 +354,11 @@ export default class MabRoom extends Phaser.Scene {
           lineSpacing: 6,
         },
       )
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
     cont.add([bg, h, body])
     new Button(this, {
       x: GAME_W / 2,
-      y: GAME_H / 2 + 104,
+      y: GAME_H / 2 + 108,
       w: 220,
       h: 46,
       label: 'Return to ward →',
@@ -365,21 +377,5 @@ export default class MabRoom extends Phaser.Scene {
   private flashText(x: number, y: number, text: string, color: number): void {
     const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '14px', color: css(color) }).setOrigin(0.5).setDepth(45)
     this.tweens.add({ targets: t, y: y - 22, alpha: 0, duration: 700, onComplete: () => t.destroy() })
-  }
-
-  private intro(): void {
-    const c = this.add.container(GAME_W / 2, 150).setDepth(60)
-    const bg = this.add.rectangle(0, 0, 620, 92, PAL.ink, 0.97).setStrokeStyle(1, PAL.scrub)
-    const txt = this.add
-      .text(0, 0, 'Drag an antibody onto a cyan HER2 receptor to bind it.\nDecoy receptors (amber / red) won\'t bind — that\'s specificity.\nFlag cells, then Call in NK cells to lyse them (ADCC).', {
-        fontFamily: FONT,
-        fontSize: '15px',
-        color: css(PAL.cream),
-        align: 'center',
-        lineSpacing: 5,
-      })
-      .setOrigin(0.5)
-    c.add([bg, txt])
-    this.time.delayedCall(6000, () => this.tweens.add({ targets: c, alpha: 0, duration: 500, onComplete: () => c.destroy() }))
   }
 }

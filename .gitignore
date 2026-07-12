@@ -5,6 +5,7 @@ dist-ssr
 *.local
 .DS_Store
 .vite
+_smoke.mjs
 
 # generated art is committed by default so the game runs without keys; flip this if
 # you'd rather regenerate. Keep large source PSD/aseprite out.

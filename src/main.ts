@@ -8,7 +8,7 @@ import MabRoom from './scenes/MabRoom'
 // Tumor Board — entry point. Fixed design resolution, FIT-scaled to the window with crisp
 // integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
 // tween/particle-driven and ignore it.
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME_W,
@@ -26,3 +26,6 @@ new Phaser.Game({
   },
   scene: [Boot, Hub, TumorBoard, MabRoom],
 })
+
+// Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
+;(globalThis as Record<string, unknown>).__game = game

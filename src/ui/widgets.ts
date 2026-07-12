@@ -57,8 +57,10 @@ export class Button extends Phaser.GameObjects.Container {
 
   setDisabled(v: boolean): this {
     this._disabled = v
-    this.setAlpha(v ? 0.45 : 1)
+    this.setAlpha(v ? 0.55 : 1)
     this.bg.setFillStyle(v ? PAL.panel : this.opts.color)
+    // Keep the label legible when disabled: a dark textColor vanishes on the dark panel fill.
+    this.txt.setColor(css(v ? PAL.muted : this.opts.textColor))
     return this
   }
 
