@@ -22,6 +22,8 @@ const N_RESIST = 3 // MHC-I / B2M-loss cells (invisible to T-cells → resistanc
 const N_TCELL = 12
 const TUM_R = 24
 const HP_MAX = 5 // tougher: a lone T-cell can't solo the bed — you must mass the swarm on a target
+const TUM_REGEN = 0.75 // hp/s a tumour recovers when the swarm ISN'T actively on it (forces sustained herding)
+const REGEN_DELAY = 1.2 // s after the last hit before a tumour starts recovering
 
 // ---- irAE pacing ----
 const CUT_IRAE = 17 // each freed brake raises immune-related adverse-event risk
@@ -30,7 +32,7 @@ const IRAE_LOCK = 2.4 // seconds cutting is frozen after an irAE event
 
 // ---- Chemokine attractant (the primary, active handle on the swarm) ----
 const ATTRACT_LIFE = 3.4
-const ATTRACT_CD = 0.9
+const ATTRACT_CD = 0.45 // drop chemokines often — right-drag paints a trail to herd the swarm
 
 // ---- Boids ----
 // Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
@@ -43,8 +45,8 @@ const NEI_R = 66
 const W_SEP = 1.6
 const W_ALI = 0.5
 const W_COH = 0.45
-const W_SEEK = 0.16
-const W_ATTRACT = 3.6
+const W_SEEK = 0.06 // freed T-cells barely drift on their own — you MUST herd them with chemokines
+const W_ATTRACT = 3.8
 const ATK_CD = 0.5
 
 type Vec = { x: number; y: number }
@@ -58,6 +60,7 @@ interface Tumour {
   mhcLoss: boolean
   alive: boolean
   hp: number
+  hitT: number // seconds since last hit; drives regen when the swarm leaves
   taught: boolean
 }
 
@@ -161,8 +164,8 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 24, 'PATIENT ROOM 3 — CHECKPOINT INHIBITOR (MELANOMA)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 46, 'Cut the PD-1/PD-L1 & CTLA-4 brakes. Freed T-cells swarm on their own — you can only nudge them.', 12, PAL.muted)
-    label(this, GAME_W / 2, 64, 'Slash a red/amber brake line to free a T-cell · Right-click / A drops a chemokine · pace it or irAE spikes', 12, PAL.muted)
+    label(this, GAME_W / 2, 46, 'Cut the PD-1/PD-L1 & CTLA-4 brakes to free T-cells — then HERD the swarm onto the tumours with chemokines.', 12, PAL.muted)
+    label(this, GAME_W / 2, 64, 'Slash a brake line to free a T-cell · hold right-mouse (or A) to paint a chemokine trail · tumours recover if the swarm leaves · pace cuts or irAE spikes', 11, PAL.muted)
 
     this.buildBackdrop()
     this.linkGfx = this.add.graphics().setDepth(3)
@@ -290,7 +293,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       this.tweens.add({ targets: marker, alpha: 0.5, duration: 720, yoyo: true, repeat: -1 })
     }
 
-    this.tumours.push({ x, y, blob, ring, marker, mhcLoss, alive: true, hp: HP_MAX, taught: false })
+    this.tumours.push({ x, y, blob, ring, marker, mhcLoss, alive: true, hp: HP_MAX, hitT: 99, taught: false })
   }
 
   // Poisson-ish scatter of n points inside a radius. Separation relaxes if packing gets tight,
@@ -630,8 +633,12 @@ export default class CheckpointRoom extends Phaser.Scene {
     if (this.playing && !this.done) {
       if (Phaser.Input.Keyboard.JustDown(this.keyCut)) this.keyboardCut()
       if (Phaser.Input.Keyboard.JustDown(this.keyChemo)) this.dropAttractant(this.input.activePointer.x, this.input.activePointer.y)
+      // hold right-mouse to paint a chemokine trail and herd the swarm
+      const ptr = this.input.activePointer
+      if (ptr.rightButtonDown() && ptr.y < GAME_H - 60) this.dropAttractant(ptr.x, ptr.y)
       this.stepAttractants(dt)
       this.stepBoids(dt)
+      this.stepTumours(dt)
     }
 
     this.redrawLinks()
@@ -674,6 +681,18 @@ export default class CheckpointRoom extends Phaser.Scene {
         })
         this.attracts.splice(i, 1)
       }
+    }
+  }
+
+  // Tumours recover HP when the swarm isn't actively on them — so you must keep herding, not fire-and-forget.
+  private stepTumours(dt: number): void {
+    for (const t of this.tumours) {
+      if (!t.alive || t.mhcLoss) continue
+      t.hitT += dt
+      if (t.hitT > REGEN_DELAY && t.hp < HP_MAX) t.hp = Math.min(HP_MAX, t.hp + TUM_REGEN * dt)
+      // a faint ring warns when a tumour is un-pressured and recovering — go back to it
+      const recovering = t.hitT > REGEN_DELAY && t.hp < HP_MAX
+      t.ring.setStrokeStyle(3, PAL.tumorLo, recovering ? 0.55 : 0)
     }
   }
 
@@ -825,6 +844,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (b.atkCd <= 0) {
         b.atkCd = ATK_CD
         t.hp--
+        t.hitT = 0 // under active attack → regen paused
         // knock the boid back so the swarm circles rather than stacks
         const a = Phaser.Math.Angle.Between(t.x, t.y, b.x, b.y)
         b.vx += Math.cos(a) * 90
