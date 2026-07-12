@@ -17,7 +17,7 @@ export interface PilotTarget {
 
 export interface PilotHooks {
   getTargets: () => PilotTarget[]
-  onHit: (pip: unknown) => void
+  onHit: (pip: unknown) => boolean // returns true if it bound (dock mode then respawns a fresh antibody)
 }
 
 export type PilotMode = 'shoot' | 'dock'
@@ -41,13 +41,13 @@ export class AsteroidsPilot {
   private color: number
   private hooks: PilotHooks
   ship: Phaser.GameObjects.Container
-  private flame: Phaser.GameObjects.Graphics
   private x: number
   private y: number
   private angle = -Math.PI / 2 // start pointing up
   private vx = 0
   private vy = 0
   private cooldown = 0
+  private wakeCd = 0
   private projectiles: { s: Phaser.GameObjects.Image; vx: number; vy: number; life: number }[] = []
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys
   private wasd: Record<string, Phaser.Input.Keyboard.Key>
@@ -79,11 +79,7 @@ export class AsteroidsPilot {
     hull.strokePath()
     hull.fillStyle(PAL.cream, 1).fillCircle(13, -9, 3).fillCircle(13, 9, 3) // paratope tips
     hull.fillStyle(color, 1).fillCircle(-13, 0, 3.5) // Fc base
-    this.flame = scene.add.graphics()
-    this.flame.fillStyle(PAL.warn, 1)
-    this.flame.fillTriangle(-6, -5, -6, 5, -20, 0)
-    this.flame.setVisible(false)
-    this.ship.add([this.flame, hull])
+    this.ship.add([hull])
 
     this.cursors = scene.input.keyboard!.createCursorKeys()
     this.wasd = scene.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
@@ -93,7 +89,6 @@ export class AsteroidsPilot {
   update(dtRaw: number): void {
     const dt = Math.min(dtRaw, 0.05) // guard against tab-stall jumps
     if (!this.enabled) {
-      this.flame.setVisible(false)
       if (this.mode === 'shoot') this.stepProjectiles(dt) // let in-flight shots finish even if control is locked
       return
     }
@@ -126,7 +121,7 @@ export class AsteroidsPilot {
     if (this.y > b.y + b.h + 12) this.y = b.y - 12
 
     this.ship.setPosition(this.x, this.y).setRotation(this.angle)
-    this.flame.setVisible(thrust && Phaser.Math.Between(0, 1) === 1)
+    this.emitWake(dt, sp)
 
     if (this.mode === 'shoot') {
       this.cooldown -= dt
@@ -159,10 +154,15 @@ export class AsteroidsPilot {
     const speed = Math.hypot(this.vx, this.vy)
     this.dockCd = DOCK_CD
     if (speed <= DOCK_MAXV) {
-      this.hooks.onHit(hit.pip) // gentle contact → the scene binds (HER2) or reports no-fit (decoy)
-      this.vx *= -0.35 // soft recoil off the membrane
-      this.vy *= -0.35
-      this.dockFlash(nx, ny, PAL.good)
+      const bound = this.hooks.onHit(hit.pip) // gentle contact → scene binds (fit) or reports no-fit (decoy)
+      if (bound) {
+        this.dockFlash(nx, ny, PAL.good)
+        this.respawn() // this antibody is deposited on the cell → a fresh one appears to pilot
+      } else {
+        this.vx *= -0.4 // no fit — soft recoil, keep piloting the same antibody
+        this.vy *= -0.4
+        this.dockFlash(nx, ny, PAL.warn)
+      }
     } else {
       // rammed too hard — bounce away, no bind
       const a = Phaser.Math.Angle.Between(hit.x, hit.y, this.x, this.y)
@@ -170,6 +170,28 @@ export class AsteroidsPilot {
       this.vy = Math.sin(a) * speed * 0.6
       this.dockFlash(nx, ny, PAL.bad)
     }
+  }
+
+  // A bound antibody stays on the cell; a fresh one materialises in the middle for the player to fly.
+  private respawn(): void {
+    this.x = this.bounds.x + this.bounds.w / 2
+    this.y = this.bounds.y + this.bounds.h / 2
+    this.vx = 0
+    this.vy = 0
+    this.angle = -Math.PI / 2
+    this.ship.setPosition(this.x, this.y).setRotation(this.angle)
+    this.scene.tweens.add({ targets: this.ship, scale: { from: 0.3, to: 1 }, duration: 240, ease: 'Back.out' })
+  }
+
+  // A soft fluid wake behind the antibody to read movement (no jet).
+  private emitWake(dt: number, sp: number): void {
+    this.wakeCd -= dt
+    if (sp < 40 || this.wakeCd > 0) return
+    this.wakeCd = 0.07
+    const tx = this.x - Math.cos(this.angle) * 12
+    const ty = this.y - Math.sin(this.angle) * 12
+    const w = this.scene.add.circle(tx, ty, 3, this.color, 0.4).setDepth(37)
+    this.scene.tweens.add({ targets: w, scale: 2.2, alpha: 0, duration: 420, onComplete: () => w.destroy() })
   }
 
   private dockFlash(x: number, y: number, color: number): void {

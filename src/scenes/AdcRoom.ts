@@ -22,6 +22,8 @@ interface Pip {
   sprite: Phaser.GameObjects.Image
   bound: boolean
   cell: Cell
+  adcIcon?: Phaser.GameObjects.Image // bound conjugate + payload, cleaned up when the cell dies
+  payloadDot?: Phaser.GameObjects.Arc
 }
 
 interface Cell {
@@ -210,12 +212,18 @@ export default class AdcRoom extends Phaser.Scene {
 
   private setupKeyboard(): void {
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
-    this.pilot = new AsteroidsPilot(this, bounds, {
-      getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
-      onHit: (pip) => this.applyToPip(pip as Pip),
-    })
+    this.pilot = new AsteroidsPilot(
+      this,
+      bounds,
+      {
+        getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
+        onHit: (pip) => this.applyToPip(pip as Pip),
+      },
+      undefined,
+      'dock',
+    )
     this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
-    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag ADC   ·   Keyboard: ◄ ► rotate · ▲ thrust · Space fire · Enter release payload', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag ADC   ·   Keyboard: ◄ ► rotate · ▲ thrust · dock onto a HER2-high cell · Enter release payload', 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
@@ -271,7 +279,8 @@ export default class AdcRoom extends Phaser.Scene {
     this.tweens.killTweensOf(pip.sprite)
     pip.sprite.setAlpha(1).setDisplaySize(17, 17)
     const ab = this.add.image(pip.x, pip.y, 'antibody').setDisplaySize(20, 20).setTint(PAL.antibody).setDepth(5)
-    this.add.circle(pip.x + 6, pip.y + 6, 3, PAL.bad).setDepth(6) // payload rides along
+    pip.adcIcon = ab
+    pip.payloadDot = this.add.circle(pip.x + 6, pip.y + 6, 3, PAL.bad).setDepth(6) // payload rides along
     this.tweens.add({ targets: ab, scale: ab.scale * 1.2, duration: 120, yoyo: true })
     const cell = pip.cell
     if (!cell.bound) {
@@ -341,7 +350,12 @@ export default class AdcRoom extends Phaser.Scene {
       alpha: 0,
       duration: 300,
       ease: 'Back.in',
-      onComplete: () => cell.pips.forEach((p) => p.sprite.destroy()),
+      onComplete: () =>
+        cell.pips.forEach((p) => {
+          p.sprite.destroy()
+          p.adcIcon?.destroy()
+          p.payloadDot?.destroy()
+        }),
     })
     this.killed++
     this.updateHud()
