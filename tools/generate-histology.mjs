@@ -66,19 +66,37 @@ const ASSETS = [
       'infiltrating nests and cords of pleomorphic malignant cells with enlarged nuclei and ' +
       'occasional mitoses, desmoplastic stroma',
   },
+  {
+    // A blood smear is NOT a tissue section — it needs its own style (dispersed cells, Giemsa).
+    // Colour-dominant again: a pink red-cell sea studded with big deep-purple-nucleated blasts.
+    key: 'smear_ball',
+    aspect: '4:3',
+    path: 'assets/histology/smear_ball.png',
+    style:
+      'high-resolution brightfield microscopy of a Wright-Giemsa stained peripheral blood smear, ' +
+      'oil-immersion high magnification, sharp focus, a thin monolayer of dispersed individual blood ' +
+      'cells spread on a glass slide, realistic haematology-atlas quality',
+    prompt:
+      'Peripheral blood smear of B-cell acute lymphoblastic leukaemia (B-ALL). The background is a ' +
+      'SEA OF PALE SALMON-PINK red blood cells (small biconcave discs with a pale centre), and scattered ' +
+      'across it are many LARGE LEUKAEMIC LYMPHOBLASTS: each blast is a big round cell almost entirely ' +
+      'filled by a single DEEP PURPLE-VIOLET nucleus (very high nuclear-to-cytoplasmic ratio) with fine ' +
+      'smooth chromatin and only a thin rim of pale blue-grey cytoplasm. The bold deep-purple blast ' +
+      'nuclei stand out dramatically against the salmon-pink red-cell background',
+  },
 ]
 
 async function exists(p) {
   try { await access(p); return true } catch { return false }
 }
 
-async function imagen(prompt, aspect) {
+async function imagen(prompt, aspect, style = STYLE) {
   const key = process.env.GEMINI_API_KEY
   if (!key) throw new Error('GEMINI_API_KEY not set in .env')
   const model = args.fast ? 'imagen-4.0-fast-generate-001' : 'imagen-4.0-generate-001'
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:predict`
   const body = {
-    instances: [{ prompt: `${prompt}. ${STYLE}.` }],
+    instances: [{ prompt: `${prompt}. ${style}.` }],
     parameters: { sampleCount: 1, aspectRatio: aspect },
   }
   const res = await fetch(url, {
@@ -114,7 +132,7 @@ for (const a of list) {
   }
   try {
     process.stdout.write(`… imagen  ${a.key} `)
-    const png = await imagen(a.prompt, a.aspect)
+    const png = await imagen(a.prompt, a.aspect, a.style)
     await mkdir(dirname(out), { recursive: true })
     await writeFile(out, png)
     console.log(`✓ (${(png.length / 1024).toFixed(0)} KB)  ${a.path}`)
