@@ -21,18 +21,21 @@ const N_VISIBLE = 8 // MHC-I+ tumour cells (killable)
 const N_RESIST = 3 // MHC-I / B2M-loss cells (invisible to T-cells → resistance)
 const N_TCELL = 12
 const TUM_R = 24
-const HP_MAX = 3
+const HP_MAX = 5 // tougher: a lone T-cell can't solo the bed — you must mass the swarm on a target
 
 // ---- irAE pacing ----
 const CUT_IRAE = 17 // each freed brake raises immune-related adverse-event risk
 const IRAE_DECAY = 9 // per second — waiting lets it cool
 const IRAE_LOCK = 2.4 // seconds cutting is frozen after an irAE event
 
-// ---- Chemokine attractant (the ONLY, indirect handle on the swarm) ----
-const ATTRACT_LIFE = 3.6
-const ATTRACT_CD = 1.3
+// ---- Chemokine attractant (the primary, active handle on the swarm) ----
+const ATTRACT_LIFE = 3.4
+const ATTRACT_CD = 0.9
 
 // ---- Boids ----
+// Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
+// the swarm on a tumour (design intent: you nudge the swarm, you don't command it). Without steering
+// they mill about, so cutting a brake or two no longer clears the bed by itself.
 const B_MAXV = 122
 const B_MINV = 34
 const SEP_R = 24
@@ -40,8 +43,8 @@ const NEI_R = 66
 const W_SEP = 1.6
 const W_ALI = 0.5
 const W_COH = 0.45
-const W_SEEK = 1.1
-const W_ATTRACT = 2.6
+const W_SEEK = 0.16
+const W_ATTRACT = 3.6
 const ATK_CD = 0.5
 
 type Vec = { x: number; y: number }

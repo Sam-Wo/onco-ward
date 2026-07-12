@@ -29,8 +29,8 @@ const HEALTHY: { kind: 'marrow' | 'gut' | 'hair'; tint: number }[] = [
 ]
 const S_LO = 0.42
 const S_HI = 0.56 // S-phase window (~14% of the cycle)
-const TUMOR_PERIOD = 1.15 // s per full cycle (fast)
-const HEALTHY_PERIOD = 3.7 // s (slow)
+const TUMOR_PERIOD = 1.7 // s per full cycle (fast, but readable)
+const HEALTHY_PERIOD = 4.8 // s (slow)
 const TUMOR_HP = 2.6
 const BASE_DMG = 1.35
 const PULSE_CD = 0.26
@@ -160,8 +160,8 @@ export default class ChemoRoom extends Phaser.Scene {
       this.spawnCell(h.kind, h.tint, 999, HEALTHY_PERIOD * Phaser.Math.FloatBetween(0.9, 1.1), Phaser.Math.FloatBetween(0, 1))
     }
 
-    // legend
-    label(this, FX + 8, FY + FH + 12, 'magenta = tumour (kill) · green/amber/teal = marrow/gut/hair (spare) · bright ring = S-phase', 10, PAL.muted, 0)
+    // legend (up top so it doesn't collide with the HUD)
+    label(this, GAME_W / 2, 62, 'magenta = tumour (kill) · green/amber/teal = marrow/gut/hair (spare) · bright ring = S-phase', 10, PAL.muted)
   }
 
   private spawnCell(kind: Cell['kind'], tint: number, hp: number, period: number, phase: number): void {

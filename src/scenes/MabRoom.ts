@@ -27,6 +27,7 @@ interface Pip {
   sprite: Phaser.GameObjects.Image
   bound: boolean
   cell: Cell
+  abIcon?: Phaser.GameObjects.Image // the stuck-on antibody, cleaned up when the cell is lysed
 }
 
 interface Cell {
@@ -278,8 +279,9 @@ export default class MabRoom extends Phaser.Scene {
     pip.bound = true
     this.tweens.killTweensOf(pip.sprite)
     pip.sprite.setAlpha(1).setDisplaySize(17, 17)
-    // stick a little antibody icon on the receptor
+    // stick a little antibody icon on the receptor (tracked so it's removed when the cell dies)
     const ab = this.add.image(pip.x, pip.y, 'antibody').setDisplaySize(20, 20).setTint(PAL.antibody).setDepth(5)
+    pip.abIcon = ab
     this.tweens.add({ targets: ab, scale: ab.scale * 1.2, duration: 120, yoyo: true })
 
     const cell = pip.cell
@@ -347,7 +349,10 @@ export default class MabRoom extends Phaser.Scene {
       duration: 280,
       ease: 'Back.in',
       onComplete: () => {
-        cell.pips.forEach((p) => p.sprite.destroy())
+        cell.pips.forEach((p) => {
+          p.sprite.destroy()
+          p.abIcon?.destroy()
+        })
       },
     })
 

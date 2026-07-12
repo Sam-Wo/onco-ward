@@ -65,18 +65,20 @@ export class AsteroidsPilot {
     this.x = bounds.x + bounds.w / 2
     this.y = bounds.y + bounds.h / 2
 
-    // ship: a triangle whose nose points along +x (angle 0)
+    // ship: the antibody itself — a Y whose two Fab paratopes lead (+x), Fc stem trailing
     this.ship = scene.add.container(this.x, this.y).setDepth(38)
     const hull = scene.add.graphics()
-    hull.fillStyle(color, 0.9).lineStyle(2, PAL.cream, 1)
+    hull.lineStyle(4, color, 1)
     hull.beginPath()
-    hull.moveTo(15, 0)
-    hull.lineTo(-9, -9)
-    hull.lineTo(-5, 0)
-    hull.lineTo(-9, 9)
-    hull.closePath()
-    hull.fillPath()
+    hull.moveTo(-13, 0)
+    hull.lineTo(-1, 0) // Fc stem
+    hull.moveTo(-1, 0)
+    hull.lineTo(13, -9) // Fab arm (upper)
+    hull.moveTo(-1, 0)
+    hull.lineTo(13, 9) // Fab arm (lower)
     hull.strokePath()
+    hull.fillStyle(PAL.cream, 1).fillCircle(13, -9, 3).fillCircle(13, 9, 3) // paratope tips
+    hull.fillStyle(color, 1).fillCircle(-13, 0, 3.5) // Fc base
     this.flame = scene.add.graphics()
     this.flame.fillStyle(PAL.warn, 1)
     this.flame.fillTriangle(-6, -5, -6, 5, -20, 0)

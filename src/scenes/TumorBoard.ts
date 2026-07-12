@@ -105,7 +105,7 @@ export default class TumorBoard extends Phaser.Scene {
       y: cy + h / 2 - 38,
       w: w - 64,
       h: 48,
-      label: `▶ Go to treatment — Room ${def.n}`,
+      label: `▶ Admit to Room ${def.n} →`,
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.startCase(def),
@@ -115,7 +115,8 @@ export default class TumorBoard extends Phaser.Scene {
   private startCase(def: CaseDef): void {
     State.case(def.id).briefingDone = true
     State.save()
-    this.goToTreatment(this.treatmentScene(def))
+    this.registry.set('hubFlash', `Room ${def.n} unlocked — walk over to treat ${def.patient}.`)
+    this.leaveToWard()
   }
 
   // Re-entering a case that's been briefed but isn't finished yet.
@@ -137,10 +138,13 @@ export default class TumorBoard extends Phaser.Scene {
       y: cy + h / 2 - 36,
       w: w - 60,
       h: 46,
-      label: `▶ Continue — Room ${def.n}`,
+      label: `▶ Back to the ward — Room ${def.n}`,
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => this.goToTreatment(this.treatmentScene(def)),
+      onClick: () => {
+        this.registry.set('hubFlash', `Continue Case ${def.n} — treat ${def.patient} in Room ${def.n}.`)
+        this.leaveToWard()
+      },
     })
   }
 
@@ -163,20 +167,14 @@ export default class TumorBoard extends Phaser.Scene {
     )
   }
 
-  // Which scene actually treats a case. Case 1 has two steps (mAb → ADC); the rest are one scene.
-  private treatmentScene(def: CaseDef): string {
-    if (def.id === CASE1_ID) return State.case(CASE1_ID).roomsCleared.includes('mab') ? 'AdcRoom' : 'MabRoom'
-    return def.entryScene
-  }
-
   private mechanismNote(id: string): string {
     switch (id) {
       case 'bcell_all':
         return 'Engineer a CD19 CAR-T — pick the costimulatory domain (4-1BB vs CD28), deploy on the pads and defend the marrow. Mind cytokine release and CD19-negative escape.'
       case 'melanoma_checkpoint':
-        return 'Cut the PD-1 / CTLA-4 “brakes” to free the T-cells; they swarm on their own. Pace the immune-related adverse-event risk — MHC-I-loss clones stay hidden.'
+        return 'Cut the PD-1 / CTLA-4 “brakes” to free T-cells, then drop chemokines to steer the swarm onto tumours. Pace the immune-related adverse-event risk — MHC-I-loss clones stay hidden.'
       case 'crc_hcc':
-        return 'Set the chemo dose against marrow, gut and hair toxicity, and catch S-phase for a timing bonus. Efflux pumps blunt the same dose over cycles.'
+        return 'Pulse the drug when tumour cells glow in S-phase — you hit everything dividing, so time it to spare marrow, gut and hair. Efflux pumps blunt the drug as you go.'
       case 'nen_sstr':
         return 'Time Lu-177-DOTATATE to the isotope decay window to dose SSTR+ cells while sparing the kidneys. SSTR downregulates cycle over cycle.'
       default:
@@ -308,13 +306,13 @@ export default class TumorBoard extends Phaser.Scene {
   private choose(): void {
     State.case(CASE1_ID).briefingDone = true
     State.save()
-    const target = this.treatmentScene(caseById(CASE1_ID)!)
     const fresh = State.unlockCodex('mab_adcc')
-    if (fresh) this.showCardThenTreat(MECHANISM_CARDS.mab_adcc, target)
-    else this.goToTreatment(target)
+    this.registry.set('hubFlash', 'Patient Room 1 (P) unlocked — walk over and treat Dana.')
+    if (fresh) this.showCardThenLeave(MECHANISM_CARDS.mab_adcc)
+    else this.leaveToWard()
   }
 
-  private showCardThenTreat(card: { title: string; body: string }, scene: string): void {
+  private showCardThenLeave(card: { title: string; body: string }): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cw = 560
     const ch = 320
@@ -340,13 +338,8 @@ export default class TumorBoard extends Phaser.Scene {
       label: 'Got it →',
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => this.goToTreatment(scene),
+      onClick: () => this.leaveToWard(),
     }).setDepth(52)
-  }
-
-  private goToTreatment(scene: string): void {
-    this.cameras.main.fadeOut(180, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene))
   }
 
   private leaveToWard(): void {
