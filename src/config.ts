@@ -23,6 +23,27 @@ export const PAL = {
   door: 0x8a6a4a,
   doorLocked: 0x4a4550,
 
+  // warm ward (Hub overhaul) — a lived-in hospital: warm oak floors, wood-trimmed walls, soft
+  // room-coded floor tints, and furniture. Reads warmer than the clinical teal without clashing
+  // with the cool minigames (which keep the palette above).
+  wardFloor: 0xcabb9c,
+  wardFloorAlt: 0xc0b08e,
+  wardSeam: 0x9a8a68,
+  roomFloorBoard: 0xbfbdd2, // Tumor Board room (cool paper-lilac)
+  roomFloorLib: 0xccc6ac, // Library (parchment)
+  roomFloorPharm: 0xd2c4a6, // Pharmacy (warm sand)
+  bayFloor: 0xd6c7b0, // patient bay patch
+  wallFace: 0x7c6247, // wood wall face
+  wallTop: 0xa5865e, // lit top cap
+  wallBase: 0x4f3d2c, // dark skirting
+  wood: 0x8a6a4a,
+  woodHi: 0xac8a5f,
+  plantLeaf: 0x5f8a4e,
+  plantHi: 0x7cab63,
+  bedFrame: 0x9fb0bd,
+  sheet: 0xece7dd,
+  blanket: 0x6a9bb0,
+
   // ink / paper
   cream: 0xf2ede3,
   muted: 0x93a1b0,

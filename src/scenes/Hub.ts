@@ -11,21 +11,22 @@ import { Button, label } from '../ui/widgets'
 // the campaign's other cases (each carries its own briefing/resistance/epilogue).
 
 // 30×15 tiles = 960×480; the bottom 60px is the HUD band.
-// # wall  . floor  T tumor board  P patient room 1  2–5 patient rooms (cases 2–5)
-// L library  Y pharmacy  @ start  N npc
+// Three walled offices along the top (Tumor Board, Library, Pharmacy), each entered through a
+// doorway gap, over an OPEN patient ward whose cases are beds/bays (no full walls → always
+// reachable). # wall · . floor · T/L/Y office stations · P & 2–7 patient beds · @ start · N npc.
 const LAYOUT = [
   '##############################',
+  '#...T...#....L...#....Y......#',
+  '#.......#........#...........#',
+  '#.......#........#...........#',
+  '####.#######.##########.######',
   '#............................#',
-  '#...T.........L.........Y....#',
   '#............................#',
+  '#..P......2......3......4....#',
   '#............................#',
-  '#...P....2....3....4....5....#',
-  '#............................#',
-  '#...6....7...................#',
   '#.............@..............#',
   '#............................#',
-  '#.........N..................#',
-  '#............................#',
+  '#..5......6......7......N....#',
   '#............................#',
   '#............................#',
   '##############################',
@@ -69,6 +70,7 @@ export default class Hub extends Phaser.Scene {
   private npc!: { x: number; y: number }
   private newGameBtn!: Button
   private resetArmed = false
+  private bobT = 0 // walk-cycle phase (a bounce + waddle while moving)
 
   constructor() {
     super('Hub')
@@ -89,51 +91,144 @@ export default class Hub extends Phaser.Scene {
     this.refreshObjective()
   }
 
+  private tileAt(tx: number, ty: number): string {
+    if (ty < 0 || ty >= LAYOUT.length || tx < 0 || tx >= LAYOUT[ty].length) return '#'
+    return LAYOUT[ty][tx]
+  }
+
+  // Room-coded floor tint: each office reads as its own room; the ward is a warm two-tone weave.
+  private floorTint(tx: number, ty: number): number {
+    if (ty >= 1 && ty <= 3) {
+      if (tx >= 1 && tx <= 7) return PAL.roomFloorBoard
+      if (tx >= 9 && tx <= 16) return PAL.roomFloorLib
+      if (tx >= 18 && tx <= 28) return PAL.roomFloorPharm
+    }
+    return (tx + ty) % 2 === 0 ? PAL.wardFloor : PAL.wardFloorAlt
+  }
+
   private buildWorld(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.walls = this.physics.add.staticGroup()
+    const floorG = this.add.graphics().setDepth(0)
+    const shadowG = this.add.graphics().setDepth(1)
+    const wallG = this.add.graphics().setDepth(4)
 
+    // pass 1: floors + walls (with depth + cast shadows)
+    for (let ty = 0; ty < LAYOUT.length; ty++) {
+      for (let tx = 0; tx < LAYOUT[ty].length; tx++) {
+        const x = tx * TILE
+        const y = ty * TILE
+        if (LAYOUT[ty][tx] === '#') {
+          const w = this.walls.create(x + TILE / 2, y + TILE / 2, 'tile_wall') as Phaser.Physics.Arcade.Sprite
+          w.setVisible(false).refreshBody() // collision only; visuals drawn below
+          this.drawWall(wallG, shadowG, tx, ty, x, y)
+        } else {
+          floorG.fillStyle(this.floorTint(tx, ty), 1).fillRect(x, y, TILE, TILE)
+          floorG.lineStyle(1, PAL.wardSeam, 0.16).strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1)
+        }
+      }
+    }
+
+    // pass 2: stations, npc, player (above floor/walls)
     for (let ty = 0; ty < LAYOUT.length; ty++) {
       for (let tx = 0; tx < LAYOUT[ty].length; tx++) {
         const ch = LAYOUT[ty][tx]
         const x = tx * TILE
         const y = ty * TILE
-        // floor under everything
-        this.add.image(x, y, 'tile_floor').setOrigin(0).setDepth(0)
-
-        if (ch === '#') {
-          const w = this.walls.create(x + TILE / 2, y + TILE / 2, 'tile_wall') as Phaser.Physics.Arcade.Sprite
-          w.setDepth(5).refreshBody()
-        } else if (ch === '@') {
+        if (ch === '@') {
           this.spawnPlayer(x + TILE / 2, y + TILE / 2)
         } else if (ch === 'N') {
           this.npc = { x: x + TILE / 2, y: y + TILE / 2 }
-          this.add.image(this.npc.x, this.npc.y, 'npc_onc').setDepth(4)
-          label(this, this.npc.x, this.npc.y - 26, 'Dr. Okafor', 12, PAL.muted)
+          this.add.image(this.npc.x, this.npc.y - 4, 'npc_onc').setDepth(9)
+          label(this, this.npc.x, this.npc.y - 30, 'Dr. Okafor', 11, PAL.muted)
         } else if (ch in DOOR_META) {
-          this.makeDoor(ch as Door['type'], x, y)
+          this.makeStation(ch as Door['type'], x, y)
         }
       }
     }
+
+    this.decorate()
   }
 
-  private makeDoor(type: Door['type'], x: number, y: number): void {
+  // A wood-trimmed wall block: lit top cap, trim highlight, dark skirting, and a soft shadow cast
+  // onto the floor tile below — the depth cue that de-sterilises the flat grid.
+  private drawWall(wallG: Phaser.GameObjects.Graphics, shadowG: Phaser.GameObjects.Graphics, tx: number, ty: number, x: number, y: number): void {
+    wallG.fillStyle(PAL.wallFace, 1).fillRect(x, y, TILE, TILE)
+    wallG.fillStyle(PAL.wallTop, 1).fillRect(x, y, TILE, 9)
+    wallG.fillStyle(PAL.woodHi, 0.4).fillRect(x, y + 9, TILE, 2)
+    wallG.fillStyle(PAL.wallBase, 1).fillRect(x, y + TILE - 5, TILE, 5)
+    wallG.fillStyle(0x000000, 0.1).fillRect(x + TILE - 3, y, 3, TILE)
+    if (this.tileAt(tx, ty + 1) !== '#') shadowG.fillStyle(0x000000, 0.18).fillRect(x, y + TILE, TILE, 9)
+  }
+
+  private makeStation(type: Door['type'], x: number, y: number): void {
     const meta = DOOR_META[type]
     const cx = x + TILE / 2
     const cy = y + TILE / 2
-    // door pad
-    this.add.rectangle(cx, cy, TILE - 4, TILE - 4, meta.color, 0.9).setStrokeStyle(2, PAL.cream).setDepth(2)
-    this.add.rectangle(cx, cy, 10, 14, PAL.ink).setDepth(3) // handle/knob slot
+    const office = type === 'T' || type === 'L' || type === 'Y'
+    if (office) this.drawDesk(cx, cy, meta.color)
+    else this.drawBed(cx, cy, meta.color)
 
-    // hanging sign above the door
-    const sign = this.add.container(cx, y - 14).setDepth(6)
-    const plate = this.add.rectangle(0, 0, meta.name.length * 8 + 16, 20, PAL.ink, 0.92).setStrokeStyle(1, meta.color)
-    const txt = this.add
-      .text(0, 0, meta.name, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) })
-      .setOrigin(0.5)
+    // hanging sign above the station
+    const sign = this.add.container(cx, y - (office ? 12 : 30)).setDepth(11)
+    const plate = this.add.rectangle(0, 0, meta.name.length * 6.6 + 16, 19, PAL.ink, 0.94).setStrokeStyle(1, meta.color)
+    const txt = this.add.text(0, 0, meta.name, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5)
     sign.add([plate, txt])
 
     this.doors.push({ type, x: cx, y: cy, name: meta.name, sign })
+  }
+
+  // A patient bed on its own floor bay, blanket in the case accent (its diegetic identity).
+  private drawBed(cx: number, cy: number, accent: number): void {
+    const g = this.add.graphics().setDepth(5)
+    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 22, 42, 12)
+    g.fillStyle(PAL.bayFloor, 1).fillRoundedRect(cx - 23, cy - 24, 46, 50, 7)
+    g.fillStyle(PAL.bedFrame, 1).fillRoundedRect(cx - 16, cy - 26, 32, 50, 5)
+    g.fillStyle(PAL.sheet, 1).fillRoundedRect(cx - 13, cy - 22, 26, 42, 4)
+    g.fillStyle(PAL.cream, 1).fillRoundedRect(cx - 11, cy - 20, 22, 11, 3) // pillow
+    g.fillStyle(accent, 0.85).fillRoundedRect(cx - 13, cy - 3, 26, 23, 4) // blanket (case accent)
+    g.lineStyle(1, 0x000000, 0.12).strokeRoundedRect(cx - 13, cy - 22, 26, 42, 4)
+  }
+
+  // An office desk + console (Tumor Board / Library / Pharmacy).
+  private drawDesk(cx: number, cy: number, accent: number): void {
+    const g = this.add.graphics().setDepth(5)
+    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 16, 44, 10)
+    g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 22, cy - 4, 44, 22, 4)
+    g.fillStyle(PAL.woodHi, 1).fillRect(cx - 22, cy - 4, 44, 4)
+    g.fillStyle(PAL.ink, 1).fillRoundedRect(cx - 12, cy - 22, 24, 16, 3) // monitor
+    g.fillStyle(accent, 0.9).fillRoundedRect(cx - 10, cy - 20, 20, 12, 2)
+  }
+
+  private decorate(): void {
+    for (const [tx, ty] of [[1, 5], [28, 5], [1, 8], [28, 8], [1, 13], [28, 13]]) {
+      if (this.tileAt(tx, ty) === '.') this.drawPlant(tx * TILE + TILE / 2, ty * TILE + TILE / 2)
+    }
+    this.drawBench(13 * TILE, 13 * TILE + 8)
+    this.drawBench(16 * TILE, 13 * TILE + 8)
+    for (const tx of [3, 12, 22]) this.drawPoster(tx * TILE + TILE / 2, 6) // on the top building wall
+  }
+
+  private drawPlant(cx: number, cy: number): void {
+    const g = this.add.graphics().setDepth(5)
+    g.fillStyle(0x000000, 0.16).fillEllipse(cx, cy + 12, 22, 7)
+    g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 8, cy + 4, 16, 12, 3) // pot
+    g.fillStyle(PAL.woodHi, 1).fillRect(cx - 8, cy + 4, 16, 3)
+    g.fillStyle(PAL.plantLeaf, 1).fillCircle(cx, cy - 4, 11).fillCircle(cx - 8, cy + 2, 7).fillCircle(cx + 8, cy + 2, 7)
+    g.fillStyle(PAL.plantHi, 1).fillCircle(cx - 3, cy - 7, 5)
+  }
+
+  private drawBench(cx: number, cy: number): void {
+    const g = this.add.graphics().setDepth(5)
+    g.fillStyle(0x000000, 0.14).fillEllipse(cx, cy + 12, 40, 8)
+    g.fillStyle(PAL.wood, 1).fillRoundedRect(cx - 20, cy - 2, 40, 12, 3)
+    g.fillStyle(PAL.woodHi, 1).fillRoundedRect(cx - 20, cy - 12, 40, 6, 3) // backrest
+  }
+
+  private drawPoster(cx: number, cy: number): void {
+    const g = this.add.graphics().setDepth(5)
+    g.fillStyle(PAL.cream, 1).fillRoundedRect(cx - 9, cy - 11, 18, 22, 2)
+    g.fillStyle(PAL.bad, 0.9).fillRect(cx - 2, cy - 7, 4, 14).fillRect(cx - 7, cy - 2, 14, 4) // red cross
   }
 
   private spawnPlayer(x: number, y: number): void {
@@ -225,7 +320,7 @@ export default class Hub extends Phaser.Scene {
     this.objective.setText(msg)
   }
 
-  update(): void {
+  update(_t: number, delta: number): void {
     if (!this.player) return
     const speed = 180
     const b = this.player.body as Phaser.Physics.Arcade.Body
@@ -241,6 +336,17 @@ export default class Hub extends Phaser.Scene {
     b.velocity.normalize().scale(speed)
     if (right) this.player.setFlipX(false)
     if (left) this.player.setFlipX(true)
+
+    // walk animation: a springy squash-and-waddle while moving; settle to neutral when idle.
+    if (left || right || up || down) {
+      this.bobT += delta
+      const s = Math.sin(this.bobT * 0.02)
+      this.player.setScale(1 + Math.abs(s) * 0.04, 1 - Math.abs(s) * 0.06)
+      this.player.setRotation(s * 0.05)
+    } else if (this.bobT !== 0) {
+      this.bobT = 0
+      this.player.setScale(1, 1).setRotation(0)
+    }
 
     // nearest door within range
     let near: Door | null = null
