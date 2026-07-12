@@ -65,4 +65,24 @@ export const FUTURE_ALTERATIONS: Record<string, GeneAlteration> = {
       'CAR-T cells home to CD19. Clones that stop displaying CD19 become invisible to them and ' +
       'repopulate — the classic escape route after an initial response.',
   },
+  braf_v600e: {
+    gene: 'BRAF',
+    kind: 'activating',
+    locus: '7q34',
+    protein: 'BRAF kinase',
+    headline: 'BRAF V600E — the MAPK growth switch is jammed ON.',
+    consequence:
+      'A V600E point mutation locks BRAF active, driving constant MAPK proliferation. It also marks a ' +
+      'targetable option (BRAF/MEK inhibitors) — though this melanoma is immunogenic enough to lead with checkpoint blockade.',
+  },
+  men1_loss: {
+    gene: 'MEN1',
+    kind: 'loss',
+    locus: '11q13',
+    protein: 'menin (tumour suppressor)',
+    headline: 'MEN1 is lost — a common driver of neuroendocrine tumours.',
+    consequence:
+      'Loss of the menin tumour suppressor is the classic NET driver. It does not change the treatment ' +
+      "here — what matters is that the cells still display somatostatin receptors, the RLT target.",
+  },
 }

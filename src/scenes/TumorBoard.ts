@@ -7,6 +7,9 @@ import { Button, panel, paragraph, label } from '../ui/widgets'
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
 import { BindingFit } from '../systems/BindingFit'
+import { LabsPanel } from '../systems/LabsPanel'
+import { ImagingViewer } from '../systems/ImagingViewer'
+import { caseDx } from '../data/casesDx'
 
 // Tumor Board — the campaign spine (design doc §6). Entering always presents the current case
 // (the first one not yet complete) and routes the player into its treatment room; finishing a
@@ -28,6 +31,9 @@ export default class TumorBoard extends Phaser.Scene {
   private slide!: SlideViewer
   private genes!: GeneScape
   private binding!: BindingFit
+  private labs!: LabsPanel
+  private imaging!: ImagingViewer
+  private briefingDef?: CaseDef
   private titleTxt!: Phaser.GameObjects.Text
   private bodyTxt!: Phaser.GameObjects.Text
   private explainTxt!: Phaser.GameObjects.Text
@@ -67,23 +73,49 @@ export default class TumorBoard extends Phaser.Scene {
     const prog = State.case(active.id)
     if (!prog.briefingDone) {
       if (active.id === CASE1_ID) this.buildCase1Briefing()
+      else if (caseDx[active.id]) this.buildCaseBriefing(active) // navigable diagnostic workup
       else this.buildCaseCard(active)
     } else {
       this.buildResumeCard(active)
     }
   }
 
-  // Case 1 — the full beat-driven briefing (histology → genetics → binding → choose the mAb).
-  private buildCase1Briefing(): void {
-    label(this, GAME_W / 2, 54, 'Case 1 — reading the slides before we choose a weapon', 13, PAL.muted)
-    this.beats = briefing(State.difficulty)
-    // viewport (all occupy the same rect; only one shows content per beat)
+  // All five viewers occupy the same rect; renderStep shows exactly one per beat.
+  private setupViewers(): void {
     this.slide = new SlideViewer(this, VX, VY, VW, VH)
     this.genes = new GeneScape(this, VX, VY, VW, VH)
     this.binding = new BindingFit(this, VX, VY, VW, VH)
+    this.labs = new LabsPanel(this, VX, VY, VW, VH)
+    this.imaging = new ImagingViewer(this, VX, VY, VW, VH)
+  }
+
+  // Case 1 — the full beat-driven briefing (histology → genetics → binding → choose the mAb).
+  private buildCase1Briefing(): void {
+    label(this, GAME_W / 2, 54, 'Case 1 — reading the slides before we choose a weapon', 13, PAL.muted)
+    this.briefingDef = caseById(CASE1_ID)
+    this.beats = briefing(State.difficulty)
+    this.setupViewers()
     this.buildPatientCard()
     this.buildNarration()
     this.renderStep()
+  }
+
+  // Cases 2–5 — a navigable diagnostic workup (labs / flow / genetics / imaging → admit).
+  private buildCaseBriefing(def: CaseDef): void {
+    label(this, GAME_W / 2, 54, `Case ${def.n} — ${def.title}: the diagnostic workup`, 13, PAL.muted)
+    this.briefingDef = def
+    this.beats = caseDx[def.id](State.difficulty)
+    this.setupViewers()
+    this.buildGenericPatientCard(def)
+    this.buildNarration()
+    this.renderStep()
+  }
+
+  private buildGenericPatientCard(def: CaseDef): void {
+    panel(this, RX + RW / 2, VY + 46, RW, 92)
+    label(this, RX + 16, VY + 14, def.patient, 19, PAL.cream, 0)
+    label(this, RX + 16, VY + 38, def.title, 13, PAL.muted, 0)
+    paragraph(this, RX + 150, VY + 12, def.blurb, RW - 168, 12, PAL.muted)
   }
 
   // Cases 2–5 — a case-file card that hands off to the treatment room (which briefs the mechanism).
@@ -253,19 +285,28 @@ export default class TumorBoard extends Phaser.Scene {
       d.setVisible(!last)
     })
 
-    // drive the viewport
-    if (beat.visual.kind === 'slide') {
-      this.genes.hide()
-      this.binding.hide()
-      this.slide.show(beat.visual)
-    } else if (beat.visual.kind === 'genes') {
-      this.slide.hide()
-      this.binding.hide()
-      this.genes.render(beat.visual.alteration)
-    } else {
-      this.slide.hide()
-      this.genes.hide()
-      this.binding.render()
+    // drive the viewport — hide all, show exactly one
+    this.slide.hide()
+    this.genes.hide()
+    this.binding.hide()
+    this.labs.hide()
+    this.imaging.hide()
+    switch (beat.visual.kind) {
+      case 'slide':
+        this.slide.show(beat.visual)
+        break
+      case 'genes':
+        this.genes.render(beat.visual.alteration)
+        break
+      case 'binding':
+        this.binding.render()
+        break
+      case 'labs':
+        this.labs.show(beat.visual.spec)
+        break
+      case 'imaging':
+        this.imaging.show(beat.visual.spec)
+        break
     }
 
     // plain-language explainer under the body (hidden on the choice beat, where the buttons sit)
@@ -278,7 +319,27 @@ export default class TumorBoard extends Phaser.Scene {
 
     this.prevBtn.setVisible(this.step > 0)
     this.nextBtn.setVisible(!last)
-    if (last) this.showChoice()
+    if (last) {
+      if (this.briefingDef && this.briefingDef.id !== CASE1_ID) this.showAdmit(this.briefingDef)
+      else this.showChoice()
+    }
+  }
+
+  // Cases 2–5 — the diagnostic briefing ends by admitting the patient. The full diagnostic body stays;
+  // the admit button takes the bottom-right "Next" slot so nothing overlaps.
+  private showAdmit(def: CaseDef): void {
+    this.dots.forEach((d) => d.setVisible(false))
+    const go = new Button(this, {
+      x: RX + RW - 108,
+      y: 180 + 276 - 30,
+      w: 200,
+      h: 42,
+      label: `Admit — Room ${def.n} ▶`,
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => this.startCase(def),
+    })
+    this.choiceGroup.push(go)
   }
 
   private advance(): void {

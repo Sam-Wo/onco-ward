@@ -2,19 +2,23 @@
 // swap General-Audience wording for Attending-mode drug names without touching scene code.
 import type { Difficulty } from '../state/GameState'
 import type { Annotation } from '../systems/SlideViewer'
+import type { LabsSpec } from '../systems/LabsPanel'
+import type { ImagingSpec } from '../systems/ImagingViewer'
 import type { GeneAlteration } from './genetics'
 import { HER2_AMPLIFICATION } from './genetics'
 import { PAL } from '../config'
 
 export const CASE1_ID = 'her2_breast'
 
-// Each briefing beat drives the left-hand viewport: a real annotated histology slide, or the
-// genetics schematic. The narration (title/body) sits on the right. This makes the reasoning
-// visual: tissue (H&E) → protein (IHC) → gene (amplification) → treatment.
+// Each briefing beat drives the left-hand viewport: annotated histology, the genetics schematic, a
+// labs/biomarker panel, or a scan. The narration (title/body) sits on the right — so the diagnostic
+// reasoning is visual: tissue → protein → gene → labs/imaging → treatment.
 export type BeatVisual =
   | { kind: 'slide'; texture: string; caption: string; annotations?: Annotation[]; inset?: { texture: string; label: string } }
   | { kind: 'genes'; alteration: GeneAlteration }
   | { kind: 'binding' } // antibody↔antigen lock-and-key specificity schematic
+  | { kind: 'labs'; spec: LabsSpec } // tumour markers / flow cytometry / molecular panel
+  | { kind: 'imaging'; spec: ImagingSpec } // CT / MRI / functional PET
 
 export interface Beat {
   title: string
