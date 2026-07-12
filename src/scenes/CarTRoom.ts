@@ -2,91 +2,72 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { PatientVitals } from '../systems/PatientVitals'
 
-// CAR-T minigame — design doc §4/§5. Mechanism = mechanic: you BUILD the CAR (CD19 scFv + a costim
-//   domain whose 4-1BB↔CD28 trade-off measurably retunes the towers) then DEFEND the marrow — CAR-T
-//   towers lyse CD19+ blasts advancing a lane, while you juggle T-cell exhaustion, a cytokine-storm
-//   (CRS) meter, and CD19-negative escapees the CAR literally cannot see (antigen-escape resistance).
-// INTEGRATION (main agent): scene key 'CarTRoom'; Case 2 (B-ALL/Lymphoma); new texture keys
-//   ['cart_tcell','cart_escape','cart_pad'] (reuses 'blob','pip','spark'); persists to State.case('bcell_all')
-//   (roomsCleared 'cart', complete, resistance ['cd19_loss']); wire Hub door + case gate.
+// CAR-T minigame (Case 2, B-ALL) — v2. Mechanism = mechanic on two axes:
+//  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
+//     4-1BB = slower but gentle. The choice is felt in combat, not just flavor.
+//  2) DEFEND a marrow sinusoid: CD19+ blasts stream through the vessel and, if they reach the core,
+//     crowd out healthy haematopoiesis (marrow failure = lose). But every CAR-T shot/kill releases
+//     cytokines — the CRS meter. Fire too hard and CRS climbs through grades to a fatal storm (the
+//     second lose state). You cool it by holding fire (blasts advance) or spending a rationed dose of
+//     tocilizumab (anti-IL-6R). The patient panel shows the human cost: fever climbing with CRS.
+//     CD19-negative clones can't be targeted at all — antigen-loss resistance.
+// Note: B-ALL blasts ARISE in the marrow and crowd out normal blood production; the vessel/"advance"
+// is a tower-defense abstraction for rising leukaemic burden, not blasts invading from outside.
 
 const CASE2_ID = 'bcell_all'
 
-// ---- Lane / layout geometry ----
-const LANE_Y = 250
-const LANE_H = 78
-const GOAL_X = 122 // a blast breaches the marrow when its centre crosses this line
+// ---- Geometry ----
+const LANE_Y = 262
+const LANE_H = 84
+const GOAL_X = 132 // blasts crowd out the marrow once their centre crosses this line
 const SPAWN_X = GAME_W + 30
-const RANGE = 150
-const PAD_XS = [235, 360, 485, 610, 735, 860]
-const PAD_ROWS = [178, 322]
+const RANGE = 155
+const PAD_XS = [240, 360, 480, 600, 720, 840]
+const PAD_ROWS = [202, 322]
 const INIT_BUDGET = 4
 const WAVE_BONUS = 2
 
-// ---- The costimulatory-domain trade-off (the whole point of the build phase) ----
+// ---- CRS (cytokine release syndrome) tuning ----
+const CRS_DECAY = 5 // /s baseline cool-down
+const CRS_HOLD_DECAY = 15 // /s extra while holding fire
+const CRS_FATAL = 90 // grade-4 danger threshold
+const CRS_FATAL_DWELL = 2.6 // s held at grade 4 before the patient decompensates (a window to react)
+const TOCI_START = 3
+const TOCI_RESUPPLY = 1 // per wave cleared
+const TOCI_DROP = 42
+const TOCI_CD = 1.2
+
+// ---- Costimulatory-domain trade-off ----
 interface CarCfg {
   domain: '41bb' | 'cd28'
   label: string
   tint: number
-  fireCd: number // s between shots (CD28 fires faster)
-  dmg: number // per shot
-  range: number
-  exhaustPerShot: number // stamina spent per shot (CD28 tires faster)
-  recoverRate: number // stamina/s regained while idle
-  crsPerKill: number // cytokine spike per kill (CD28 spikes harder)
+  fireCd: number
+  dmg: number
   crsPerShot: number
-  maxStamina: number
+  crsPerKill: number
 }
+const CFG_41BB: CarCfg = { domain: '41bb', label: '4-1BB', tint: PAL.scrub, fireCd: 0.7, dmg: 18, crsPerShot: 0.55, crsPerKill: 7 }
+const CFG_CD28: CarCfg = { domain: 'cd28', label: 'CD28', tint: PAL.bad, fireCd: 0.36, dmg: 28, crsPerShot: 0.95, crsPerKill: 10 }
 
-const CFG_41BB: CarCfg = {
-  domain: '41bb',
-  label: '4-1BB',
-  tint: PAL.scrub,
-  fireCd: 0.75,
-  dmg: 20,
-  range: RANGE,
-  exhaustPerShot: 5,
-  recoverRate: 15,
-  crsPerKill: 5,
-  crsPerShot: 0.5,
-  maxStamina: 120,
-}
-const CFG_CD28: CarCfg = {
-  domain: 'cd28',
-  label: 'CD28',
-  tint: PAL.bad,
-  fireCd: 0.4,
-  dmg: 30,
-  range: RANGE,
-  exhaustPerShot: 12,
-  recoverRate: 22,
-  crsPerKill: 12,
-  crsPerShot: 1.1,
-  maxStamina: 100,
-}
-
-// ---- Waves: cd19 = killable blasts, esc = CD19-negative escapees (only appear in later waves) ----
+// ---- Waves: cd19 = killable blasts, esc = CD19-negative escapees ----
 const WAVES = [
-  { cd19: 6, esc: 0, speed: 42, interval: 1.1 },
-  { cd19: 8, esc: 0, speed: 50, interval: 0.95 },
-  { cd19: 8, esc: 2, speed: 55, interval: 0.9 },
-  { cd19: 9, esc: 4, speed: 62, interval: 0.8 },
+  { cd19: 6, esc: 0, speed: 40, interval: 1.05 },
+  { cd19: 8, esc: 0, speed: 46, interval: 0.95 },
+  { cd19: 9, esc: 1, speed: 52, interval: 0.88 },
+  { cd19: 10, esc: 2, speed: 58, interval: 0.8 },
+  { cd19: 11, esc: 3, speed: 64, interval: 0.72 },
+  { cd19: 12, esc: 4, speed: 70, interval: 0.66 },
 ]
-
-const STORM_DUR = 5 // seconds the CAR-T is clinically held during a severe-CRS event (tocilizumab resolves it without disabling the cells)
 
 interface Tower {
   x: number
   y: number
-  stamina: number
-  exhausted: boolean
   cd: number
   body: Phaser.GameObjects.Image
-  stFill: Phaser.GameObjects.Rectangle
-  stW: number
 }
-
 interface Enemy {
   cd19: boolean
   hp: number
@@ -99,7 +80,6 @@ interface Enemy {
   alive: boolean
   taught: boolean
 }
-
 interface Pad {
   x: number
   y: number
@@ -113,18 +93,21 @@ export default class CarTRoom extends Phaser.Scene {
   private towers: Tower[] = []
   private enemies: Enemy[] = []
   private pads: Pad[] = []
+  private rbcs: Phaser.GameObjects.Image[] = []
 
   private crs = 0
+  private stormT = 0
+  private stormWarned = false
   private holdFire = false
-  private stormActive = false
-  private stormTimer = 0
-  private stormCount = 0
+  private toci = 0
+  private tociCd = 0
   private integrity = 100
   private budget = 0
 
   private kills = 0
   private escThrough = 0
   private cd19Through = 0
+  private outcome: '' | 'win' | 'marrow' | 'crs' = ''
 
   private currentWave = -1
   private waveActive = false
@@ -136,13 +119,16 @@ export default class CarTRoom extends Phaser.Scene {
 
   // HUD refs
   private crsFill!: Phaser.GameObjects.Rectangle
+  private crsGradeTxt!: Phaser.GameObjects.Text
   private integFill!: Phaser.GameObjects.Rectangle
   private infoTop!: Phaser.GameObjects.Text
   private infoBot!: Phaser.GameObjects.Text
   private nextBtn!: Button
   private holdBtn!: Button
+  private tociBtn!: Button
   private hoverRing!: Phaser.GameObjects.Arc
   private marrow!: Phaser.GameObjects.Rectangle
+  private patient!: PatientVitals
   private modalObjs: Phaser.GameObjects.GameObject[] = []
 
   constructor() {
@@ -155,16 +141,19 @@ export default class CarTRoom extends Phaser.Scene {
     this.towers = []
     this.enemies = []
     this.pads = []
+    this.rbcs = []
     this.crs = 0
+    this.stormT = 0
+    this.stormWarned = false
     this.holdFire = false
-    this.stormActive = false
-    this.stormTimer = 0
-    this.stormCount = 0
+    this.toci = TOCI_START
+    this.tociCd = 0
     this.integrity = 100
     this.budget = 0
     this.kills = 0
     this.escThrough = 0
     this.cd19Through = 0
+    this.outcome = ''
     this.currentWave = -1
     this.waveActive = false
     this.betweenWaves = false
@@ -174,18 +163,18 @@ export default class CarTRoom extends Phaser.Scene {
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.ensureTextures()
-    this.buildBackground()
+    this.buildVessel()
     this.buildPads()
+    this.buildPatient() // before buildHud(): its closing updateHud() drives the patient panel
     this.buildHud()
     this.setupInput()
     this.showBuildModal()
   }
 
-  // ---- Procedural textures (cart_ prefix; reuse blob/pip/spark from Boot) ----
+  // ---- Procedural textures ----
   private ensureTextures(): void {
     const g = this.add.graphics()
 
-    // CAR-T cell — a lymphocyte body with a Y-shaped CAR receptor on top. White → tinted per domain.
     if (!this.textures.exists('cart_tcell')) {
       g.clear()
       g.fillStyle(0xffffff, 0.18).fillCircle(24, 30, 19)
@@ -204,7 +193,6 @@ export default class CarTRoom extends Phaser.Scene {
       g.generateTexture('cart_tcell', 48, 48)
     }
 
-    // CD19-negative escapee — a spiky blast with a visibly different silhouette (no antigen studs).
     if (!this.textures.exists('cart_escape')) {
       g.clear()
       g.fillStyle(0xffffff, 1)
@@ -226,7 +214,6 @@ export default class CarTRoom extends Phaser.Scene {
       g.generateTexture('cart_escape', 48, 48)
     }
 
-    // Deployment pad — a dashed-looking rounded slot with a plus. White → tinted.
     if (!this.textures.exists('cart_pad')) {
       g.clear()
       g.lineStyle(2, 0xffffff, 0.85)
@@ -237,51 +224,80 @@ export default class CarTRoom extends Phaser.Scene {
       g.generateTexture('cart_pad', 44, 44)
     }
 
+    // red blood cell — biconcave disc (darker rim, lighter dimple). White base → tinted red.
+    if (!this.textures.exists('cart_rbc')) {
+      g.clear()
+      g.fillStyle(0xffffff, 1).fillCircle(11, 11, 10)
+      g.fillStyle(0x000000, 0.22).fillCircle(11, 11, 5)
+      g.generateTexture('cart_rbc', 22, 22)
+    }
+
     g.destroy()
   }
 
-  // ---- Static backdrop: title, lane, marrow goal, legend ----
-  private buildBackground(): void {
+  // ---- Blood-vessel backdrop: lumen → marrow sinusoid, endothelial walls, drifting RBCs ----
+  private buildVessel(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 22, 'PATIENT ROOM 2 — CAR-T CELL THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Blasts advance down the lane toward the marrow. Deploy CD19 CAR-T on the pads to lyse them.', 12, PAL.muted)
+    label(this, GAME_W / 2, 44, 'Lyse CD19+ blasts before they crowd out the marrow — mind the cytokines.', 11, PAL.muted)
 
-    // the lane
-    this.add
-      .rectangle(GOAL_X, LANE_Y, GAME_W - GOAL_X + 30, LANE_H, PAL.ink, 0.55)
-      .setOrigin(0, 0.5)
-      .setStrokeStyle(1, PAL.line)
-      .setDepth(0)
-    // defensive line marker
-    this.add.rectangle(GOAL_X, LANE_Y, 2, LANE_H, PAL.bad, 0.5).setOrigin(0.5).setDepth(1)
+    const top = LANE_Y - LANE_H / 2
+    const bot = LANE_Y + LANE_H / 2
+    // plasma lumen
+    this.add.rectangle(GOAL_X, LANE_Y, GAME_W - GOAL_X + 30, LANE_H, 0x2a1519, 0.9).setOrigin(0, 0.5).setDepth(0)
+    // endothelial walls (top & bottom membrane bands) with faint cell-junction ticks
+    const wall = this.add.graphics().setDepth(1)
+    wall.fillStyle(0x6b4a52, 0.55).fillRect(GOAL_X, top - 7, GAME_W - GOAL_X + 30, 7)
+    wall.fillStyle(0x6b4a52, 0.55).fillRect(GOAL_X, bot, GAME_W - GOAL_X + 30, 7)
+    wall.lineStyle(1, PAL.bg, 0.5)
+    for (let x = GOAL_X + 18; x < GAME_W; x += 30) {
+      wall.lineBetween(x, top - 7, x, top)
+      wall.lineBetween(x + 15, bot, x + 15, bot + 7)
+    }
 
-    // marrow goal on the left
+    // drifting red blood cells (ambient current, right → left)
+    for (let i = 0; i < 14; i++) {
+      const r = this.add
+        .image(Phaser.Math.Between(GOAL_X + 20, GAME_W - 20), Phaser.Math.Between(top + 8, bot - 8), 'cart_rbc')
+        .setDisplaySize(16, 16)
+        .setTint(0xc0463f)
+        .setAlpha(0.5)
+        .setDepth(0)
+      this.rbcs.push(r)
+    }
+
+    // marrow sinusoid on the left — the healthy haematopoiesis you protect
     this.marrow = this.add
-      .rectangle(64, LANE_Y, 74, LANE_H + 26, PAL.bad, 0.14)
-      .setStrokeStyle(2, PAL.bad, 0.45)
+      .rectangle(66, LANE_Y, 84, LANE_H + 34, 0xd9c27a, 0.14)
+      .setStrokeStyle(2, 0xd9c27a, 0.4)
       .setDepth(1)
-    label(this, 64, LANE_Y - LANE_H / 2 - 24, 'MARROW', 12, PAL.cream)
-    label(this, 64, LANE_Y + LANE_H / 2 + 20, 'protect', 11, PAL.muted)
-
-    // entrance hint
-    label(this, GAME_W - 70, LANE_Y - LANE_H / 2 - 16, 'blasts →', 12, PAL.tumor)
+    // a few healthy blood-producing cells inside the marrow
+    const marrowCells = [PAL.nk, PAL.antigen, PAL.decoyA, PAL.scrub, PAL.good]
+    for (let i = 0; i < 5; i++) {
+      this.add
+        .image(50 + (i % 2) * 26, LANE_Y - 26 + i * 13, 'blob')
+        .setDisplaySize(11, 11)
+        .setTint(marrowCells[i])
+        .setAlpha(0.75)
+        .setDepth(2)
+    }
+    label(this, 66, LANE_Y - LANE_H / 2 - 26, 'HEALTHY MARROW', 11, 0xd9c27a)
+    label(this, 66, LANE_Y + LANE_H / 2 + 24, 'don’t let blasts crowd it out', 10, PAL.muted)
+    // crowd-out line
+    this.add.rectangle(GOAL_X, LANE_Y, 2, LANE_H + 14, PAL.bad, 0.5).setOrigin(0.5).setDepth(1)
+    label(this, GAME_W - 66, LANE_Y - LANE_H / 2 - 14, 'blasts →', 12, PAL.tumor)
 
     // legend
-    const lx = 150
-    const ly = 470
+    const lx = 176
+    const ly = 432
     this.add.image(lx, ly, 'blob').setDisplaySize(16, 16).setTint(PAL.tumor).setDepth(2)
     label(this, lx + 12, ly, 'CD19+ blast (killable)', 11, PAL.muted, 0)
     this.add.image(lx + 210, ly, 'cart_escape').setDisplaySize(18, 18).setTint(PAL.tumorLo).setDepth(2)
     label(this, lx + 222, ly, 'CD19– escapee (antigen-loss — invisible to the CAR)', 11, PAL.warn, 0)
 
-    // reusable range preview ring (hidden until hovering a pad)
-    this.hoverRing = this.add
-      .circle(0, 0, RANGE)
-      .setStrokeStyle(2, PAL.scrub, 0.4)
-      .setDepth(2)
-      .setVisible(false)
+    this.hoverRing = this.add.circle(0, 0, RANGE).setStrokeStyle(2, PAL.scrub, 0.4).setDepth(2).setVisible(false)
   }
 
   private buildPads(): void {
@@ -323,39 +339,48 @@ export default class CarTRoom extends Phaser.Scene {
     const cfg = this.cfg!
     const body = this.add.image(x, y, 'cart_tcell').setDisplaySize(42, 42).setTint(cfg.tint).setDepth(5)
     this.tweens.add({ targets: body, scale: { from: body.scale * 0.5, to: body.scale }, duration: 220, ease: 'Back.out' })
-
-    const stW = 32
-    this.add.rectangle(x, y + 25, stW, 5, PAL.ink).setStrokeStyle(1, PAL.line).setDepth(5)
-    const stFill = this.add.rectangle(x - stW / 2, y + 25, stW, 5, PAL.good).setOrigin(0, 0.5).setDepth(6)
-
-    const ring = this.add.circle(x, y, cfg.range).setStrokeStyle(2, cfg.tint, 0.5).setDepth(2)
+    const ring = this.add.circle(x, y, RANGE).setStrokeStyle(2, cfg.tint, 0.5).setDepth(2)
     this.tweens.add({ targets: ring, alpha: 0, duration: 650, onComplete: () => ring.destroy() })
-
-    this.towers.push({ x, y, stamina: cfg.maxStamina, exhausted: false, cd: 0, body, stFill, stW })
+    this.towers.push({ x, y, cd: 0, body })
   }
 
-  // ---- HUD strip (bottom 60px) ----
+  // ---- HUD strip ----
   private buildHud(): void {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setDepth(14)
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(14)
 
     label(this, 18, 496, 'CRS', 12, PAL.cream, 0)
-    this.add.rectangle(92, 490, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
-    this.crsFill = this.add.rectangle(92, 490, 0, 13, PAL.good).setOrigin(0).setDepth(16)
+    this.add.rectangle(66, 490, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
+    this.crsFill = this.add.rectangle(66, 490, 0, 13, PAL.good).setOrigin(0).setDepth(16)
+    // grade band ticks at 25/50/75
+    for (const gx of [25, 50, 75]) this.add.rectangle(66 + 150 * (gx / 100), 490, 1, 13, PAL.bg, 0.8).setOrigin(0, 0).setDepth(17)
+    this.crsGradeTxt = this.add.text(224, 489, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
 
     label(this, 18, 520, 'Marrow', 12, PAL.cream, 0)
-    this.add.rectangle(92, 514, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
-    this.integFill = this.add.rectangle(92, 514, 150, 13, PAL.good).setOrigin(0).setDepth(16)
+    this.add.rectangle(66, 514, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
+    this.integFill = this.add.rectangle(66, 514, 150, 13, PAL.good).setOrigin(0).setDepth(16)
 
     this.infoTop = this.add.text(300, 488, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setDepth(16)
     this.infoBot = this.add.text(300, 512, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
 
-    this.holdBtn = new Button(this, {
-      x: 700,
+    this.tociBtn = new Button(this, {
+      x: 636,
       y: GAME_H - 30,
-      w: 140,
+      w: 150,
       h: 44,
-      label: 'HOLD FIRE ⏸',
+      label: 'Tocilizumab',
+      color: PAL.antigen,
+      textColor: PAL.ink,
+      onClick: () => this.giveToci(),
+    })
+    this.tociBtn.setDepth(16)
+
+    this.holdBtn = new Button(this, {
+      x: 772,
+      y: GAME_H - 30,
+      w: 120,
+      h: 44,
+      label: 'HOLD ⏸',
       color: PAL.panelHi,
       textColor: PAL.cream,
       onClick: () => this.toggleHoldFire(),
@@ -363,11 +388,11 @@ export default class CarTRoom extends Phaser.Scene {
     this.holdBtn.setDepth(16)
 
     this.nextBtn = new Button(this, {
-      x: 858,
+      x: 890,
       y: GAME_H - 30,
-      w: 160,
+      w: 120,
       h: 44,
-      label: 'Start Wave 1 ▶',
+      label: 'Wave 1 ▶',
       color: PAL.good,
       textColor: PAL.ink,
       disabled: true,
@@ -378,21 +403,28 @@ export default class CarTRoom extends Phaser.Scene {
     this.updateHud()
   }
 
+  private buildPatient(): void {
+    this.patient = new PatientVitals(this, GAME_W - 232, 44, 216, 'Milo T., 9', ['fever', 'chills'])
+    this.patient.setVital('Temp', '37.0°C', 'good')
+  }
+
   private setupInput(): void {
-    label(this, GAME_W / 2, GAME_H - 74, 'Mouse: click a pad to deploy CAR-T   ·   Space: hold / resume fire   ·   Enter: start next wave', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 74, 'Click a pad to deploy CAR-T   ·   Space: hold / resume fire   ·   T: tocilizumab   ·   Enter: next wave', 12, PAL.muted)
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => {
       if (this.phase === 'defense') this.toggleHoldFire()
+    })
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.T).on('down', () => {
+      if (this.phase === 'defense') this.giveToci()
     })
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).on('down', () => {
       if (this.phase === 'defense' && this.betweenWaves) this.startNextWave()
     })
   }
 
-  // ---- Build phase: choose the costimulatory domain (CD19 scFv is locked = the target) ----
+  // ---- Build phase ----
   private showBuildModal(): void {
     const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(50).setInteractive()
     this.modalObjs.push(scrim)
-
     const cx = GAME_W / 2
     const cy = GAME_H / 2
     const panel = this.add.rectangle(cx, cy, 760, 400, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(51)
@@ -411,41 +443,15 @@ export default class CarTRoom extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(52),
     )
-    this.modalObjs.push(this.add.text(cx, cy - 74, 'Choose the costimulatory domain — a real trade-off:', { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
+    this.modalObjs.push(this.add.text(cx, cy - 74, 'Choose the costimulatory domain — you’ll feel it in combat:', { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
 
-    this.buildCard(cx - 180, cy + 6, '4-1BB (CD137)', 'PERSISTENCE', PAL.scrub, [
-      'Slower kill, sustained fire',
-      'Exhausts slowly — stays online',
-      'Gentler cytokine release (low CRS)',
-    ])
-    this.buildCard(cx + 180, cy + 6, 'CD28', 'SPEED', PAL.bad, [
-      'Fast, hard-hitting kills',
-      'Exhausts quickly — needs to rest',
-      'Spikes cytokines fast (CRS risk)',
-    ])
+    this.buildCard(cx - 180, cy + 6, '4-1BB (CD137)', 'PERSISTENCE', PAL.scrub, ['Slower kill', 'Gentle cytokine release', 'Easier CRS to manage'])
+    this.buildCard(cx + 180, cy + 6, 'CD28', 'SPEED', PAL.bad, ['Fast, hard-hitting kills', 'Spikes cytokines hard', 'CRS is a real problem'])
 
-    const b1 = new Button(this, {
-      x: cx - 180,
-      y: cy + 150,
-      w: 260,
-      h: 46,
-      label: 'Build with 4-1BB',
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => this.chooseDomain(CFG_41BB),
-    })
+    const b1 = new Button(this, { x: cx - 180, y: cy + 150, w: 260, h: 46, label: 'Build with 4-1BB', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.chooseDomain(CFG_41BB) })
     b1.setDepth(53)
     this.modalObjs.push(b1)
-    const b2 = new Button(this, {
-      x: cx + 180,
-      y: cy + 150,
-      w: 260,
-      h: 46,
-      label: 'Build with CD28',
-      color: PAL.bad,
-      textColor: PAL.cream,
-      onClick: () => this.chooseDomain(CFG_CD28),
-    })
+    const b2 = new Button(this, { x: cx + 180, y: cy + 150, w: 260, h: 46, label: 'Build with CD28', color: PAL.bad, textColor: PAL.cream, onClick: () => this.chooseDomain(CFG_CD28) })
     b2.setDepth(53)
     this.modalObjs.push(b2)
   }
@@ -456,9 +462,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.modalObjs.push(this.add.text(x, y - 62, tag, { fontFamily: FONT, fontSize: '11px', color: css(color) }).setOrigin(0.5).setDepth(52))
     this.modalObjs.push(this.add.text(x, y - 42, name, { fontFamily: FONT, fontSize: '19px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(52))
     bullets.forEach((b, i) => {
-      this.modalObjs.push(
-        this.add.text(x - 128, y - 12 + i * 24, '• ' + b, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted), wordWrap: { width: 258 } }).setOrigin(0, 0).setDepth(52),
-      )
+      this.modalObjs.push(this.add.text(x - 128, y - 12 + i * 24, '• ' + b, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted), wordWrap: { width: 258 } }).setOrigin(0, 0).setDepth(52))
     })
   }
 
@@ -469,8 +473,8 @@ export default class CarTRoom extends Phaser.Scene {
     this.phase = 'defense'
     this.betweenWaves = true
     this.budget = INIT_BUDGET
-    this.nextBtn.setDisabled(false).setLabel('Start Wave 1 ▶')
-    this.banner(`CAR built: CD19 · ${cfg.label}. Deploy on the pads, then Start Wave 1.`, cfg.tint)
+    this.nextBtn.setDisabled(false).setLabel('Wave 1 ▶')
+    this.banner(`CAR built: CD19 · ${cfg.label}. Deploy, then start Wave 1.`, cfg.tint)
     this.updateHud()
   }
 
@@ -495,7 +499,6 @@ export default class CarTRoom extends Phaser.Scene {
     for (let i = 0; i < cd19; i++) arr.push(true)
     for (let i = 0; i < esc; i++) arr.push(false)
     Phaser.Utils.Array.Shuffle(arr)
-    // always lead with a killable blast so the escapee lesson lands after the loop is understood
     if (arr.length > 0 && !arr[0]) {
       const j = arr.indexOf(true)
       if (j > 0) {
@@ -514,8 +517,9 @@ export default class CarTRoom extends Phaser.Scene {
     }
     this.betweenWaves = true
     this.budget += WAVE_BONUS
-    this.nextBtn.setDisabled(false).setLabel(`Start Wave ${this.currentWave + 2} ▶`)
-    this.banner(`Wave ${this.currentWave + 1} cleared — +${WAVE_BONUS} doses. Reinforce, then Start Wave ${this.currentWave + 2}.`, PAL.good)
+    this.toci += TOCI_RESUPPLY
+    this.nextBtn.setDisabled(false).setLabel(`Wave ${this.currentWave + 2} ▶`)
+    this.banner(`Wave ${this.currentWave + 1} cleared — +${WAVE_BONUS} CAR-T, +${TOCI_RESUPPLY} tocilizumab.`, PAL.good)
     this.updateHud()
   }
 
@@ -528,11 +532,9 @@ export default class CarTRoom extends Phaser.Scene {
     if (cd19) {
       body = this.add.image(0, 0, 'blob').setDisplaySize(40, 40).setTint(PAL.tumor)
       cont.add(body)
-      // three CD19 antigen studs — the thing the CAR grabs
       for (let k = 0; k < 3; k++) {
         const a = Phaser.Math.DegToRad(k * 120 + Phaser.Math.Between(0, 40))
-        const stud = this.add.image(Math.cos(a) * 17, Math.sin(a) * 17, 'pip').setDisplaySize(11, 11).setTint(PAL.antigen)
-        cont.add(stud)
+        cont.add(this.add.image(Math.cos(a) * 17, Math.sin(a) * 17, 'pip').setDisplaySize(11, 11).setTint(PAL.antigen))
       }
       const hpBg = this.add.rectangle(0, -27, barW, 5, PAL.ink).setStrokeStyle(1, PAL.line)
       hpFill = this.add.rectangle(-barW / 2, -27, barW, 5, PAL.bad).setOrigin(0, 0.5)
@@ -541,16 +543,13 @@ export default class CarTRoom extends Phaser.Scene {
     } else {
       body = this.add.image(0, 0, 'cart_escape').setDisplaySize(44, 44).setTint(PAL.tumorLo)
       cont.add(body)
-      // an unmistakable "no CD19" marker so the escapee reads as antigen-loss, not just a re-skin
       const mark = this.add.graphics()
       mark.lineStyle(2.5, PAL.cream, 0.9).strokeCircle(15, -13, 6)
       mark.lineBetween(11, -9, 19, -17)
       cont.add(mark)
-      const lbl = this.add.text(0, 26, 'CD19–', { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn) }).setOrigin(0.5)
-      cont.add(lbl)
+      cont.add(this.add.text(0, 26, 'CD19–', { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn) }).setOrigin(0.5))
     }
     this.tweens.add({ targets: body, scale: body.scale * 1.06, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-
     this.enemies.push({ cd19, hp: cd19 ? 26 : 0, maxHp: 26, speed: this.waveSpeed, cont, body, hpFill, barW, alive: true, taught: false })
   }
 
@@ -559,13 +558,7 @@ export default class CarTRoom extends Phaser.Scene {
     if (this.phase !== 'defense') return
     const dt = Math.min(delta / 1000, 0.05)
 
-    if (this.stormActive) {
-      this.stormTimer -= dt
-      if (this.stormTimer <= 0) this.endStorm()
-    }
-
-    const decay = this.holdFire ? 18 : this.stormActive ? 24 : 7
-    this.crs = Math.max(0, this.crs - decay * dt)
+    if (this.tociCd > 0) this.tociCd -= dt
 
     if (this.waveActive) {
       this.spawnTimer -= dt
@@ -575,15 +568,45 @@ export default class CarTRoom extends Phaser.Scene {
       }
     }
 
+    this.driftRbcs(dt)
     this.updateEnemies(dt)
     if (this.phase !== 'defense') return
     this.updateTowers(dt)
 
-    if (this.crs >= 100 && !this.stormActive) this.triggerStorm()
+    // CRS cools when you're not firing; holding fire cools it faster.
+    const decay = CRS_DECAY + (this.holdFire ? CRS_HOLD_DECAY : 0)
+    this.crs = Phaser.Math.Clamp(this.crs - decay * dt, 0, 100)
+    // Grade-4 CRS that isn't brought down decompensates the patient — a window to react, not instant death.
+    if (this.crs >= CRS_FATAL) {
+      if (!this.stormWarned) {
+        this.stormWarned = true
+        this.banner('⚠ GRADE 4 CRS — give tocilizumab or hold fire!', PAL.bad)
+      }
+      this.stormT += dt
+      if (this.stormT >= CRS_FATAL_DWELL) {
+        this.lose('crs')
+        return
+      }
+    } else {
+      this.stormT = Math.max(0, this.stormT - dt * 2)
+      if (this.stormT === 0) this.stormWarned = false
+    }
 
     if (this.waveActive && this.spawnQueue.length === 0 && this.enemies.length === 0) this.onWaveClear()
 
     this.updateHud()
+  }
+
+  private driftRbcs(dt: number): void {
+    const top = LANE_Y - LANE_H / 2 + 8
+    const bot = LANE_Y + LANE_H / 2 - 8
+    for (const r of this.rbcs) {
+      r.x -= 26 * dt
+      if (r.x < GOAL_X + 10) {
+        r.x = GAME_W - 20
+        r.y = Phaser.Math.Between(top, bot)
+      }
+    }
   }
 
   private updateEnemies(dt: number): void {
@@ -603,30 +626,19 @@ export default class CarTRoom extends Phaser.Scene {
   }
 
   private updateTowers(dt: number): void {
-    const cfg = this.cfg!
     for (const tw of this.towers) {
       tw.cd -= dt
+      if (this.holdFire) continue
       const target = this.acquire(tw)
-      const engaged = !!target && !this.holdFire && !this.stormActive && !tw.exhausted
-      if (engaged) {
-        if (tw.cd <= 0) this.fire(tw, target!)
-      } else {
-        tw.stamina = Math.min(cfg.maxStamina, tw.stamina + cfg.recoverRate * dt)
-        if (tw.exhausted && tw.stamina >= cfg.maxStamina * 0.6) tw.exhausted = false
-      }
-      const frac = tw.stamina / cfg.maxStamina
-      tw.stFill.width = tw.stW * frac
-      tw.stFill.setFillStyle(tw.exhausted ? PAL.bad : frac < 0.35 ? PAL.warn : PAL.good)
-      tw.body.setAlpha(tw.exhausted ? 0.45 : 1)
+      if (target && tw.cd <= 0) this.fire(tw, target)
     }
   }
 
   private acquire(tw: Tower): Enemy | null {
-    const cfg = this.cfg!
-    let best = cfg.range
+    let best = RANGE
     let found: Enemy | null = null
     for (const e of this.enemies) {
-      if (!e.alive || !e.cd19) continue // escapees are un-targetable — the whole resistance point
+      if (!e.alive || !e.cd19) continue // escapees are un-targetable — the resistance point
       const d = Phaser.Math.Distance.Between(tw.x, tw.y, e.cont.x, e.cont.y)
       if (d <= best) {
         best = d
@@ -639,14 +651,8 @@ export default class CarTRoom extends Phaser.Scene {
   private fire(tw: Tower, e: Enemy): void {
     const cfg = this.cfg!
     tw.cd = cfg.fireCd
-    tw.stamina -= cfg.exhaustPerShot
-    if (tw.stamina <= 0) {
-      tw.stamina = 0
-      tw.exhausted = true
-    }
-    this.crs += cfg.crsPerShot
+    this.crs = Math.min(100, this.crs + cfg.crsPerShot)
 
-    // immune-synapse bolt
     const g = this.add.graphics().setDepth(7)
     g.lineStyle(3, cfg.tint, 0.9).lineBetween(tw.x, tw.y, e.cont.x, e.cont.y)
     g.fillStyle(cfg.tint, 1).fillCircle(e.cont.x, e.cont.y, 3)
@@ -661,9 +667,8 @@ export default class CarTRoom extends Phaser.Scene {
   private killEnemy(e: Enemy): void {
     if (!e.alive) return
     e.alive = false
-    this.crs += this.cfg!.crsPerKill
+    this.crs = Math.min(100, this.crs + this.cfg!.crsPerKill)
     this.kills++
-
     const burst = this.add.particles(e.cont.x, e.cont.y, 'spark', {
       speed: { min: 40, max: 150 },
       lifespan: 380,
@@ -675,15 +680,7 @@ export default class CarTRoom extends Phaser.Scene {
     })
     burst.explode(12)
     this.time.delayedCall(440, () => burst.destroy())
-
-    this.tweens.add({
-      targets: e.cont,
-      scale: 0,
-      alpha: 0,
-      duration: 220,
-      ease: 'Back.in',
-      onComplete: () => e.cont.destroy(),
-    })
+    this.tweens.add({ targets: e.cont, scale: 0, alpha: 0, duration: 220, ease: 'Back.in', onComplete: () => e.cont.destroy() })
     this.removeEnemy(e)
   }
 
@@ -691,11 +688,11 @@ export default class CarTRoom extends Phaser.Scene {
     if (!e.alive) return
     e.alive = false
     if (e.cd19) {
-      this.integrity -= 14
+      this.integrity -= 12
       this.cd19Through++
-      this.flashText(GOAL_X + 20, LANE_Y - 30, 'CD19+ blast breached!', PAL.bad)
+      this.flashText(GOAL_X + 20, LANE_Y - 30, 'CD19+ blast crowds the marrow!', PAL.bad)
     } else {
-      this.integrity -= 7
+      this.integrity -= 6
       this.escThrough++
       this.flashText(GOAL_X + 20, LANE_Y - 30, 'CD19– escapee slipped through', PAL.warn)
     }
@@ -704,7 +701,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.tweens.add({ targets: e.cont, alpha: 0, x: e.cont.x - 40, duration: 200, onComplete: () => e.cont.destroy() })
     this.removeEnemy(e)
     this.updateHud()
-    if (this.integrity <= 0) this.lose()
+    if (this.integrity <= 0) this.lose('marrow')
   }
 
   private removeEnemy(e: Enemy): void {
@@ -712,48 +709,64 @@ export default class CarTRoom extends Phaser.Scene {
     if (i >= 0) this.enemies.splice(i, 1)
   }
 
-  // ---- Cytokine-storm (CRS) risk/reward ----
-  private triggerStorm(): void {
-    this.stormActive = true
-    this.stormTimer = STORM_DUR
-    this.stormCount++
-    this.crs = 40 // tocilizumab dampens IL-6 signalling
-    this.banner('⚠ CYTOKINE STORM — grade-3 CRS holds the line; giving tocilizumab (anti–IL-6R)', PAL.bad)
-    this.cameras.main.shake(300, 0.01)
-    this.towers.forEach((tw) => this.tweens.add({ targets: tw.body, alpha: 0.3, duration: 200 }))
+  // ---- CRS management ----
+  private giveToci(): void {
+    if (this.phase !== 'defense') return
+    if (this.toci <= 0) {
+      this.flashText(636, GAME_H - 62, 'no tocilizumab left', PAL.warn)
+      return
+    }
+    if (this.tociCd > 0) return
+    this.toci--
+    this.tociCd = TOCI_CD
+    this.crs = Math.max(0, this.crs - TOCI_DROP)
+    this.flashText(636, GAME_H - 62, 'tocilizumab — cytokines cooling', PAL.antigen)
+    this.updateHud()
   }
 
-  private endStorm(): void {
-    this.stormActive = false
-    this.banner('CAR-T back online', PAL.good)
-    this.towers.forEach((tw) => tw.body.setAlpha(tw.exhausted ? 0.45 : 1))
+  private crsGrade(): number {
+    if (this.crs < 25) return 1
+    if (this.crs < 50) return 2
+    if (this.crs < 75) return 3
+    return 4
   }
 
   private toggleHoldFire(): void {
     if (this.phase !== 'defense') return
     this.holdFire = !this.holdFire
-    this.holdBtn.setLabel(this.holdFire ? 'RESUME ▶' : 'HOLD FIRE ⏸')
-    this.flashText(700, GAME_H - 62, this.holdFire ? 'Holding fire — cytokines cooling' : 'Firing resumed', this.holdFire ? PAL.warn : PAL.good)
+    this.holdBtn.setLabel(this.holdFire ? 'RESUME ▶' : 'HOLD ⏸')
+    this.flashText(772, GAME_H - 62, this.holdFire ? 'holding fire — cytokines cooling' : 'firing resumed', this.holdFire ? PAL.warn : PAL.good)
   }
 
   private updateHud(): void {
-    const c = Math.min(this.crs, 100)
+    const c = this.crs
     this.crsFill.width = 150 * (c / 100)
-    this.crsFill.setFillStyle(c >= 85 ? PAL.bad : c >= 55 ? PAL.warn : PAL.good)
+    const grade = this.crsGrade()
+    this.crsFill.setFillStyle(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : grade === 2 ? PAL.decoyA : PAL.good)
+    this.crsGradeTxt.setText(`G${grade}`).setColor(css(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : PAL.muted))
+
     const ig = Math.max(this.integrity, 0)
     this.integFill.width = 150 * (ig / 100)
     this.integFill.setFillStyle(ig <= 30 ? PAL.bad : ig <= 60 ? PAL.warn : PAL.good)
 
     const waveTxt = this.currentWave < 0 ? `0/${WAVES.length}` : `${this.currentWave + 1}/${WAVES.length}`
-    const flags = `${this.stormActive ? '   ⚠ STORM' : ''}${this.holdFire ? '   ⏸ HOLD' : ''}`
-    this.infoTop.setText(`Wave ${waveTxt}     CAR: CD19 · ${this.cfg?.label ?? '—'}${flags}`)
-    this.infoBot.setText(`Doses ${this.budget}   ·   Towers ${this.towers.length}   ·   Lysed ${this.kills}   ·   Escaped ${this.escThrough}`)
+    this.infoTop.setText(`Wave ${waveTxt}     CAR: CD19 · ${this.cfg?.label ?? '—'}${this.holdFire ? '   ⏸ HOLD' : ''}`)
+    this.infoBot.setText(`CAR-T doses ${this.budget}   ·   Tocilizumab ${this.toci}   ·   Lysed ${this.kills}   ·   Escaped ${this.escThrough}`)
+    this.tociBtn.setLabel(`Tocilizumab (${this.toci})`)
+
+    // patient reflects CRS: fever climbs, chips light by grade
+    const temp = 37 + (c / 100) * 3.4
+    this.patient.setDistress(c / 100)
+    this.patient.setVital('Temp', `${temp.toFixed(1)}°C`, temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
+    this.patient.setEffect('fever', grade >= 2, grade >= 4 ? 'bad' : 'warn')
+    this.patient.setEffect('chills', grade >= 3, grade >= 4 ? 'bad' : 'warn')
   }
 
-  // ---- Win / epilogue ----
+  // ---- Win ----
   private win(): void {
     if (this.phase === 'done') return
     this.phase = 'done'
+    this.outcome = 'win'
     const c = State.case(CASE2_ID)
     if (!c.roomsCleared.includes('cart')) c.roomsCleared.push('cart')
     c.complete = true
@@ -763,26 +776,25 @@ export default class CarTRoom extends Phaser.Scene {
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
-    const bg = this.add.rectangle(0, 0, 660, 336, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -146, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -118, 'Remission — the marrow held', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const bg = this.add.rectangle(0, 0, 664, 340, PAL.panel).setStrokeStyle(2, PAL.good)
+    const tag = this.add.text(0, -148, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -120, 'Remission — the marrow recovered', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
-        -84,
-        `Your ${this.cfg?.label} CAR-T lysed ${this.kills} CD19+ blasts across ${WAVES.length} waves` +
-          `${this.stormCount > 0 ? `, weathering ${this.stormCount} cytokine storm${this.stormCount === 1 ? '' : 's'}` : ' with cytokines controlled'}. ` +
+        -86,
+        `Your ${this.cfg?.label} CAR-T lysed ${this.kills} CD19+ blasts across ${WAVES.length} waves and kept the cytokines survivable. ` +
           `${this.escThrough} CD19-negative escapee${this.escThrough === 1 ? '' : 's'} slipped through — the CAR literally could not see them.\n\n` +
-          'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) drives deep remissions in B-ALL and B-cell lymphoma, but ' +
-          'cytokine release syndrome is a signature toxicity — reined in with tocilizumab, an anti–IL-6-receptor antibody that cools the storm without disabling the CAR-T cells — ' +
-          'and antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
-        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 600 }, lineSpacing: 5 },
+          'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) drives deep remissions in B-ALL, but cytokine release ' +
+          'syndrome is a signature toxicity — graded by fever/hypotension/hypoxia and reined in with tocilizumab (anti–IL-6R), ' +
+          'which cools the storm without disabling the cells. Antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
+        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
     new Button(this, {
       x: GAME_W / 2,
-      y: GAME_H / 2 + 138,
+      y: GAME_H / 2 + 140,
       w: 240,
       h: 46,
       label: 'Return to ward →',
@@ -796,52 +808,49 @@ export default class CarTRoom extends Phaser.Scene {
     }).setDepth(62)
   }
 
-  // ---- Lose (marrow overrun) ----
-  private lose(): void {
+  // ---- Lose (two ways) ----
+  private lose(reason: 'marrow' | 'crs'): void {
     if (this.phase === 'done') return
     this.phase = 'done'
+    this.outcome = reason
+    const marrowFail = reason === 'marrow'
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
-    const bg = this.add.rectangle(0, 0, 600, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -104, 'The marrow was overrun', { fontFamily: FONT, fontSize: '22px', color: css(PAL.bad) }).setOrigin(0.5)
+    const bg = this.add.rectangle(0, 0, 604, 292, PAL.panel).setStrokeStyle(2, PAL.bad)
+    const title = this.add
+      .text(0, -110, marrowFail ? 'Marrow failure — the leukaemia won the race' : 'Fatal cytokine storm — grade 4 CRS', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .setOrigin(0.5)
     const body = this.add
       .text(
         0,
-        -66,
-        `Too many blasts reached the marrow. Deploy more CAR-T, spread coverage down the lane, and ` +
-          `manage the cytokine meter with Hold Fire so a storm doesn't take your towers offline at the wrong moment.\n\n` +
-          `Remember: a few CD19-negative escapees getting through is expected — spend your firepower on the CD19+ blasts you can actually kill.`,
-        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 540 }, lineSpacing: 5 },
+        -72,
+        marrowFail
+          ? 'Too many CD19+ blasts crowded out healthy haematopoiesis before the CAR-T could clear them. Deploy more CAR-T, ' +
+              'spread coverage down the vessel, and spend firepower on the CD19+ blasts you can actually kill — a few CD19-negative escapees getting through is expected.'
+          : 'Cytokines ran away to a grade-4 storm and the patient decompensated. Fire aggression drives CRS — hold fire to cool it, ' +
+              'and spend tocilizumab (anti–IL-6R) before it hits grade 4. CD28 spikes cytokines far harder than 4-1BB.',
+        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 544 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, {
-      x: GAME_W / 2 - 130,
-      y: GAME_H / 2 + 104,
-      w: 210,
-      h: 46,
-      label: '↻ Retry',
-      color: PAL.good,
-      textColor: PAL.ink,
-      onClick: () => this.scene.restart(),
-    }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart() }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
-      y: GAME_H / 2 + 104,
+      y: GAME_H / 2 + 108,
       w: 210,
       h: 46,
       label: 'Return to ward →',
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => {
-        this.registry.set('hubFlash', 'Case 2 — the marrow was overrun. Regroup and try the CAR-T design again.')
+        this.registry.set('hubFlash', marrowFail ? 'Case 2 — marrow failure. Regroup and redesign the CAR-T.' : 'Case 2 — fatal CRS. Manage the cytokines and try again.')
         this.cameras.main.fadeOut(200, 0, 0, 0)
         this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
       },
     }).setDepth(62)
   }
 
-  // ---- little helpers ----
+  // ---- helpers ----
   private banner(text: string, color: number): void {
     const t = this.add.text(GAME_W / 2, 118, text, { fontFamily: FONT, fontSize: '19px', color: css(color), align: 'center' }).setOrigin(0.5).setDepth(45).setAlpha(0)
     this.tweens.add({ targets: t, alpha: 1, y: 108, duration: 200 })
