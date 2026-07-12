@@ -139,7 +139,7 @@ export default class ChemoRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 24, 'PATIENT ROOM — CYTOTOXIC CHEMOTHERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 46, 'Push the dose to kill the tumour — but the same drug hits marrow, gut and hair. Mind the therapeutic index.', 12, PAL.muted)
+    label(this, GAME_W / 2, 46, 'Push the dose to kill the tumour — but the same drug hits marrow, gut and hair. Mind the therapeutic window.', 12, PAL.muted)
 
     this.buildTumourMeter()
     this.buildToxMeters()
@@ -198,10 +198,10 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private buildToxMeters(): void {
-    label(this, TOX_X, 132, 'DOSE-LIMITING TOXICITIES  (max = forced dose reduction)', 11, PAL.muted, 0)
-    this.marrowFill = this.toxRow(150, 'Marrow', 'myelosuppression')
-    this.gutFill = this.toxRow(188, 'Gut', 'mucositis')
-    this.hairFill = this.toxRow(226, 'Hair', 'alopecia')
+    label(this, TOX_X, 132, 'TOXICITIES  ·  marrow & gut are dose-limiting (max → forced dose reduction)', 11, PAL.muted, 0)
+    this.marrowFill = this.toxRow(150, 'Marrow', 'myelosuppression · DLT')
+    this.gutFill = this.toxRow(188, 'Gut', 'mucositis · DLT')
+    this.hairFill = this.toxRow(226, 'Hair', 'alopecia · reversible')
   }
 
   private toxRow(y: number, name: string, sub: string): Phaser.GameObjects.Rectangle {
@@ -458,7 +458,8 @@ export default class ChemoRoom extends Phaser.Scene {
     this.refreshMeters(true)
     this.updateHud()
 
-    const maxed = peakMarrow >= 100 || peakGut >= 100 || peakHair >= 100
+    // Only marrow (myelosuppression) and gut (mucositis) are dose-limiting; alopecia is reversible and never caps dose.
+    const maxed = peakMarrow >= 100 || peakGut >= 100
 
     this.time.delayedCall(560, () => {
       if (maxed) {
@@ -592,8 +593,9 @@ export default class ChemoRoom extends Phaser.Scene {
         `You cleared the tumour in ${this.cycle} cycle${this.cycle === 1 ? '' : 's'}` +
           (cleanly ? ' with no dose-limiting toxicity — a clean therapeutic window.' : `, absorbing ${this.setbacks} forced dose reduction${this.setbacks === 1 ? '' : 's'} along the way.`) +
           '\n\nBecause cytotoxic chemo hits ALL rapidly dividing cells, its dose is capped by dose-limiting toxicities — ' +
-          'marrow, gut and hair. The gap between the dose that helps and the dose that harms is the THERAPEUTIC INDEX, ' +
-          'and as efflux pumps (ABCB1/MRP1) pump the drug out, the same dose kills less — forcing escalation right into that ceiling.',
+          'marrow and gut (alopecia comes too, but is reversible and never caps dose). The gap between the dose that helps ' +
+          'and the dose that harms is the THERAPEUTIC WINDOW, and as efflux pumps (ABCB1/MRP1) pump the drug out, the same ' +
+          'dose kills less — forcing escalation right into that ceiling.',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 600 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)

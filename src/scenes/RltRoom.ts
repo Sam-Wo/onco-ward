@@ -361,9 +361,9 @@ export default class RltRoom extends Phaser.Scene {
     if (shot < MIN_ACTIVITY) {
       this.flash(mx, GY - 14, 'isotope spent', PAL.muted)
     } else if (dist <= hw) {
-      this.flash(mx, GY - 14, `PEAK  +${onTarget.toFixed(1)} Gy`, PAL.good)
+      this.flash(mx, GY - 14, `PEAK  +${onTarget.toFixed(1)}`, PAL.good)
     } else if (dist <= 2 * hw) {
-      this.flash(mx, GY - 14, `partial  +${onTarget.toFixed(1)} Gy`, PAL.warn)
+      this.flash(mx, GY - 14, `partial  +${onTarget.toFixed(1)}`, PAL.warn)
       this.tweens.add({ targets: this.marker, y: this.marker.y + 4, duration: 50, yoyo: true, repeat: 2 })
     } else {
       this.flash(mx, GY - 14, `off-window → renal spill`, PAL.bad)
@@ -516,7 +516,7 @@ export default class RltRoom extends Phaser.Scene {
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.75).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
-    const bg = this.add.rectangle(0, 0, 660, 320, PAL.panel).setStrokeStyle(2, PAL.good)
+    const bg = this.add.rectangle(0, 0, 660, 388, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -138, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
     const title = this.add.text(0, -110, 'Partial response — dose delivered, kidneys spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
@@ -526,16 +526,17 @@ export default class RltRoom extends Phaser.Scene {
         `You reached the target tumour dose across ${this.cycle} cycle${this.cycle === 1 ? '' : 's'} while keeping renal ` +
           `dose at ${Math.round(this.kidneyDose)}/${KIDNEY_LIMIT}. Timing the decay window put activity into SSTR+ cells; ` +
           `each cycle the tumour downregulated SSTR, so more dose circulated — and more landed on the kidneys.\n\n` +
-          `Real-world grounding: Lu-177-DOTATATE targets somatostatin receptors on neuroendocrine tumours. ` +
-          `The isotope's half-life sets a decay clock, the kidneys are the dose-limiting organ (renal dosimetry), ` +
-          `and loss of SSTR expression is a real route to treatment resistance.`,
+          `Real-world grounding: Lu-177-DOTATATE targets somatostatin receptor 2 (SSTR2) on neuroendocrine tumours. ` +
+          `Kidneys and marrow are the dose-limiting organs — in the clinic a co-infused amino-acid solution (lysine/arginine) ` +
+          `blocks renal tubular reabsorption to protect the kidneys (here, timing is the stand-in), and treatment is a fixed ` +
+          `few cycles ~8 weeks apart, not caught decay peaks. Loss of SSTR expression is a real route to resistance.`,
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 600 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
     new Button(this, {
       x: GAME_W / 2,
-      y: GAME_H / 2 + 128,
+      y: GAME_H / 2 + 152,
       w: 240,
       h: 46,
       label: 'Return to ward →',

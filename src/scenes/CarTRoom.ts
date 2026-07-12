@@ -74,7 +74,7 @@ const WAVES = [
   { cd19: 9, esc: 4, speed: 62, interval: 0.8 },
 ]
 
-const STORM_DUR = 5 // seconds towers are shut down while tocilizumab works
+const STORM_DUR = 5 // seconds the CAR-T is clinically held during a severe-CRS event (tocilizumab resolves it without disabling the cells)
 
 interface Tower {
   x: number
@@ -718,7 +718,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.stormTimer = STORM_DUR
     this.stormCount++
     this.crs = 40 // tocilizumab dampens IL-6 signalling
-    this.banner('⚠ CYTOKINE STORM — administering tocilizumab (towers offline)', PAL.bad)
+    this.banner('⚠ CYTOKINE STORM — grade-3 CRS holds the line; giving tocilizumab (anti–IL-6R)', PAL.bad)
     this.cameras.main.shake(300, 0.01)
     this.towers.forEach((tw) => this.tweens.add({ targets: tw.body, alpha: 0.3, duration: 200 }))
   }
@@ -774,7 +774,7 @@ export default class CarTRoom extends Phaser.Scene {
           `${this.stormCount > 0 ? `, weathering ${this.stormCount} cytokine storm${this.stormCount === 1 ? '' : 's'}` : ' with cytokines controlled'}. ` +
           `${this.escThrough} CD19-negative escapee${this.escThrough === 1 ? '' : 's'} slipped through — the CAR literally could not see them.\n\n` +
           'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) drives deep remissions in B-ALL and B-cell lymphoma, but ' +
-          'cytokine release syndrome is its signature toxicity — reined in with the IL-6 blocker tocilizumab, the brake you pulled here — ' +
+          'cytokine release syndrome is a signature toxicity — reined in with tocilizumab, an anti–IL-6-receptor antibody that cools the storm without disabling the CAR-T cells — ' +
           'and antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 600 }, lineSpacing: 5 },
       )
