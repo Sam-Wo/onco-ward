@@ -38,9 +38,12 @@ const TOX = { marrow: 15, gut: 14, hair: 11 }
 const TOX_DECAY = 3.5 // /s recovery
 const EFF_EVERY = 5 // kills between efflux tightenings
 const EFF_DECAY = 0.86
-const EFF_MIN = 0.45
+const EFF_MIN = 0.55
 const COMBO_STEP = 0.07
 const COMBO_CAP = 12
+const PROLIF_INTERVAL = 5.5 // s between tumour divisions (cancer proliferates → out-kill it)
+const PROLIF_MAX = 34 // cap on total tumour cells
+const PROLIF_MIN = 4 // don't divide once few cells remain, so the endgame is clearable
 
 // field / layout
 const FX = 30
@@ -87,6 +90,9 @@ export default class ChemoRoom extends Phaser.Scene {
   private comboTxt!: Phaser.GameObjects.Text
   private patient!: PatientVitals
   private keySpace!: Phaser.Input.Keyboard.Key
+  private phaseG!: Phaser.GameObjects.Graphics
+  private prolifT = 0
+  private tumZone = { x: 0, y: 0, w: 0, h: 0 }
 
   constructor() {
     super('ChemoRoom')
@@ -100,6 +106,7 @@ export default class ChemoRoom extends Phaser.Scene {
     this.combo = 0
     this.bestCombo = 0
     this.pulseCd = 0
+    this.prolifT = 0
     this.playing = false
     this.done = false
     this.winPending = false
@@ -148,34 +155,87 @@ export default class ChemoRoom extends Phaser.Scene {
     g.destroy()
   }
 
-  // ---- the cycling field ----
+  // ---- the cycling field (grouped by tissue for readability) ----
   private buildField(): void {
     this.add.rectangle(FX, FY, FW, FH, PAL.panel, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)
+    this.phaseG = this.add.graphics().setDepth(3) // per-cell cell-cycle clocks
 
-    // tumour cells in a few phase cohorts so their S-phase glows arrive in readable "waves"
+    // tumour on the left, the three healthy tissues stacked on the right
+    const splitX = FX + FW * 0.64
+    this.add.rectangle(splitX, FY + 12, 1, FH - 24, PAL.line, 0.5).setOrigin(0)
+    this.tumZone = { x: FX + 22, y: FY + 48, w: splitX - FX - 44, h: FH - 70 }
+    label(this, this.tumZone.x + this.tumZone.w / 2, FY + 28, 'TUMOUR — kill', 11, PAL.tumor)
     const cohorts = 4
     for (let i = 0; i < N_TUMOR; i++) {
       const p = (i % cohorts) / cohorts + Phaser.Math.FloatBetween(-0.04, 0.04)
-      this.spawnCell('tumor', PAL.tumor, TUMOR_HP, TUMOR_PERIOD * Phaser.Math.FloatBetween(0.94, 1.06), (p + 1) % 1)
+      const x = Phaser.Math.Between(this.tumZone.x, this.tumZone.x + this.tumZone.w)
+      const y = Phaser.Math.Between(this.tumZone.y, this.tumZone.y + this.tumZone.h)
+      this.spawnCell('tumor', PAL.tumor, TUMOR_HP, TUMOR_PERIOD * Phaser.Math.FloatBetween(0.94, 1.06), (p + 1) % 1, x, y)
     }
-    for (const h of HEALTHY) {
-      this.spawnCell(h.kind, h.tint, 999, HEALTHY_PERIOD * Phaser.Math.FloatBetween(0.9, 1.1), Phaser.Math.FloatBetween(0, 1))
+    const hx = splitX + 18
+    const hw = FX + FW - hx - 16
+    const bands: { kind: 'marrow' | 'gut' | 'hair'; name: string; tint: number; cy: number }[] = [
+      { kind: 'marrow', name: 'Marrow', tint: PAL.nk, cy: FY + FH * 0.22 },
+      { kind: 'gut', name: 'Gut', tint: PAL.decoyA, cy: FY + FH * 0.52 },
+      { kind: 'hair', name: 'Hair', tint: PAL.scrub, cy: FY + FH * 0.82 },
+    ]
+    for (const b of bands) {
+      label(this, hx + hw / 2, b.cy - 38, `${b.name} — spare`, 10, b.tint)
+      const n = HEALTHY.filter((h) => h.kind === b.kind).length
+      for (let k = 0; k < n; k++) {
+        const x = hx + hw * ((k + 0.5) / n) + Phaser.Math.Between(-8, 8)
+        const y = b.cy + Phaser.Math.Between(-14, 14)
+        this.spawnCell(b.kind, b.tint, 999, HEALTHY_PERIOD * Phaser.Math.FloatBetween(0.9, 1.1), Phaser.Math.FloatBetween(0, 1), x, y)
+      }
     }
-
-    // legend (up top so it doesn't collide with the HUD)
-    label(this, GAME_W / 2, 62, 'magenta = tumour (kill) · green/amber/teal = marrow/gut/hair (spare) · bright ring = S-phase', 10, PAL.muted)
+    label(this, GAME_W / 2, 62, 'each cell’s ring is its cell-cycle clock — the green arc is S-phase (vulnerable). Pulse when tumours are lit, healthy is dark.', 10, PAL.muted)
   }
 
-  private spawnCell(kind: Cell['kind'], tint: number, hp: number, period: number, phase: number): void {
-    const x = Phaser.Math.Between(FX + 34, FX + FW - 34)
-    const y = Phaser.Math.Between(FY + 30, FY + FH - 30)
-    const glow = this.add.circle(x, y, 20).setStrokeStyle(3, PAL.cream, 0.9).setDepth(3).setVisible(false)
-    const img = this.add.image(x, y, 'chemo_cell').setDisplaySize(kind === 'tumor' ? 26 : 30, kind === 'tumor' ? 26 : 30).setTint(tint).setDepth(4)
+  private spawnCell(kind: Cell['kind'], tint: number, hp: number, period: number, phase: number, x: number, y: number): void {
+    const glow = this.add.circle(x, y, 19).setStrokeStyle(3, PAL.cream, 0.9).setDepth(4).setVisible(false)
+    const img = this.add.image(x, y, 'chemo_cell').setDisplaySize(kind === 'tumor' ? 24 : 28, kind === 'tumor' ? 24 : 28).setTint(tint).setDepth(5)
     this.cells.push({ kind, phase, speed: 1 / period, hp, x, y, alive: true, img, glow })
   }
 
   private inS(phase: number): boolean {
     return phase >= S_LO && phase <= S_HI
+  }
+
+  // per-cell cell-cycle "clock": a ring with the S-phase window in green and a marker at the current
+  // phase — so you can SEE each cell approach S-phase and time your pulse (predictability).
+  private drawPhaseClocks(): void {
+    const g = this.phaseG
+    g.clear()
+    const R = 15
+    const a0 = -Math.PI / 2
+    const TWO = Math.PI * 2
+    for (const c of this.cells) {
+      if (!c.alive) continue
+      g.lineStyle(2, PAL.line, 0.55)
+      g.beginPath()
+      g.arc(c.x, c.y, R, 0, TWO)
+      g.strokePath()
+      g.lineStyle(3, PAL.good, 0.85) // the S-phase window on the clock face
+      g.beginPath()
+      g.arc(c.x, c.y, R, a0 + S_LO * TWO, a0 + S_HI * TWO)
+      g.strokePath()
+      const ang = a0 + c.phase * TWO
+      const lit = this.inS(c.phase)
+      g.fillStyle(lit ? PAL.warn : PAL.cream, 1)
+      g.fillCircle(c.x + Math.cos(ang) * R, c.y + Math.sin(ang) * R, lit ? 3.4 : 2.4)
+    }
+  }
+
+  private divideTumour(): void {
+    const tumours = this.cells.filter((c) => c.alive && c.kind === 'tumor')
+    if (tumours.length < PROLIF_MIN || tumours.length >= PROLIF_MAX) return
+    const parent = tumours[Phaser.Math.Between(0, tumours.length - 1)]
+    const x = Phaser.Math.Clamp(parent.x + Phaser.Math.Between(-26, 26), this.tumZone.x, this.tumZone.x + this.tumZone.w)
+    const y = Phaser.Math.Clamp(parent.y + Phaser.Math.Between(-26, 26), this.tumZone.y, this.tumZone.y + this.tumZone.h)
+    this.spawnCell('tumor', PAL.tumor, TUMOR_HP, TUMOR_PERIOD * Phaser.Math.FloatBetween(0.94, 1.06), Phaser.Math.FloatBetween(0, 0.15), x, y)
+    const pop = this.add.circle(x, y, 4, PAL.tumor, 0.7).setDepth(6)
+    this.tweens.add({ targets: pop, scale: 3, alpha: 0, duration: 300, onComplete: () => pop.destroy() })
+    this.flash(x, y - 16, 'divided', PAL.tumor)
   }
 
   // ---- right column: burden, toxicities, efflux, combo ----
@@ -241,10 +301,18 @@ export default class ChemoRoom extends Phaser.Scene {
         c.glow.setScale(0.9 + 0.15 * Math.sin(_t / 60))
       }
     }
+    this.drawPhaseClocks()
     if (!this.playing || this.done) return
 
     if (this.pulseCd > 0) this.pulseCd -= dt
     if (Phaser.Input.Keyboard.JustDown(this.keySpace)) this.pulse()
+
+    // proliferation: uncleared tumour cells divide — out-kill them or the burden grows
+    this.prolifT += dt
+    if (this.prolifT > PROLIF_INTERVAL) {
+      this.prolifT = 0
+      this.divideTumour()
+    }
 
     // healthy tissue recovers (nadir → recovery)
     this.marrow = Math.max(0, this.marrow - TOX_DECAY * dt)
@@ -333,7 +401,7 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private updateMeters(): void {
-    const burden = (this.aliveTumor() / N_TUMOR) * 100
+    const burden = Math.min(100, (this.aliveTumor() / N_TUMOR) * 100)
     this.burdenFill.width = (burden / 100) * COLW
     this.burdenTxt.setText(`${Math.round(burden)}%`)
     const tox = (fill: Phaser.GameObjects.Rectangle, v: number) => {

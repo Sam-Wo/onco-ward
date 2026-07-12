@@ -165,7 +165,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     label(this, GAME_W / 2, 24, 'PATIENT ROOM 3 — CHECKPOINT INHIBITOR (MELANOMA)', 18, PAL.scrub)
     label(this, GAME_W / 2, 46, 'Cut the PD-1/PD-L1 & CTLA-4 brakes to free T-cells — then HERD the swarm onto the tumours with chemokines.', 12, PAL.muted)
-    label(this, GAME_W / 2, 64, 'Slash a brake line to free a T-cell · hold right-mouse (or A) to paint a chemokine trail · tumours recover if the swarm leaves · pace cuts or irAE spikes', 11, PAL.muted)
+    label(this, GAME_W / 2, 64, 'Tap or slash a brake line to free a T-cell · TAP the field to drop a chemokine and lead the swarm · tumours recover if you leave them · pace cuts or irAE spikes', 11, PAL.muted)
 
     this.buildBackdrop()
     this.linkGfx = this.add.graphics().setDepth(3)
@@ -376,17 +376,8 @@ export default class CheckpointRoom extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(32)
 
-    this.chemoBtn = new Button(this, {
-      x: GAME_W - 106,
-      y: top + 30,
-      w: 176,
-      h: 40,
-      label: 'Drop chemokine',
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => this.dropAttractant(this.input.activePointer.x, Phaser.Math.Clamp(this.input.activePointer.y, FIELD.y, FIELD.y + FIELD.h)),
-    })
-    this.chemoBtn.setDepth(32)
+    label(this, GAME_W - 24, top + 22, 'Tap the field → drop chemokine (herd the swarm)', 11, PAL.scrub, 1)
+    label(this, GAME_W - 24, top + 40, 'Tap / slash a brake line → free a T-cell', 11, PAL.muted, 1)
     this.updateHud()
   }
 
@@ -457,10 +448,11 @@ export default class CheckpointRoom extends Phaser.Scene {
         return
       }
     }
-    // clicked in the field but not on a brake → teach that you can't command T-cells directly
+    // tapped open field → drop a chemokine here to steer the swarm (you can't command T-cells directly)
+    this.dropAttractant(x, y)
     if (!this.taughtDirect) {
       this.taughtDirect = true
-      this.flashText(x, y - 16, "T-cells don't take direct orders — drop a chemokine", PAL.warn)
+      this.flashText(x, y - 16, 'chemokine — the swarm drifts toward it', PAL.scrub)
     }
   }
 
