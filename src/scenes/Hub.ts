@@ -2,8 +2,8 @@ import Phaser from 'phaser'
 import { PAL, TILE, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
-import { caseById } from '../data/campaign'
-import { label } from '../ui/widgets'
+import { CAMPAIGN, caseById } from '../data/campaign'
+import { Button, label } from '../ui/widgets'
 
 // The Hospital hub (design doc §3.1) — a single-screen walkable ward. Doors are pads on the
 // floor; walk onto one and press E to enter that room's scene. Patient Room 1 stays locked
@@ -65,6 +65,8 @@ export default class Hub extends Phaser.Scene {
   private objective!: Phaser.GameObjects.Text
   private activeDoor: Door | null = null
   private npc!: { x: number; y: number }
+  private newGameBtn!: Button
+  private resetArmed = false
 
   constructor() {
     super('Hub')
@@ -164,24 +166,60 @@ export default class Hub extends Phaser.Scene {
       .setDepth(16)
     const mode = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
     this.add
-      .text(GAME_W - 20, GAME_H - 44, `${mode}   ·   WASD / arrows to move · E to enter`, {
+      .text(GAME_W - 20, GAME_H - 46, `${mode}   ·   WASD / arrows to move · E to enter`, {
         fontFamily: FONT,
         fontSize: '13px',
         color: css(PAL.muted),
       })
       .setOrigin(1, 0)
       .setDepth(16)
+
+    // New Game / reset — a playtesting convenience; two-tap to avoid an accidental wipe.
+    this.newGameBtn = new Button(this, {
+      x: GAME_W - 82,
+      y: GAME_H - 17,
+      w: 132,
+      h: 26,
+      label: 'New Game',
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => this.onNewGame(),
+    })
+    this.newGameBtn.setDepth(17)
+  }
+
+  private onNewGame(): void {
+    if (!this.resetArmed) {
+      this.resetArmed = true
+      this.newGameBtn.setLabel('Confirm reset?')
+      this.toast('Reset all progress? Click New Game again to confirm.', 3000)
+      this.time.delayedCall(3200, () => {
+        this.resetArmed = false
+        this.newGameBtn.setLabel('New Game')
+      })
+      return
+    }
+    State.reset()
+    this.registry.set('hubFlash', 'New game — all progress cleared. Start at the Tumor Board.')
+    this.scene.restart()
   }
 
   private refreshObjective(): void {
-    const c = State.case(CASE1_ID)
+    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
     let msg: string
-    if (!c.briefingDone) msg = "Case 1 — Dana R.  ›  Go to the Tumor Board (T) to review her case."
-    else if (!c.roomsCleared.includes('mab'))
-      msg = 'Case 1 — Dana R.  ›  Patient Room 1 (P) is unlocked. Begin the antibody treatment.'
-    else if (!c.complete)
-      msg = 'Case 1 — resistance is emerging. Return to Patient Room 1 (P) and switch to the ADC.'
-    else msg = 'Case 1 complete. ✓  Explore Rooms 2–5 for the other cases on the ward.'
+    if (!active) {
+      msg = 'All five cases cleared. ✓  The ward is quiet — nice work.'
+    } else {
+      const p = State.case(active.id)
+      const room = active.id === CASE1_ID ? 'Patient Room 1 (P)' : `Room ${active.n}`
+      if (!p.briefingDone) {
+        msg = `Case ${active.n} — ${active.patient}  ›  review the case at the Tumor Board (T).`
+      } else if (active.id === CASE1_ID && p.roomsCleared.includes('mab')) {
+        msg = 'Case 1 — resistance is emerging. Return to Patient Room 1 (P) and switch to the ADC.'
+      } else {
+        msg = `Case ${active.n} — ${active.patient} is briefed. Treat in ${room}.`
+      }
+    }
     this.objective.setText(msg)
   }
 
@@ -230,9 +268,8 @@ export default class Hub extends Phaser.Scene {
   }
 
   private doorUnlocked(d: Door): boolean {
-    if (d.type === 'P') return State.case(CASE1_ID).briefingDone
     const meta = DOOR_META[d.type]
-    if (meta.caseId) return !!caseById(meta.caseId)?.ready // cases 2–5: open once their scene is integrated
+    if (meta.caseId) return State.case(meta.caseId).briefingDone // review the case at the Tumor Board first
     return true
   }
 
@@ -240,7 +277,7 @@ export default class Hub extends Phaser.Scene {
     const d = this.activeDoor
     if (!d) return
     if (!this.doorUnlocked(d)) {
-      this.toast(d.type === 'P' ? 'Locked — finish the Tumor Board briefing first.' : `${d.name} — coming soon.`)
+      this.toast(`${d.name} — review this case at the Tumor Board (T) first.`)
       return
     }
     switch (d.type) {
@@ -281,14 +318,23 @@ export default class Hub extends Phaser.Scene {
   }
 
   private talkToNpc(): void {
-    const c = State.case(CASE1_ID)
-    const line = !c.briefingDone
-      ? '“Dana’s panel is up in the Tumor Board. HER2 is loud on this one — start there.”'
-      : !c.roomsCleared.includes('mab')
-        ? '“Trastuzumab first. Get the antibody on the HER2 receptors, then call in the NK cells.”'
-        : c.complete
-          ? '“Textbook. The ADC’s payload mopped up the HER2-low clones the antibody kept missing.”'
+    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
+    let line: string
+    if (!active) {
+      line = '“Board’s clear. Every clone accounted for — go home, doctor.”'
+    } else if (active.id === CASE1_ID) {
+      const c = State.case(CASE1_ID)
+      line = !c.briefingDone
+        ? '“Dana’s panel is up in the Tumor Board. HER2 is loud on this one — start there.”'
+        : !c.roomsCleared.includes('mab')
+          ? '“Trastuzumab first. Get the antibody on the HER2 receptors, then call in the NK cells.”'
           : '“The quiet HER2-low clones regrew. Switch to the ADC — its payload splashes onto the neighbours.”'
+    } else {
+      const p = State.case(active.id)
+      line = !p.briefingDone
+        ? `“${active.patient}’s case is up on the board — read it at the Tumor Board, then treat in Room ${active.n}.”`
+        : `“${active.patient} is prepped. Room ${active.n} whenever you’re ready.”`
+    }
     this.toast(line, 3200)
   }
 
