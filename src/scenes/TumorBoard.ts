@@ -32,6 +32,7 @@ export default class TumorBoard extends Phaser.Scene {
   private bodyTxt!: Phaser.GameObjects.Text
   private explainTxt!: Phaser.GameObjects.Text
   private nextBtn!: Button
+  private prevBtn!: Button
   private dots: Phaser.GameObjects.Arc[] = []
   private choiceGroup: Phaser.GameObjects.GameObject[] = []
 
@@ -219,16 +220,38 @@ export default class TumorBoard extends Phaser.Scene {
       textColor: PAL.ink,
       onClick: () => this.advance(),
     })
+    // Back sits top-right of the panel (clear of the bottom choice buttons) so you can page back
+    // and forth through the diagnostics at any beat, including the final choice.
+    this.prevBtn = new Button(this, {
+      x: RX + RW - 60,
+      y: ny + 18,
+      w: 94,
+      h: 30,
+      label: '‹ Back',
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => this.back(),
+    })
     for (let i = 0; i < this.beats.length; i++) {
       this.dots.push(this.add.circle(RX + 24 + i * 18, ny + nh - 22, 5, PAL.line))
     }
+    // arrow keys page the diagnostics too
+    this.input.keyboard!.on('keydown-LEFT', () => this.back())
+    this.input.keyboard!.on('keydown-RIGHT', () => this.advance())
   }
 
   private renderStep(): void {
+    // tear down any choice UI from a previous render so paging back/forth never duplicates it
+    this.choiceGroup.forEach((o) => o.destroy())
+    this.choiceGroup = []
     const beat = this.beats[this.step]
+    const last = this.step === this.beats.length - 1
     this.titleTxt.setText(`${this.step + 1}. ${beat.title}`)
     this.bodyTxt.setText(beat.body)
-    this.dots.forEach((d, i) => d.setFillStyle(i <= this.step ? PAL.antigen : PAL.line))
+    this.dots.forEach((d, i) => {
+      d.setFillStyle(i <= this.step ? PAL.antigen : PAL.line)
+      d.setVisible(!last)
+    })
 
     // drive the viewport
     if (beat.visual.kind === 'slide') {
@@ -245,7 +268,6 @@ export default class TumorBoard extends Phaser.Scene {
       this.binding.render()
     }
 
-    const last = this.step === this.beats.length - 1
     // plain-language explainer under the body (hidden on the choice beat, where the buttons sit)
     if (beat.explain && !last) {
       this.explainTxt.setText(beat.explain).setVisible(true)
@@ -254,13 +276,21 @@ export default class TumorBoard extends Phaser.Scene {
       this.explainTxt.setVisible(false)
     }
 
+    this.prevBtn.setVisible(this.step > 0)
     this.nextBtn.setVisible(!last)
     if (last) this.showChoice()
   }
 
   private advance(): void {
-    if (this.step < this.beats.length - 1) {
+    if (this.beats && this.step < this.beats.length - 1) {
       this.step++
+      this.renderStep()
+    }
+  }
+
+  private back(): void {
+    if (this.beats && this.step > 0) {
+      this.step--
       this.renderStep()
     }
   }
