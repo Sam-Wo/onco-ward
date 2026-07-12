@@ -2,9 +2,12 @@ import Phaser from 'phaser'
 import { PAL } from '../config'
 
 // Asteroids-style keyboard pilot, shared by the treatment minigames. You fly a small vessel —
-// ◄ ► rotate, ▲ thrust (with inertia + drag + screen-wrap) — and Space fires an antibody
-// projectile in the direction you're facing. A projectile that strikes a receptor calls back into
-// the scene, which decides bind vs. bounce (specificity). The mouse still works in parallel.
+// ◄ ► rotate, ▲ thrust (with inertia + drag + screen-wrap). Two modes:
+//   'shoot' — Space fires an antibody projectile in the facing direction (a projectile that strikes
+//             a receptor calls back to the scene, which decides bind vs. bounce).
+//   'dock'  — no projectiles; you nose the antibody GENTLY onto a receptor to bind it (lunar-lander
+//             docking). Approach too fast and you bounce off — an antibody binds, it doesn't ram.
+// Either way the scene's onHit(pip) decides bind vs. no-fit (specificity). The mouse works in parallel.
 
 export interface PilotTarget {
   x: number
@@ -17,6 +20,8 @@ export interface PilotHooks {
   onHit: (pip: unknown) => void
 }
 
+export type PilotMode = 'shoot' | 'dock'
+
 const ROT = 4.2 // rad/s
 const ACC = 560 // px/s^2
 const DRAG = 1.5 // velocity decay per second
@@ -25,6 +30,10 @@ const FIRE_CD = 0.17
 const PROJ_SPEED = 560
 const PROJ_LIFE = 1.05
 const HIT_R = 16
+// docking
+const DOCK_R = 24 // nose-to-receptor distance that counts as contact
+const DOCK_MAXV = 150 // must be slower than this to bind; faster = bounce
+const DOCK_CD = 0.35 // s between docking attempts
 
 export class AsteroidsPilot {
   private scene: Phaser.Scene
@@ -43,13 +52,16 @@ export class AsteroidsPilot {
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys
   private wasd: Record<string, Phaser.Input.Keyboard.Key>
   private fireKey: Phaser.Input.Keyboard.Key
+  private mode: PilotMode
+  private dockCd = 0
   enabled = true
 
-  constructor(scene: Phaser.Scene, bounds: { x: number; y: number; w: number; h: number }, hooks: PilotHooks, color = PAL.antibody) {
+  constructor(scene: Phaser.Scene, bounds: { x: number; y: number; w: number; h: number }, hooks: PilotHooks, color = PAL.antibody, mode: PilotMode = 'shoot') {
     this.scene = scene
     this.bounds = bounds
     this.hooks = hooks
     this.color = color
+    this.mode = mode
     this.x = bounds.x + bounds.w / 2
     this.y = bounds.y + bounds.h / 2
 
@@ -80,7 +92,7 @@ export class AsteroidsPilot {
     const dt = Math.min(dtRaw, 0.05) // guard against tab-stall jumps
     if (!this.enabled) {
       this.flame.setVisible(false)
-      this.stepProjectiles(dt) // let in-flight shots finish even if control is locked
+      if (this.mode === 'shoot') this.stepProjectiles(dt) // let in-flight shots finish even if control is locked
       return
     }
 
@@ -114,13 +126,53 @@ export class AsteroidsPilot {
     this.ship.setPosition(this.x, this.y).setRotation(this.angle)
     this.flame.setVisible(thrust && Phaser.Math.Between(0, 1) === 1)
 
-    // fire
-    this.cooldown -= dt
-    if (this.fireKey.isDown && this.cooldown <= 0) {
-      this.fire()
-      this.cooldown = FIRE_CD
+    if (this.mode === 'shoot') {
+      this.cooldown -= dt
+      if (this.fireKey.isDown && this.cooldown <= 0) {
+        this.fire()
+        this.cooldown = FIRE_CD
+      }
+      this.stepProjectiles(dt)
+    } else {
+      this.tryDock(dt)
     }
-    this.stepProjectiles(dt)
+  }
+
+  // Dock: nose the antibody gently onto a receptor. Slow enough → bind (scene decides fit); too fast → bounce.
+  private tryDock(dt: number): void {
+    this.dockCd -= dt
+    if (this.dockCd > 0) return
+    const nx = this.x + Math.cos(this.angle) * 15
+    const ny = this.y + Math.sin(this.angle) * 15
+    let hit: PilotTarget | null = null
+    let best = DOCK_R
+    for (const t of this.hooks.getTargets()) {
+      const d = Phaser.Math.Distance.Between(nx, ny, t.x, t.y)
+      if (d < best) {
+        best = d
+        hit = t
+      }
+    }
+    if (!hit) return
+    const speed = Math.hypot(this.vx, this.vy)
+    this.dockCd = DOCK_CD
+    if (speed <= DOCK_MAXV) {
+      this.hooks.onHit(hit.pip) // gentle contact → the scene binds (HER2) or reports no-fit (decoy)
+      this.vx *= -0.35 // soft recoil off the membrane
+      this.vy *= -0.35
+      this.dockFlash(nx, ny, PAL.good)
+    } else {
+      // rammed too hard — bounce away, no bind
+      const a = Phaser.Math.Angle.Between(hit.x, hit.y, this.x, this.y)
+      this.vx = Math.cos(a) * speed * 0.6
+      this.vy = Math.sin(a) * speed * 0.6
+      this.dockFlash(nx, ny, PAL.bad)
+    }
+  }
+
+  private dockFlash(x: number, y: number, color: number): void {
+    const ring = this.scene.add.circle(x, y, 6).setStrokeStyle(2, color, 0.9).setDepth(39)
+    this.scene.tweens.add({ targets: ring, radius: 20, alpha: 0, duration: 260, onComplete: () => ring.destroy() })
   }
 
   private fire(): void {

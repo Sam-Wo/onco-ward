@@ -5,6 +5,10 @@ import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 
+// Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind — the
+// prototype) or 'shoot' (fly + fire antibody projectiles — the original). Flip to revert.
+const PILOT_MODE: 'shoot' | 'dock' = 'dock'
+
 // Treatment Room 1 — the mAb minigame (design doc §6 Beat 2). Mechanism = mechanic:
 //   • Each HER2+ cell displays THREE surface receptors — one true HER2 (cyan) + two decoys.
 //     Drag trastuzumab onto the HER2 receptor. Drop it on a decoy and it won't bind: that IS
@@ -89,12 +93,22 @@ export default class MabRoom extends Phaser.Scene {
   // ---- Asteroids-style keyboard pilot (coexists with the mouse) ----
   private setupKeyboard(): void {
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
-    this.pilot = new AsteroidsPilot(this, bounds, {
-      getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
-      onHit: (pip) => this.applyToPip(pip as Pip),
-    })
+    this.pilot = new AsteroidsPilot(
+      this,
+      bounds,
+      {
+        getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
+        onHit: (pip) => this.applyToPip(pip as Pip),
+      },
+      undefined,
+      PILOT_MODE,
+    )
     this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
-    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag antibody   ·   Keyboard: ◄ ► rotate · ▲ thrust · Space fire · Enter ADCC', 12, PAL.muted)
+    const controls =
+      PILOT_MODE === 'dock'
+        ? '◄ ► rotate · ▲ thrust · dock gently onto a HER2 receptor to bind · Enter ADCC'
+        : '◄ ► rotate · ▲ thrust · Space fire · Enter ADCC'
+    label(this, GAME_W / 2, GAME_H - 12, `Mouse: drag antibody   ·   Keyboard: ${controls}`, 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
