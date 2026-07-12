@@ -18,6 +18,8 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 
+const CASE_ID = 'pancreatic_rt'
+
 // ---- geometry (isocentre = tumour = body centre) ----
 const TX = 396
 const TY = 276
@@ -157,7 +159,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.buildTumour()
     this.buildGantry()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, 'Dana R., 54', ['fatigue', 'rash'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, 'Tomas K., 63', ['fatigue', 'rash'])
     this.patient.setVital('OAR dose', '0%', 'good')
     this.buildHud()
     this.setupInput()
@@ -633,7 +635,11 @@ export default class RadiationRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.outcome = 'win'
-    // Not wired to a real case yet — record nothing on State.case().complete.
+    const c = State.case(CASE_ID)
+    if (!c.roomsCleared.includes('radiation')) c.roomsCleared.push('radiation')
+    c.complete = true
+    if (!c.resistance.includes('hypoxia')) c.resistance.push('hypoxia')
+    State.save()
 
     if (this.coreTag) this.coreTag.destroy()
     const worst = Math.round(Math.max(this.skinMax / SKIN_TOL, ...this.oars.map((o) => o.dose / o.tol)) * 100)

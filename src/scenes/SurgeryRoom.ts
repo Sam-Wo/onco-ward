@@ -15,8 +15,11 @@
 //     for ~2s before the epilogue — positive margins ARE the resistance.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
+import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
+
+const CASE_ID = 'sarcoma_surgery'
 
 // ---- geometry / tuning ----
 const TAU = Math.PI * 2
@@ -509,6 +512,12 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.done = true
     this.outcome = 'win'
     const r0 = this.positiveCount === 0
+    const c = State.case(CASE_ID)
+    if (!c.roomsCleared.includes('surgery')) c.roomsCleared.push('surgery')
+    c.complete = true
+    c.survivors = this.positiveCount
+    if (!r0 && !c.resistance.includes('positive_margin')) c.resistance.push('positive_margin')
+    State.save()
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)

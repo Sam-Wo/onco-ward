@@ -11,6 +11,8 @@ import CheckpointRoom from './scenes/CheckpointRoom'
 import CarTRoom from './scenes/CarTRoom'
 import SurgeryRoom from './scenes/SurgeryRoom'
 import RadiationRoom from './scenes/RadiationRoom'
+import LibraryRoom from './scenes/LibraryRoom'
+import PharmacyRoom from './scenes/PharmacyRoom'
 
 // Tumor Board — entry point. Fixed design resolution, FIT-scaled to the window with crisp
 // integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
@@ -31,7 +33,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
-  scene: [Boot, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom],
+  scene: [Boot, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom],
 })
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.

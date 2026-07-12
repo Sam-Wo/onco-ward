@@ -6,7 +6,7 @@ export type Difficulty = 'general' | 'attending'
 
 // A resistance flag names *why* a surviving clone resisted — drives the diegetic tooltips and
 // the branch decision. v1 only needs HER2 loss, but the vocabulary is shared across cases.
-export type ResistanceFlag = 'her2_loss' | 'her2_low' | 'cd19_loss' | 'efflux' | 'sstr_down'
+export type ResistanceFlag = 'her2_loss' | 'her2_low' | 'cd19_loss' | 'efflux' | 'sstr_down' | 'positive_margin' | 'hypoxia'
 
 export interface CaseProgress {
   briefingDone: boolean

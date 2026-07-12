@@ -21,7 +21,7 @@ const LAYOUT = [
   '#............................#',
   '#...P....2....3....4....5....#',
   '#............................#',
-  '#............................#',
+  '#...6....7...................#',
   '#.............@..............#',
   '#............................#',
   '#.........N..................#',
@@ -31,7 +31,7 @@ const LAYOUT = [
   '##############################',
 ]
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7'
 
 interface Door {
   type: DoorType
@@ -49,6 +49,8 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   '3': { name: 'Room 3 · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
   '4': { name: 'Room 4 · Chemo', color: caseById('crc_hcc')!.color, caseId: 'crc_hcc' },
   '5': { name: 'Room 5 · RLT', color: caseById('nen_sstr')!.color, caseId: 'nen_sstr' },
+  '6': { name: 'Room 6 · Surgery', color: caseById('sarcoma_surgery')!.color, caseId: 'sarcoma_surgery' },
+  '7': { name: 'Room 7 · Radiation', color: caseById('pancreatic_rt')!.color, caseId: 'pancreatic_rt' },
   L: { name: 'Library', color: PAL.antigen },
   Y: { name: 'Pharmacy', color: PAL.warn },
 }
@@ -295,13 +297,15 @@ export default class Hub extends Phaser.Scene {
       case '3':
       case '4':
       case '5':
+      case '6':
+      case '7':
         this.enterCase(DOOR_META[d.type].caseId!)
         break
       case 'L':
-        this.toast('Library / Codex — Mechanism Cards will live here. (Coming soon.)')
+        this.enter('LibraryRoom')
         break
       case 'Y':
-        this.toast('Pharmacy — perk & difficulty unlocks. (Coming soon.)')
+        this.enter('PharmacyRoom')
         break
     }
   }

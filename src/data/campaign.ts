@@ -76,6 +76,28 @@ export const CAMPAIGN: CaseDef[] = [
     color: 0xe0674f,
     ready: true,
   },
+  {
+    id: 'sarcoma_surgery',
+    n: 6,
+    title: 'Soft-tissue Sarcoma',
+    patient: 'Mara T.',
+    modality: 'Surgery',
+    blurb: 'A localized limb sarcoma — resect it with a clean (R0) margin, sparing the neurovascular bundle.',
+    entryScene: 'SurgeryRoom',
+    color: 0x6fcf7f,
+    ready: true,
+  },
+  {
+    id: 'pancreatic_rt',
+    n: 7,
+    title: 'Pancreatic Cancer',
+    patient: 'Tomas K.',
+    modality: 'Radiotherapy',
+    blurb: 'Locally advanced disease — cross-fire beams onto the tumour while sparing the kidney, bowel and cord.',
+    entryScene: 'RadiationRoom',
+    color: 0x5bb3c9,
+    ready: true,
+  },
 ]
 
 export const caseById = (id: string): CaseDef | undefined => CAMPAIGN.find((c) => c.id === id)
