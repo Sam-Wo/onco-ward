@@ -54,6 +54,15 @@ export default class MabRoom extends Phaser.Scene {
   private ending = false // durable threshold reached; freeze further kills → the rest survive
   private done = false
 
+  // keyboard targeting — a reticle you drive with arrows/WASD; Space binds, Enter fires ADCC.
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
+  private wasd!: Record<string, Phaser.Input.Keyboard.Key>
+  private keyBind!: Phaser.Input.Keyboard.Key
+  private keyAdcc!: Phaser.Input.Keyboard.Key
+  private reticle!: Phaser.GameObjects.Container
+  private reticleRing!: Phaser.GameObjects.Arc
+  private hoverPip: Pip | null = null
+
   constructor() {
     super('MabRoom')
   }
@@ -72,10 +81,69 @@ export default class MabRoom extends Phaser.Scene {
     label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 — ANTIBODY THERAPY', 18, PAL.scrub)
     label(this, GAME_W / 2, 48, 'Trastuzumab: bind the HER2 receptor (cyan), then call in the NK cells.', 13, PAL.muted)
 
+    this.ending = false
+    this.hoverPip = null
+
     this.buildMeter()
     this.buildCluster()
     this.buildTray()
     this.setupDragging()
+    this.setupKeyboard()
+  }
+
+  // ---- Keyboard targeting (coexists with the mouse) ----
+  private setupKeyboard(): void {
+    this.cursors = this.input.keyboard!.createCursorKeys()
+    this.wasd = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
+    this.keyBind = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+    this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
+
+    this.reticle = this.add.container(GAME_W / 2, 300).setDepth(38)
+    this.reticleRing = this.add.circle(0, 0, 17).setStrokeStyle(2.5, PAL.antibody)
+    const dot = this.add.circle(0, 0, 2, PAL.antibody)
+    // little corner ticks so it reads as a targeting reticle
+    const ticks = this.add.graphics()
+    ticks.lineStyle(2, PAL.antibody, 0.9)
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      ticks.lineBetween(sx * 17, sy * 12, sx * 17, sy * 17).lineBetween(sx * 12, sy * 17, sx * 17, sy * 17)
+    }
+    this.reticle.add([this.reticleRing, dot, ticks])
+    this.reticle.setAlpha(0.5)
+
+    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag antibody   ·   Keyboard: move ✥  ·  Space = bind  ·  Enter = ADCC', 12, PAL.muted)
+  }
+
+  update(_t: number, delta: number): void {
+    if (!this.reticle || this.done) return
+    const dt = delta / 1000
+    const speed = 340
+    let vx = 0
+    let vy = 0
+    if (this.cursors.left.isDown || this.wasd.A.isDown) vx -= 1
+    if (this.cursors.right.isDown || this.wasd.D.isDown) vx += 1
+    if (this.cursors.up.isDown || this.wasd.W.isDown) vy -= 1
+    if (this.cursors.down.isDown || this.wasd.S.isDown) vy += 1
+    if (vx || vy) this.reticle.setAlpha(1)
+    this.reticle.x = Phaser.Math.Clamp(this.reticle.x + vx * speed * dt, 20, GAME_W - 20)
+    this.reticle.y = Phaser.Math.Clamp(this.reticle.y + vy * speed * dt, 96, GAME_H - 96)
+
+    // highlight the receptor the reticle would bind
+    let near: Pip | null = null
+    let best = 30
+    for (const p of this.pips) {
+      if (!p.cell.alive) continue
+      const d = Phaser.Math.Distance.Between(this.reticle.x, this.reticle.y, p.x, p.y)
+      if (d < best) {
+        best = d
+        near = p
+      }
+    }
+    this.hoverPip = near
+    const ringCol = !near ? PAL.antibody : near.type === 'her2' && !near.bound ? PAL.good : near.bound ? PAL.muted : PAL.warn
+    this.reticleRing.setStrokeStyle(2.5, ringCol)
+
+    if (Phaser.Input.Keyboard.JustDown(this.keyBind) && this.hoverPip) this.applyToPip(this.hoverPip)
+    if (Phaser.Input.Keyboard.JustDown(this.keyAdcc) && this.flaggedCount > 0 && !this.ending) this.triggerAdcc()
   }
 
   // ---- HUD: kill meter + counter + persistent hint ----
@@ -213,21 +281,25 @@ export default class MabRoom extends Phaser.Scene {
       token.setDisplaySize(34, 34).setDepth(20)
     }
 
-    if (!near) {
-      resetToken()
-      return
-    }
-    if (near.type === 'her2' && !near.bound) {
-      this.bind(near)
-      this.flashText(near.x, near.y - 24, 'bound ✓', PAL.good)
-    } else if (near.bound) {
-      this.flashText(near.x, near.y - 24, 'already bound', PAL.muted)
+    if (near) this.applyToPip(near)
+    resetToken()
+  }
+
+  // Shared hit resolution for mouse-drop AND keyboard-bind. Returns true on a successful HER2 bind.
+  private applyToPip(pip: Pip): boolean {
+    if (this.ending) return false
+    if (pip.type === 'her2' && !pip.bound) {
+      this.bind(pip)
+      this.flashText(pip.x, pip.y - 24, 'bound ✓', PAL.good)
+      return true
+    } else if (pip.bound) {
+      this.flashText(pip.x, pip.y - 24, 'already bound', PAL.muted)
     } else {
       // decoy — teach specificity
-      this.flashText(near.x, near.y - 24, '✗ not HER2', PAL.warn)
-      this.tweens.add({ targets: near.sprite, x: near.x + 4, duration: 40, yoyo: true, repeat: 3 })
+      this.flashText(pip.x, pip.y - 24, '✗ not HER2', PAL.warn)
+      this.tweens.add({ targets: pip.sprite, x: pip.x + 4, duration: 40, yoyo: true, repeat: 3 })
     }
-    resetToken()
+    return false
   }
 
   private bind(pip: Pip): void {

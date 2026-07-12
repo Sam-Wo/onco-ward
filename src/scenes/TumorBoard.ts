@@ -25,6 +25,7 @@ export default class TumorBoard extends Phaser.Scene {
   private genes!: GeneScape
   private titleTxt!: Phaser.GameObjects.Text
   private bodyTxt!: Phaser.GameObjects.Text
+  private explainTxt!: Phaser.GameObjects.Text
   private nextBtn!: Button
   private dots: Phaser.GameObjects.Arc[] = []
   private choiceGroup: Phaser.GameObjects.GameObject[] = []
@@ -83,6 +84,14 @@ export default class TumorBoard extends Phaser.Scene {
       wordWrap: { width: RW - 44 },
       lineSpacing: 7,
     })
+    this.explainTxt = this.add.text(RX + 22, ny + 160, '', {
+      fontFamily: FONT,
+      fontSize: '13px',
+      color: css(PAL.muted),
+      fontStyle: 'italic',
+      wordWrap: { width: RW - 44 },
+      lineSpacing: 4,
+    })
     this.nextBtn = new Button(this, {
       x: RX + RW - 96,
       y: ny + nh - 30,
@@ -114,6 +123,14 @@ export default class TumorBoard extends Phaser.Scene {
     }
 
     const last = this.step === this.beats.length - 1
+    // plain-language explainer under the body (hidden on the choice beat, where the buttons sit)
+    if (beat.explain && !last) {
+      this.explainTxt.setText(beat.explain).setVisible(true)
+      this.explainTxt.setPosition(RX + 22, this.bodyTxt.y + this.bodyTxt.height + 12)
+    } else {
+      this.explainTxt.setVisible(false)
+    }
+
     this.nextBtn.setVisible(!last)
     if (last) this.showChoice()
   }

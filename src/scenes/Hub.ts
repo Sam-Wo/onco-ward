@@ -169,8 +169,9 @@ export default class Hub extends Phaser.Scene {
     if (!c.briefingDone) msg = "Case 1 — Dana R.  ›  Go to the Tumor Board (T) to review her case."
     else if (!c.roomsCleared.includes('mab'))
       msg = 'Case 1 — Dana R.  ›  Patient Room 1 (P) is unlocked. Begin the antibody treatment.'
-    else if (!c.complete) msg = 'Case 1 — round complete. Resistance is emerging… (next build).'
-    else msg = 'Case 1 complete. ✓'
+    else if (!c.complete)
+      msg = 'Case 1 — resistance is emerging. Return to Patient Room 1 (P) and switch to the ADC.'
+    else msg = 'Case 1 complete. ✓  Dana had a durable response.'
     this.objective.setText(msg)
   }
 
@@ -237,11 +238,9 @@ export default class Hub extends Phaser.Scene {
         break
       case 'P': {
         const c = State.case(CASE1_ID)
-        if (c.roomsCleared.includes('mab')) {
-          this.toast('Dana has had her antibody round. The resistance beat lands in the next build.')
-        } else {
-          this.enter('MabRoom')
-        }
+        if (c.complete) this.toast('Case 1 is complete — Dana had a durable response. ✓')
+        else if (c.roomsCleared.includes('mab')) this.enter('AdcRoom') // resistance beat → ADC
+        else this.enter('MabRoom')
         break
       }
       case 'L':
@@ -259,7 +258,9 @@ export default class Hub extends Phaser.Scene {
       ? '“Dana’s panel is up in the Tumor Board. HER2 is loud on this one — start there.”'
       : !c.roomsCleared.includes('mab')
         ? '“Trastuzumab first. Get the antibody on the HER2 receptors, then call in the NK cells.”'
-        : '“Good result — but watch the survivors. The quiet clones are the ones to worry about.”'
+        : c.complete
+          ? '“Textbook. The ADC’s payload mopped up the HER2-low clones the antibody kept missing.”'
+          : '“The quiet HER2-low clones regrew. Switch to the ADC — its payload splashes onto the neighbours.”'
     this.toast(line, 3200)
   }
 

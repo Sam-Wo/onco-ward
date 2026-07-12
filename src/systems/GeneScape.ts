@@ -98,9 +98,12 @@ export class GeneScape {
     this.scene.tweens.add({ targets: t, scale: 1, duration: 220, delay, ease: 'Back.out' })
   }
 
-  private receptor(c: Phaser.GameObjects.Container, x: number, y: number, color: number, delay = 0): void {
-    const stalk = this.scene.add.rectangle(x, y, 3, 14, color).setOrigin(0.5, 1).setDepth(3).setScale(1, 0)
-    const head = this.scene.add.circle(x, y - 14, 4, color).setDepth(3).setScale(0)
+  // A receptor spanning the membrane. dir='down' makes the binding domain protrude to the OUTSIDE
+  // (below the membrane) — used by the cell cross-section so receptors read as extracellular.
+  private receptor(c: Phaser.GameObjects.Container, x: number, y: number, color: number, delay = 0, dir: 'up' | 'down' = 'up'): void {
+    const s = dir === 'up' ? -1 : 1
+    const stalk = this.scene.add.rectangle(x, y, 3, 14, color).setOrigin(0.5, dir === 'up' ? 1 : 0).setDepth(3).setScale(1, 0)
+    const head = this.scene.add.circle(x, y + s * 14, 4, color).setDepth(3).setScale(0)
     c.add([stalk, head])
     this.scene.tweens.add({ targets: stalk, scaleY: 1, duration: 200, delay, ease: 'Quad.out' })
     this.scene.tweens.add({ targets: head, scale: 1, duration: 220, delay: delay + 120, ease: 'Back.out' })
@@ -109,6 +112,31 @@ export class GeneScape {
   private membrane(c: Phaser.GameObjects.Container, y: number): void {
     const m = this.scene.add.rectangle(this.x + 20, y, this.w - 40, 5, PAL.scrub, 0.7).setOrigin(0, 0.5).setDepth(2)
     c.add(m)
+  }
+
+  // Lipid-bilayer membrane: two parallel lines with a row of phospholipid heads, so it reads as
+  // a real cell surface rather than a plain line.
+  private membraneBand(c: Phaser.GameObjects.Container, y: number): void {
+    const g = this.scene.add.graphics().setDepth(2)
+    const x0 = this.x + 22
+    const x1 = this.x + this.w - 22
+    g.fillStyle(PAL.scrub, 0.9)
+    for (let x = x0; x <= x1; x += 8) {
+      g.fillCircle(x, y, 2.4)
+      g.fillCircle(x, y + 7, 2.4)
+    }
+    g.lineStyle(1, PAL.scrub, 0.5).lineBetween(x0, y + 3.5, x1, y + 3.5)
+    c.add(g)
+  }
+
+  // A soft nucleus enclosing the gene (DNA). Makes it unambiguous that transcription starts here.
+  private nucleus(c: Phaser.GameObjects.Container, cx: number, cy: number, rx: number, ry: number): void {
+    const n = this.scene.add.ellipse(cx, cy, rx * 2, ry * 2, PAL.panelHi, 1).setStrokeStyle(2, PAL.scrub).setDepth(2)
+    const lbl = this.scene.add
+      .text(cx, cy - ry + 4, 'NUCLEUS', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+      .setOrigin(0.5, 0)
+      .setDepth(3)
+    c.add([n, lbl])
   }
 
   private arrow(c: Phaser.GameObjects.Container, x: number, y1: number, y2: number, color: number): void {
@@ -131,49 +159,60 @@ export class GeneScape {
     this.scene.tweens.add({ targets: g, alpha: 1, y: '+=4', duration: 500, delay, yoyo: true, repeat: -1 })
   }
 
-  // ---- HER2 amplification: gene copies → mRNA → crowded receptors ----
+  // ---- HER2 amplification, drawn as a cell cross-section so the flow is spatially real:
+  //   DNA in the NUCLEUS (top, inside) → mRNA in the cytoplasm → receptors on the OUTSIDE. ----
   private renderAmplification(c: Phaser.GameObjects.Container, alt: GeneAlteration, accent: number): void {
     const copies = Math.min(alt.copies ?? 8, 11)
-    // absolute bands from the top, leaving a clear ~60px caption band at the bottom (the viewport
-    // is a fixed ~380px tall here; revisit if GeneScape is ever asked to render much shorter).
-    const geneY = this.y + 52
-    const mrnaY = this.y + 150
-    const memY = this.y + 250
+    const cx = this.x + this.w / 2
 
-    // gene copies (the amplicon), popping in left to right
-    const startX = this.x + 26
-    for (let i = 0; i < copies; i++) this.geneTick(c, startX + i * 13, geneY, accent, 300 + i * 90)
-    const geneLbl = this.scene.add
-      .text(startX, geneY + 16, `${alt.gene} × ${copies}  (normal = 2)`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
-      .setOrigin(0, 0)
+    // --- Nucleus with the amplified gene (DNA) ---
+    const nucCy = this.y + 74
+    const nrx = 108
+    const nry = 34
+    this.nucleus(c, cx, nucCy, nrx, nry)
+    const startX = cx - (copies * 11) / 2 + 5
+    for (let i = 0; i < copies; i++) this.geneTick(c, startX + i * 11, nucCy - 2, accent, 300 + i * 70)
+    const dnaLbl = this.scene.add
+      .text(cx, nucCy + 15, `${alt.gene} × ${copies} — amplified DNA  (normal = 2)`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) })
+      .setOrigin(0.5, 0)
       .setDepth(3)
-    c.add(geneLbl)
+    c.add(dnaLbl)
 
-    this.arrow(c, this.x + this.w / 2, geneY + 34, mrnaY - 8, accent)
-
-    // mRNA squiggles
-    for (let i = 0; i < 5; i++) this.squiggle(c, this.x + this.w / 2 - 40 + i * 20, mrnaY, PAL.cream, i * 120)
+    // transcription: nucleus → mRNA
+    const mrnaY = this.y + 156
+    this.arrow(c, cx, nucCy + nry + 6, mrnaY - 26, accent)
+    for (let i = 0; i < 5; i++) this.squiggle(c, cx - 40 + i * 20, mrnaY, PAL.cream, i * 120)
     const mrnaLbl = this.scene.add
-      .text(this.x + this.w / 2, mrnaY + 26, 'mRNA', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
+      .text(cx, mrnaY + 26, 'mRNA in the cytoplasm → builds protein', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
       .setOrigin(0.5, 0)
       .setDepth(3)
     c.add(mrnaLbl)
 
-    this.arrow(c, this.x + this.w / 2, mrnaY + 40, memY - 20, accent)
+    // translation/trafficking: mRNA → membrane
+    const memY = this.y + 226
+    this.arrow(c, cx, mrnaY + 44, memY - 12, accent)
 
-    // membrane crowded with HER2 receptors
-    this.membrane(c, memY)
+    // --- Cell membrane; receptors protrude to the OUTSIDE (downward) ---
+    this.membraneBand(c, memY)
+    const memLbl = this.scene.add
+      .text(this.x + 24, memY - 6, 'CELL MEMBRANE — cell surface', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) })
+      .setOrigin(0, 1)
+      .setDepth(3)
     const n = 12
-    for (let i = 0; i < n; i++) this.receptor(c, this.x + 30 + i * ((this.w - 60) / (n - 1)), memY, accent, 900 + i * 70)
+    for (let i = 0; i < n; i++) this.receptor(c, this.x + 34 + i * ((this.w - 68) / (n - 1)), memY + 7, accent, 900 + i * 60, 'down')
     const recLbl = this.scene.add
-      .text(this.x + this.w / 2, memY + 8, `${alt.protein ?? 'receptors'} — over-expressed (IHC 3+)`, {
+      .text(cx, memY + 34, `${alt.protein ?? 'receptors'} on the outside (extracellular) — IHC 3+`, {
         fontFamily: FONT,
         fontSize: '11px',
         color: css(accent),
       })
       .setOrigin(0.5, 0)
       .setDepth(3)
-    c.add(recLbl)
+    const outLbl = this.scene.add
+      .text(this.x + this.w - 22, memY + 18, 'outside the cell ↓', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+      .setOrigin(1, 0)
+      .setDepth(3)
+    c.add([memLbl, recLbl, outLbl])
   }
 
   // ---- TP53-style loss: broken gene → guardian gone → damaged cells survive ----

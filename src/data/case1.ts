@@ -19,6 +19,7 @@ export interface Beat {
   title: string
   body: string
   visual: BeatVisual
+  explain?: string // plain-language one-liner, shown in a softer tone under the body
 }
 
 export const patient = {
@@ -51,6 +52,7 @@ export const briefing = (d: Difficulty): Beat[] => [
         { nx: 0.2, ny: 0.72, text: 'Pink desmoplastic stroma', side: 'left', color: PAL.decoyB },
       ],
     },
+    explain: 'In plain terms: this is the cancer under the microscope — the purple blobs are crowded, abnormal cells.',
   },
   {
     title: 'IHC stain — HER2',
@@ -67,6 +69,7 @@ export const briefing = (d: Difficulty): Beat[] => [
       ],
       inset: { texture: 'ihc_her2_0', label: 'HER2 0 — normal' },
     },
+    explain: "In plain terms: the brown stain marks a protein 'antenna' called HER2. More brown = more antennae = our target.",
   },
   {
     title: 'Why so much HER2?',
@@ -75,6 +78,7 @@ export const briefing = (d: Difficulty): Beat[] => [
       ' The protein flood traces straight back to the gene: extra copies of ERBB2 mean the cell ' +
       'builds far more HER2 receptor than normal.',
     visual: { kind: 'genes', alteration: HER2_AMPLIFICATION },
+    explain: 'In plain terms: the cell has too many copies of the HER2 gene, so it builds far too many HER2 antennae.',
   },
   {
     title: 'First-line choice',
@@ -88,6 +92,7 @@ export const briefing = (d: Difficulty): Beat[] => [
       caption: 'The target: HER2 on the tumour-cell surface',
       annotations: [{ nx: 0.5, ny: 0.5, text: 'Antibody clamps here', side: 'right', color: PAL.antibody }],
     },
+    explain: 'In plain terms: a guided antibody sticks to HER2 and flags the cell for the immune system to destroy.',
   },
 ]
 
