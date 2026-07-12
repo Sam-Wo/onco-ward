@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "art": "node tools/generate-art.mjs"
+    "art": "node tools/generate-histology.mjs"
   },
   "dependencies": {
     "phaser": "^3.87.0"
