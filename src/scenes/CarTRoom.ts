@@ -66,6 +66,7 @@ interface Tower {
   x: number
   y: number
   cd: number
+  divT: number // seconds to next visible division (CAR-T is a living, proliferating drug)
   body: Phaser.GameObjects.Image
 }
 interface Enemy {
@@ -324,7 +325,7 @@ export default class CarTRoom extends Phaser.Scene {
   private tryPlace(pad: Pad): void {
     if (this.phase !== 'defense' || pad.taken) return
     if (this.budget <= 0) {
-      this.flashText(pad.x, pad.y - 26, 'no CAR-T doses — clear a wave to resupply', PAL.warn)
+      this.flashText(pad.x, pad.y - 26, 'CAR-T still expanding — clear a wave for more', PAL.warn)
       return
     }
     pad.taken = true
@@ -341,7 +342,15 @@ export default class CarTRoom extends Phaser.Scene {
     this.tweens.add({ targets: body, scale: { from: body.scale * 0.5, to: body.scale }, duration: 220, ease: 'Back.out' })
     const ring = this.add.circle(x, y, RANGE).setStrokeStyle(2, cfg.tint, 0.5).setDepth(2)
     this.tweens.add({ targets: ring, alpha: 0, duration: 650, onComplete: () => ring.destroy() })
-    this.towers.push({ x, y, cd: 0, body })
+    this.towers.push({ x, y, cd: 0, divT: Phaser.Math.FloatBetween(2, 5), body })
+  }
+
+  // a small daughter cell buds off and fades — the CAR-T population expanding in vivo
+  private divideFx(x: number, y: number): void {
+    if (!this.cfg) return
+    const a = Phaser.Math.FloatBetween(0, Math.PI * 2)
+    const bud = this.add.image(x, y, 'cart_tcell').setDisplaySize(16, 16).setTint(this.cfg.tint).setAlpha(0.85).setDepth(5)
+    this.tweens.add({ targets: bud, x: x + Math.cos(a) * 15, y: y + Math.sin(a) * 15, alpha: 0, scale: 0, duration: 520, ease: 'Quad.out', onComplete: () => bud.destroy() })
   }
 
   // ---- HUD strip ----
@@ -409,7 +418,7 @@ export default class CarTRoom extends Phaser.Scene {
   }
 
   private setupInput(): void {
-    label(this, GAME_W / 2, GAME_H - 74, 'Click a pad to deploy CAR-T   ·   Space: hold / resume fire   ·   T: tocilizumab   ·   Enter: next wave', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 74, 'Place infused CAR-T on a pad (they expand over waves)   ·   Space: hold fire   ·   T: tocilizumab   ·   Enter: next wave', 12, PAL.muted)
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => {
       if (this.phase === 'defense') this.toggleHoldFire()
     })
@@ -474,7 +483,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.betweenWaves = true
     this.budget = INIT_BUDGET
     this.nextBtn.setDisabled(false).setLabel('Wave 1 ▶')
-    this.banner(`CAR built: CD19 · ${cfg.label}. Deploy, then start Wave 1.`, cfg.tint)
+    this.banner(`CAR built: CD19 · ${cfg.label}. Infuse on the pads — the cells expand as they hit antigen.`, cfg.tint)
     this.updateHud()
   }
 
@@ -518,8 +527,10 @@ export default class CarTRoom extends Phaser.Scene {
     this.betweenWaves = true
     this.budget += WAVE_BONUS
     this.toci += TOCI_RESUPPLY
+    // the infused population expands after meeting antigen — pulse the deployed cells
+    this.towers.forEach((tw) => this.tweens.add({ targets: tw.body, scale: { from: tw.body.scale * 1.3, to: tw.body.scale }, duration: 320, ease: 'Back.out' }))
     this.nextBtn.setDisabled(false).setLabel(`Wave ${this.currentWave + 2} ▶`)
-    this.banner(`Wave ${this.currentWave + 1} cleared — +${WAVE_BONUS} CAR-T, +${TOCI_RESUPPLY} tocilizumab.`, PAL.good)
+    this.banner(`Wave ${this.currentWave + 1} cleared — CAR-T expanded +${WAVE_BONUS}, +${TOCI_RESUPPLY} tocilizumab.`, PAL.good)
     this.updateHud()
   }
 
@@ -627,6 +638,11 @@ export default class CarTRoom extends Phaser.Scene {
 
   private updateTowers(dt: number): void {
     for (const tw of this.towers) {
+      tw.divT -= dt
+      if (tw.divT <= 0) {
+        this.divideFx(tw.x, tw.y)
+        tw.divT = Phaser.Math.FloatBetween(3, 5.5)
+      }
       tw.cd -= dt
       if (this.holdFire) continue
       const target = this.acquire(tw)
@@ -751,7 +767,7 @@ export default class CarTRoom extends Phaser.Scene {
 
     const waveTxt = this.currentWave < 0 ? `0/${WAVES.length}` : `${this.currentWave + 1}/${WAVES.length}`
     this.infoTop.setText(`Wave ${waveTxt}     CAR: CD19 · ${this.cfg?.label ?? '—'}${this.holdFire ? '   ⏸ HOLD' : ''}`)
-    this.infoBot.setText(`CAR-T doses ${this.budget}   ·   Tocilizumab ${this.toci}   ·   Lysed ${this.kills}   ·   Escaped ${this.escThrough}`)
+    this.infoBot.setText(`CAR-T ready ${this.budget}   ·   Tocilizumab ${this.toci}   ·   Lysed ${this.kills}   ·   Escaped ${this.escThrough}`)
     this.tociBtn.setLabel(`Tocilizumab (${this.toci})`)
 
     // patient reflects CRS: fever climbs, chips light by grade
@@ -785,9 +801,10 @@ export default class CarTRoom extends Phaser.Scene {
         -86,
         `Your ${this.cfg?.label} CAR-T lysed ${this.kills} CD19+ blasts across ${WAVES.length} waves and kept the cytokines survivable. ` +
           `${this.escThrough} CD19-negative escapee${this.escThrough === 1 ? '' : 's'} slipped through — the CAR literally could not see them.\n\n` +
-          'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) drives deep remissions in B-ALL, but cytokine release ' +
-          'syndrome is a signature toxicity — graded by fever/hypotension/hypoxia and reined in with tocilizumab (anti–IL-6R), ' +
-          'which cools the storm without disabling the cells. Antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
+          'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) is a living drug — a single infusion expands massively in ' +
+          'vivo (why one dose can cure) and drives deep remissions in B-ALL. Cytokine release syndrome is a signature toxicity — ' +
+          'graded by fever/hypotension/hypoxia and reined in with tocilizumab (anti–IL-6R), which cools the storm without ' +
+          'disabling the cells. Antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
