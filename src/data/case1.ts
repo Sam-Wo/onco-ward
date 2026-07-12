@@ -1,12 +1,24 @@
 // Case 1 — HER2+ Breast Cancer (design doc §6). Content is data so the difficulty toggle can
 // swap General-Audience wording for Attending-mode drug names without touching scene code.
 import type { Difficulty } from '../state/GameState'
+import type { Annotation } from '../systems/SlideViewer'
+import type { GeneAlteration } from './genetics'
+import { HER2_AMPLIFICATION } from './genetics'
+import { PAL } from '../config'
 
 export const CASE1_ID = 'her2_breast'
 
-export interface CaseText {
-  id: string
-  title: (d: Difficulty) => string
+// Each briefing beat drives the left-hand viewport: a real annotated histology slide, or the
+// genetics schematic. The narration (title/body) sits on the right. This makes the reasoning
+// visual: tissue (H&E) → protein (IHC) → gene (amplification) → treatment.
+export type BeatVisual =
+  | { kind: 'slide'; texture: string; caption: string; annotations?: Annotation[]; inset?: { texture: string; label: string } }
+  | { kind: 'genes'; alteration: GeneAlteration }
+
+export interface Beat {
+  title: string
+  body: string
+  visual: BeatVisual
 }
 
 export const patient = {
@@ -22,30 +34,60 @@ export const patient = {
 export const drugName = (d: Difficulty, general: string, attending: string) =>
   d === 'attending' ? attending : general
 
-// Tumor Board briefing beats — shown one panel at a time.
-export const briefing = (d: Difficulty): { title: string; body: string }[] => [
+// Tumor Board briefing beats — one viewport + narration per step.
+export const briefing = (d: Difficulty): Beat[] => [
   {
-    title: 'Pathology',
-    body: 'Invasive ductal carcinoma. We need to know what is driving it before we pick a weapon.',
+    title: 'Pathology (H&E)',
+    body:
+      'Invasive ductal carcinoma. Nests of tumour cells infiltrate the stroma — but morphology alone ' +
+      "won't tell us how to treat it. We need to know what's driving these cells.",
+    visual: {
+      kind: 'slide',
+      texture: 'he_breast',
+      caption: 'H&E — haematoxylin (blue nuclei) & eosin (pink cytoplasm/stroma)',
+      annotations: [
+        { nx: 0.5, ny: 0.42, text: 'Nests of tumour cells', side: 'right', color: PAL.tumor },
+        { nx: 0.28, ny: 0.24, text: 'Enlarged, irregular nuclei', side: 'left' },
+        { nx: 0.2, ny: 0.72, text: 'Pink desmoplastic stroma', side: 'left', color: PAL.decoyB },
+      ],
+    },
   },
   {
     title: 'IHC stain — HER2',
     body:
-      'The tissue is stained for HER2, a growth-signal receptor on the cell surface. Dense brown ' +
-      'staining = HER2 3+: these cells massively over-express HER2 and lean on it to grow.',
+      'We stain for the HER2 protein on the cell surface. Strong, COMPLETE brown membrane staining ' +
+      'wrapping every cell = HER2 3+: these cells massively over-express HER2 and lean on it to grow.',
+    visual: {
+      kind: 'slide',
+      texture: 'ihc_her2_3plus',
+      caption: 'HER2 IHC 3+ — strong complete membranous (DAB) staining',
+      annotations: [
+        { nx: 0.5, ny: 0.5, text: 'Complete brown membrane = 3+', side: 'right', color: PAL.warn },
+        { nx: 0.26, ny: 0.32, text: 'Pale blue nuclei inside', side: 'left' },
+      ],
+      inset: { texture: 'ihc_her2_0', label: 'HER2 0 — normal' },
+    },
   },
   {
-    title: 'The target',
+    title: 'Why so much HER2?',
     body:
-      'HER2 over-expression is a liability we can exploit. An antibody that clamps onto HER2 flags ' +
-      'the cell for the immune system and blunts its growth signal.',
+      HER2_AMPLIFICATION.headline +
+      ' The protein flood traces straight back to the gene: extra copies of ERBB2 mean the cell ' +
+      'builds far more HER2 receptor than normal.',
+    visual: { kind: 'genes', alteration: HER2_AMPLIFICATION },
   },
   {
     title: 'First-line choice',
     body:
-      'We start with ' +
+      'HER2 3+ hands us a precise target. We start with ' +
       drugName(d, 'a HER2 antibody', 'trastuzumab') +
-      ' — a monoclonal antibody (mAb) aimed squarely at HER2.',
+      ' — a monoclonal antibody that clamps onto the receptor and flags the cell for the immune system.',
+    visual: {
+      kind: 'slide',
+      texture: 'ihc_her2_3plus',
+      caption: 'The target: HER2 on the tumour-cell surface',
+      annotations: [{ nx: 0.5, ny: 0.5, text: 'Antibody clamps here', side: 'right', color: PAL.antibody }],
+    },
   },
 ]
 

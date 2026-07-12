@@ -1,19 +1,32 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
-import { CASE1_ID, patient, briefing, MECHANISM_CARDS, drugName } from '../data/case1'
+import { CASE1_ID, patient, briefing, MECHANISM_CARDS, drugName, type Beat } from '../data/case1'
 import { Button, panel, paragraph, label } from '../ui/widgets'
+import { SlideViewer } from '../systems/SlideViewer'
+import { GeneScape } from '../systems/GeneScape'
 
-// Tumor Board briefing (design doc §6 Beat 1). Reveals Dana's diagnosis + a simplified IHC
-// HER2 stain, steps through the reasoning, then guides the player to pick the mAb first-line.
-// Confirming unlocks Patient Room 1 and the mAb Mechanism Card.
+// Tumor Board briefing (design doc §6 Beat 1), now driven by a viewport + narration. Each beat
+// swaps the left viewport between real annotated histology (SlideViewer) and the genetics
+// schematic (GeneScape): tissue → protein → gene → treatment. Confirming the mAb unlocks Patient
+// Room 1 and the mAb Mechanism Card.
+
+const VX = 36
+const VY = 76
+const VW = 456
+const VH = 380
+const RX = 512
+const RW = 412
 
 export default class TumorBoard extends Phaser.Scene {
   private step = 0
-  private beats!: { title: string; body: string }[]
+  private beats!: Beat[]
+  private slide!: SlideViewer
+  private genes!: GeneScape
   private titleTxt!: Phaser.GameObjects.Text
   private bodyTxt!: Phaser.GameObjects.Text
   private nextBtn!: Button
+  private dots: Phaser.GameObjects.Arc[] = []
   private choiceGroup: Phaser.GameObjects.GameObject[] = []
 
   constructor() {
@@ -22,22 +35,26 @@ export default class TumorBoard extends Phaser.Scene {
 
   create(): void {
     this.step = 0
+    this.dots = []
+    this.choiceGroup = []
     this.beats = briefing(State.difficulty)
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
 
-    label(this, GAME_W / 2, 34, 'TUMOR BOARD', 22, PAL.scrub)
-    label(this, GAME_W / 2, 60, 'Case 1 — reviewing the panel before we choose a weapon', 14, PAL.muted)
+    label(this, GAME_W / 2, 30, 'TUMOR BOARD', 22, PAL.scrub)
+    label(this, GAME_W / 2, 54, 'Case 1 — reading the slides before we choose a weapon', 13, PAL.muted)
+
+    // viewport (both occupy the same rect; only one shows content per beat)
+    this.slide = new SlideViewer(this, VX, VY, VW, VH)
+    this.genes = new GeneScape(this, VX, VY, VW, VH)
 
     this.buildPatientCard()
-    this.buildIhcPanel()
-    this.buildBriefingPanel()
+    this.buildNarration()
 
-    // Back-out (in case the player wants to leave without deciding)
     new Button(this, {
-      x: 90,
-      y: GAME_H - 34,
-      w: 140,
+      x: 108,
+      y: GAME_H - 30,
+      w: 150,
       h: 40,
       label: '‹ Back to ward',
       color: PAL.panel,
@@ -48,87 +65,36 @@ export default class TumorBoard extends Phaser.Scene {
   }
 
   private buildPatientCard(): void {
-    const x = 40
-    const y = 92
-    const w = 300
-    panel(this, x + w / 2, y + 70, w, 140)
-    label(this, x + 16, y + 18, `${patient.name}`, 20, PAL.cream, 0)
-    label(this, x + 16, y + 44, `Age ${patient.age}`, 14, PAL.muted, 0)
-    paragraph(this, x + 16, y + 66, patient.blurb, w - 32, 13, PAL.muted)
+    panel(this, RX + RW / 2, VY + 46, RW, 92)
+    label(this, RX + 16, VY + 14, patient.name, 19, PAL.cream, 0)
+    label(this, RX + 16, VY + 38, `Age ${patient.age}`, 13, PAL.muted, 0)
+    paragraph(this, RX + 130, VY + 12, patient.blurb, RW - 148, 12, PAL.muted)
   }
 
-  private buildIhcPanel(): void {
-    const x = 40
-    const y = 250
-    const w = 300
-    const h = 250
-    panel(this, x + w / 2, y + h / 2, w, h)
-    label(this, x + w / 2, y + 20, 'IHC STAIN — HER2', 15, PAL.antigen)
-
-    // Two tissue swatches: HER2 3+ (dense brown membrane) vs normal (sparse).
-    this.drawStain(x + 30, y + 44, true) // HER2 3+
-    this.drawStain(x + 165, y + 44, false) // normal
-    label(this, x + 30 + 55, y + 44 + 118, 'HER2 3+ (Dana)', 12, PAL.cream)
-    label(this, x + 165 + 55, y + 44 + 118, 'Normal tissue', 12, PAL.muted)
-    label(this, x + w / 2, y + h - 16, 'Dense brown = massive HER2 over-expression', 12, PAL.warn)
-  }
-
-  // Simplified IHC: a grid of cells; membrane staining intensity encodes HER2 level.
-  private drawStain(px: number, py: number, strong: boolean): void {
-    const g = this.add.graphics()
-    const size = 110
-    g.fillStyle(strong ? 0x6b4a2a : 0xece2d4, 1).fillRoundedRect(px, py, size, size, 6) // background tissue
-    const cells = 4
-    const cs = size / cells
-    for (let r = 0; r < cells; r++) {
-      for (let c = 0; c < cells; c++) {
-        const cx = px + c * cs + cs / 2
-        const cy = py + r * cs + cs / 2
-        // membrane ring — thick + dark brown when strongly stained
-        if (strong) {
-          g.lineStyle(4, 0x4a2f16, 1).strokeCircle(cx, cy, cs * 0.36)
-          g.fillStyle(0x7a5330, 0.5).fillCircle(cx, cy, cs * 0.3)
-        } else {
-          g.lineStyle(1.5, 0xb9a58c, 0.7).strokeCircle(cx, cy, cs * 0.34)
-        }
-        g.fillStyle(0x4a3b6b, 0.9).fillCircle(cx, cy, cs * 0.1) // haematoxylin nucleus
-      }
-    }
-    g.setDepth(1)
-  }
-
-  private buildBriefingPanel(): void {
-    const x = 372
-    const w = GAME_W - x - 40
-    const y = 92
-    const h = 300
-    panel(this, x + w / 2, y + h / 2, w, h)
-    this.titleTxt = this.add.text(x + 24, y + 22, '', {
+  private buildNarration(): void {
+    const ny = 180
+    const nh = 276
+    panel(this, RX + RW / 2, ny + nh / 2, RW, nh)
+    this.titleTxt = this.add.text(RX + 22, ny + 20, '', { fontFamily: FONT, fontSize: '20px', color: css(PAL.antigen) })
+    this.bodyTxt = this.add.text(RX + 22, ny + 58, '', {
       fontFamily: FONT,
-      fontSize: '20px',
-      color: css(PAL.antigen),
-    })
-    this.bodyTxt = this.add.text(x + 24, y + 62, '', {
-      fontFamily: FONT,
-      fontSize: '17px',
+      fontSize: '16px',
       color: css(PAL.cream),
-      wordWrap: { width: w - 48 },
-      lineSpacing: 8,
+      wordWrap: { width: RW - 44 },
+      lineSpacing: 7,
     })
     this.nextBtn = new Button(this, {
-      x: x + w - 110,
-      y: y + h - 34,
-      w: 180,
-      h: 44,
+      x: RX + RW - 96,
+      y: ny + nh - 30,
+      w: 150,
+      h: 42,
       label: 'Next ›',
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => this.advance(),
     })
-
-    // step dots
-    for (let i = 0; i < briefing(State.difficulty).length; i++) {
-      this.add.circle(x + 24 + i * 18, y + h - 24, 5, PAL.line).setData('dot', i)
+    for (let i = 0; i < this.beats.length; i++) {
+      this.dots.push(this.add.circle(RX + 24 + i * 18, ny + nh - 22, 5, PAL.line))
     }
   }
 
@@ -136,11 +102,17 @@ export default class TumorBoard extends Phaser.Scene {
     const beat = this.beats[this.step]
     this.titleTxt.setText(`${this.step + 1}. ${beat.title}`)
     this.bodyTxt.setText(beat.body)
-    // update dots
-    this.children.list.forEach((o) => {
-      const idx = o.getData?.('dot')
-      if (typeof idx === 'number') (o as Phaser.GameObjects.Arc).setFillStyle(idx <= this.step ? PAL.antigen : PAL.line)
-    })
+    this.dots.forEach((d, i) => d.setFillStyle(i <= this.step ? PAL.antigen : PAL.line))
+
+    // drive the viewport
+    if (beat.visual.kind === 'slide') {
+      this.genes.hide()
+      this.slide.show(beat.visual)
+    } else {
+      this.slide.hide()
+      this.genes.render(beat.visual.alteration)
+    }
+
     const last = this.step === this.beats.length - 1
     this.nextBtn.setVisible(!last)
     if (last) this.showChoice()
@@ -154,46 +126,41 @@ export default class TumorBoard extends Phaser.Scene {
   }
 
   private showChoice(): void {
-    const x = 372
-    const w = GAME_W - x - 40
-    const cx = x + w / 2
-    const y = 424
-    const heading = label(this, cx, y, 'Choose first-line therapy:', 16, PAL.muted)
+    this.dots.forEach((d) => d.setVisible(false)) // reclaim the bottom of the panel for the choice
+    const cx = RX + RW / 2
+    const heading = label(this, cx, 352, 'Choose first-line therapy:', 15, PAL.muted)
     const mab = drugName(State.difficulty, 'HER2 antibody (mAb)', 'Trastuzumab (mAb)')
-
-    // The guided (correct) choice, highlighted.
     const go = new Button(this, {
-      x: cx - 130,
-      y: y + 46,
-      w: 250,
-      h: 52,
+      x: cx,
+      y: 392,
+      w: RW - 40,
+      h: 46,
       label: `▶ Start ${mab}`,
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.choose(),
     })
-    // A teaching foil — visibly not first-line here.
     const foil = new Button(this, {
-      x: cx + 140,
-      y: y + 46,
-      w: 230,
-      h: 52,
-      label: 'Broad chemo — why not?',
+      x: cx,
+      y: 436,
+      w: RW - 40,
+      h: 32,
+      label: 'Broad chemo — why not here?',
       color: PAL.panel,
       onClick: () =>
         this.hint(
-          'Chemo hits every dividing cell, healthy ones included. HER2 3+ hands us a precise target — lead with the antibody.',
+          'Chemo hits every dividing cell, healthy ones included. HER2 3+ gives us a precise target — lead with the antibody.',
         ),
     })
     this.choiceGroup.push(heading, go, foil)
   }
 
   private hint(text: string): void {
-    const t = this.add.container(GAME_W / 2, GAME_H - 96).setDepth(40)
-    const bg = this.add.rectangle(0, 0, 640, 54, PAL.ink, 0.97).setStrokeStyle(1, PAL.warn)
-    const txt = paragraph(this, -300, -20, text, 600, 14, PAL.cream)
+    const t = this.add.container(GAME_W / 2, GAME_H - 70).setDepth(40)
+    const bg = this.add.rectangle(0, 0, 660, 50, PAL.ink, 0.97).setStrokeStyle(1, PAL.warn)
+    const txt = paragraph(this, -312, -18, text, 620, 13, PAL.cream)
     t.add([bg, txt])
-    this.time.delayedCall(4200, () => t.destroy())
+    this.time.delayedCall(4600, () => t.destroy())
   }
 
   private choose(): void {
@@ -201,27 +168,21 @@ export default class TumorBoard extends Phaser.Scene {
     c.briefingDone = true
     State.save()
     const fresh = State.unlockCodex('mab_adcc')
-    const card = MECHANISM_CARDS.mab_adcc
     this.registry.set('hubFlash', 'Patient Room 1 unlocked — treat Dana with the antibody.')
-    if (fresh) this.showCardThenLeave(card)
+    if (fresh) this.showCardThenLeave(MECHANISM_CARDS.mab_adcc)
     else this.leave(true)
   }
 
-  // Mechanism Card modal (design doc §3.3) on first unlock, then out to the ward.
   private showCardThenLeave(card: { title: string; body: string }): void {
-    const s = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.7).setOrigin(0).setDepth(50).setInteractive()
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cw = 560
     const ch = 320
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, cw, ch, PAL.panel).setStrokeStyle(2, PAL.antigen)
-    const tag = this.add
-      .text(0, -ch / 2 + 24, 'MECHANISM CARD UNLOCKED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) })
-      .setOrigin(0.5)
-    const title = this.add
-      .text(0, -ch / 2 + 56, card.title, { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) })
-      .setOrigin(0.5)
+    const tag = this.add.text(0, -ch / 2 + 24, 'MECHANISM CARD UNLOCKED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -ch / 2 + 54, card.title, { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
     const body = this.add
-      .text(0, -ch / 2 + 92, card.body, {
+      .text(0, -ch / 2 + 90, card.body, {
         fontFamily: FONT,
         fontSize: '15px',
         color: css(PAL.cream),
@@ -240,7 +201,6 @@ export default class TumorBoard extends Phaser.Scene {
       textColor: PAL.ink,
       onClick: () => this.leave(true),
     }).setDepth(52)
-    void s
   }
 
   private leave(done: boolean): void {

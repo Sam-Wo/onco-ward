@@ -26,6 +26,10 @@ const ART_MAP: Record<string, string> = {
   blob: 'assets/sprites/blob.png',
   antibody: 'assets/sprites/antibody.png',
   nk: 'assets/sprites/nk.png',
+  // Realistic histology (Imagen-generated; swap for reference plates by replacing the PNGs).
+  ihc_her2_3plus: 'assets/histology/ihc_her2_3plus.png',
+  ihc_her2_0: 'assets/histology/ihc_her2_0.png',
+  he_breast: 'assets/histology/he_breast_carcinoma.png',
 }
 
 export default class Boot extends Phaser.Scene {
