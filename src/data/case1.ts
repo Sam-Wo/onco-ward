@@ -14,6 +14,7 @@ export const CASE1_ID = 'her2_breast'
 export type BeatVisual =
   | { kind: 'slide'; texture: string; caption: string; annotations?: Annotation[]; inset?: { texture: string; label: string } }
   | { kind: 'genes'; alteration: GeneAlteration }
+  | { kind: 'binding' } // antibody↔antigen lock-and-key specificity schematic
 
 export interface Beat {
   title: string
@@ -86,12 +87,7 @@ export const briefing = (d: Difficulty): Beat[] => [
       'HER2 3+ hands us a precise target. We start with ' +
       drugName(d, 'a HER2 antibody', 'trastuzumab') +
       ' — a monoclonal antibody that clamps onto the receptor and flags the cell for the immune system.',
-    visual: {
-      kind: 'slide',
-      texture: 'ihc_her2_3plus',
-      caption: 'The target: HER2 on the tumour-cell surface',
-      annotations: [{ nx: 0.5, ny: 0.5, text: 'Antibody clamps here', side: 'right', color: PAL.antibody }],
-    },
+    visual: { kind: 'binding' },
     explain: 'In plain terms: a guided antibody sticks to HER2 and flags the cell for the immune system to destroy.',
   },
 ]

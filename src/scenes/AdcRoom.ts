@@ -3,6 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID, MECHANISM_CARDS, patient } from '../data/case1'
 import { Button, label } from '../ui/widgets'
+import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 
 // Treatment Room 2 — the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
 // the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumour is
@@ -52,14 +53,9 @@ export default class AdcRoom extends Phaser.Scene {
   private counter!: Phaser.GameObjects.Text
   private releaseBtn!: Button
 
-  // keyboard targeting (shared feel with the mAb room)
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
-  private wasd!: Record<string, Phaser.Input.Keyboard.Key>
-  private keyBind!: Phaser.Input.Keyboard.Key
+  // Asteroids-style keyboard pilot: fly + fire the ADC. Mouse drag still works.
+  private pilot!: AsteroidsPilot
   private keyRelease!: Phaser.Input.Keyboard.Key
-  private reticle!: Phaser.GameObjects.Container
-  private reticleRing!: Phaser.GameObjects.Arc
-  private hoverPip: Pip | null = null
   private tokenHome: { x: number; y: number }[] = []
 
   constructor() {
@@ -73,7 +69,6 @@ export default class AdcRoom extends Phaser.Scene {
     this.boundCount = 0
     this.playing = false
     this.done = false
-    this.hoverPip = null
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
@@ -214,45 +209,19 @@ export default class AdcRoom extends Phaser.Scene {
   }
 
   private setupKeyboard(): void {
-    this.cursors = this.input.keyboard!.createCursorKeys()
-    this.wasd = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
-    this.keyBind = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+    const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
+    this.pilot = new AsteroidsPilot(this, bounds, {
+      getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
+      onHit: (pip) => this.applyToPip(pip as Pip),
+    })
     this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
-
-    this.reticle = this.add.container(GAME_W / 2, 300).setDepth(38).setAlpha(0.5)
-    this.reticleRing = this.add.circle(0, 0, 17).setStrokeStyle(2.5, PAL.antibody)
-    this.reticle.add([this.reticleRing, this.add.circle(0, 0, 2, PAL.antibody)])
-    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag ADC   ·   Keyboard: move ✥  ·  Space = bind  ·  Enter = release payload', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag ADC   ·   Keyboard: ◄ ► rotate · ▲ thrust · Space fire · Enter release payload', 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
-    if (!this.reticle || this.done || !this.playing) return
-    const dt = delta / 1000
-    let vx = 0
-    let vy = 0
-    if (this.cursors.left.isDown || this.wasd.A.isDown) vx -= 1
-    if (this.cursors.right.isDown || this.wasd.D.isDown) vx += 1
-    if (this.cursors.up.isDown || this.wasd.W.isDown) vy -= 1
-    if (this.cursors.down.isDown || this.wasd.S.isDown) vy += 1
-    if (vx || vy) this.reticle.setAlpha(1)
-    this.reticle.x = Phaser.Math.Clamp(this.reticle.x + vx * 340 * dt, 20, GAME_W - 20)
-    this.reticle.y = Phaser.Math.Clamp(this.reticle.y + vy * 340 * dt, 96, GAME_H - 96)
-
-    let near: Pip | null = null
-    let best = 30
-    for (const p of this.pips) {
-      if (!p.cell.alive) continue
-      const d = Phaser.Math.Distance.Between(this.reticle.x, this.reticle.y, p.x, p.y)
-      if (d < best) {
-        best = d
-        near = p
-      }
-    }
-    this.hoverPip = near
-    const col = !near ? PAL.antibody : near.cell.her2 === 'high' && !near.bound && near.type === 'her2' ? PAL.good : near.bound ? PAL.muted : PAL.warn
-    this.reticleRing.setStrokeStyle(2.5, col)
-
-    if (Phaser.Input.Keyboard.JustDown(this.keyBind) && this.hoverPip) this.applyToPip(this.hoverPip)
+    if (!this.pilot) return
+    this.pilot.enabled = this.playing && !this.done
+    this.pilot.update(delta / 1000)
     if (Phaser.Input.Keyboard.JustDown(this.keyRelease) && this.boundCount > 0) this.releasePayload()
   }
 

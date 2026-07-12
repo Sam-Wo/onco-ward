@@ -5,6 +5,7 @@ import { CASE1_ID, patient, briefing, MECHANISM_CARDS, drugName, type Beat } fro
 import { Button, panel, paragraph, label } from '../ui/widgets'
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
+import { BindingFit } from '../systems/BindingFit'
 
 // Tumor Board briefing (design doc §6 Beat 1), now driven by a viewport + narration. Each beat
 // swaps the left viewport between real annotated histology (SlideViewer) and the genetics
@@ -23,6 +24,7 @@ export default class TumorBoard extends Phaser.Scene {
   private beats!: Beat[]
   private slide!: SlideViewer
   private genes!: GeneScape
+  private binding!: BindingFit
   private titleTxt!: Phaser.GameObjects.Text
   private bodyTxt!: Phaser.GameObjects.Text
   private explainTxt!: Phaser.GameObjects.Text
@@ -45,9 +47,10 @@ export default class TumorBoard extends Phaser.Scene {
     label(this, GAME_W / 2, 30, 'TUMOR BOARD', 22, PAL.scrub)
     label(this, GAME_W / 2, 54, 'Case 1 — reading the slides before we choose a weapon', 13, PAL.muted)
 
-    // viewport (both occupy the same rect; only one shows content per beat)
+    // viewport (all occupy the same rect; only one shows content per beat)
     this.slide = new SlideViewer(this, VX, VY, VW, VH)
     this.genes = new GeneScape(this, VX, VY, VW, VH)
+    this.binding = new BindingFit(this, VX, VY, VW, VH)
 
     this.buildPatientCard()
     this.buildNarration()
@@ -116,10 +119,16 @@ export default class TumorBoard extends Phaser.Scene {
     // drive the viewport
     if (beat.visual.kind === 'slide') {
       this.genes.hide()
+      this.binding.hide()
       this.slide.show(beat.visual)
+    } else if (beat.visual.kind === 'genes') {
+      this.slide.hide()
+      this.binding.hide()
+      this.genes.render(beat.visual.alteration)
     } else {
       this.slide.hide()
-      this.genes.render(beat.visual.alteration)
+      this.genes.hide()
+      this.binding.render()
     }
 
     const last = this.step === this.beats.length - 1

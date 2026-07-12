@@ -3,6 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
+import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 
 // Treatment Room 1 — the mAb minigame (design doc §6 Beat 2). Mechanism = mechanic:
 //   • Each HER2+ cell displays THREE surface receptors — one true HER2 (cyan) + two decoys.
@@ -54,14 +55,9 @@ export default class MabRoom extends Phaser.Scene {
   private ending = false // durable threshold reached; freeze further kills → the rest survive
   private done = false
 
-  // keyboard targeting — a reticle you drive with arrows/WASD; Space binds, Enter fires ADCC.
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
-  private wasd!: Record<string, Phaser.Input.Keyboard.Key>
-  private keyBind!: Phaser.Input.Keyboard.Key
+  // Asteroids-style keyboard pilot: fly + fire antibodies. Mouse drag still works in parallel.
+  private pilot!: AsteroidsPilot
   private keyAdcc!: Phaser.Input.Keyboard.Key
-  private reticle!: Phaser.GameObjects.Container
-  private reticleRing!: Phaser.GameObjects.Arc
-  private hoverPip: Pip | null = null
 
   constructor() {
     super('MabRoom')
@@ -82,7 +78,6 @@ export default class MabRoom extends Phaser.Scene {
     label(this, GAME_W / 2, 48, 'Trastuzumab: bind the HER2 receptor (cyan), then call in the NK cells.', 13, PAL.muted)
 
     this.ending = false
-    this.hoverPip = null
 
     this.buildMeter()
     this.buildCluster()
@@ -91,58 +86,21 @@ export default class MabRoom extends Phaser.Scene {
     this.setupKeyboard()
   }
 
-  // ---- Keyboard targeting (coexists with the mouse) ----
+  // ---- Asteroids-style keyboard pilot (coexists with the mouse) ----
   private setupKeyboard(): void {
-    this.cursors = this.input.keyboard!.createCursorKeys()
-    this.wasd = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
-    this.keyBind = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+    const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
+    this.pilot = new AsteroidsPilot(this, bounds, {
+      getTargets: () => this.pips.filter((p) => p.cell.alive).map((p) => ({ x: p.x, y: p.y, pip: p })),
+      onHit: (pip) => this.applyToPip(pip as Pip),
+    })
     this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
-
-    this.reticle = this.add.container(GAME_W / 2, 300).setDepth(38)
-    this.reticleRing = this.add.circle(0, 0, 17).setStrokeStyle(2.5, PAL.antibody)
-    const dot = this.add.circle(0, 0, 2, PAL.antibody)
-    // little corner ticks so it reads as a targeting reticle
-    const ticks = this.add.graphics()
-    ticks.lineStyle(2, PAL.antibody, 0.9)
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-      ticks.lineBetween(sx * 17, sy * 12, sx * 17, sy * 17).lineBetween(sx * 12, sy * 17, sx * 17, sy * 17)
-    }
-    this.reticle.add([this.reticleRing, dot, ticks])
-    this.reticle.setAlpha(0.5)
-
-    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag antibody   ·   Keyboard: move ✥  ·  Space = bind  ·  Enter = ADCC', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag antibody   ·   Keyboard: ◄ ► rotate · ▲ thrust · Space fire · Enter ADCC', 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
-    if (!this.reticle || this.done) return
-    const dt = delta / 1000
-    const speed = 340
-    let vx = 0
-    let vy = 0
-    if (this.cursors.left.isDown || this.wasd.A.isDown) vx -= 1
-    if (this.cursors.right.isDown || this.wasd.D.isDown) vx += 1
-    if (this.cursors.up.isDown || this.wasd.W.isDown) vy -= 1
-    if (this.cursors.down.isDown || this.wasd.S.isDown) vy += 1
-    if (vx || vy) this.reticle.setAlpha(1)
-    this.reticle.x = Phaser.Math.Clamp(this.reticle.x + vx * speed * dt, 20, GAME_W - 20)
-    this.reticle.y = Phaser.Math.Clamp(this.reticle.y + vy * speed * dt, 96, GAME_H - 96)
-
-    // highlight the receptor the reticle would bind
-    let near: Pip | null = null
-    let best = 30
-    for (const p of this.pips) {
-      if (!p.cell.alive) continue
-      const d = Phaser.Math.Distance.Between(this.reticle.x, this.reticle.y, p.x, p.y)
-      if (d < best) {
-        best = d
-        near = p
-      }
-    }
-    this.hoverPip = near
-    const ringCol = !near ? PAL.antibody : near.type === 'her2' && !near.bound ? PAL.good : near.bound ? PAL.muted : PAL.warn
-    this.reticleRing.setStrokeStyle(2.5, ringCol)
-
-    if (Phaser.Input.Keyboard.JustDown(this.keyBind) && this.hoverPip) this.applyToPip(this.hoverPip)
+    if (!this.pilot) return
+    this.pilot.enabled = !this.done
+    this.pilot.update(delta / 1000)
     if (Phaser.Input.Keyboard.JustDown(this.keyAdcc) && this.flaggedCount > 0 && !this.ending) this.triggerAdcc()
   }
 
