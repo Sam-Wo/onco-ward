@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+.env
+*.local
+.DS_Store
+.vite
+
+# generated art is committed by default so the game runs without keys; flip this if
+# you'd rather regenerate. Keep large source PSD/aseprite out.
+*.aseprite

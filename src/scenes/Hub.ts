@@ -1,0 +1,284 @@
+import Phaser from 'phaser'
+import { PAL, TILE, css, FONT, GAME_W, GAME_H } from '../config'
+import { State } from '../state/GameState'
+import { CASE1_ID } from '../data/case1'
+import { label } from '../ui/widgets'
+
+// The Hospital hub (design doc §3.1) — a single-screen walkable ward. Doors are pads on the
+// floor; walk onto one and press E to enter that room's scene. Patient Room 1 stays locked
+// until the Tumor Board briefing is done, teaching the case loop by gating.
+
+// 30×15 tiles = 960×480; the bottom 60px is the HUD band.
+// # wall  . floor  T tumor board  P patient room 1  L library  Y pharmacy  @ start  N npc
+const LAYOUT = [
+  '##############################',
+  '#............................#',
+  '#....T......P......L.....Y...#',
+  '#............................#',
+  '#............................#',
+  '#............................#',
+  '#............................#',
+  '#.............@..............#',
+  '#............................#',
+  '#............................#',
+  '#.........N..................#',
+  '#............................#',
+  '#............................#',
+  '#............................#',
+  '##############################',
+]
+
+interface Door {
+  type: 'T' | 'P' | 'L' | 'Y'
+  x: number
+  y: number
+  name: string
+  sign: Phaser.GameObjects.Container
+}
+
+const DOOR_META: Record<Door['type'], { name: string; color: number }> = {
+  T: { name: 'Tumor Board', color: PAL.scrub },
+  P: { name: 'Patient Room 1', color: PAL.tumor },
+  L: { name: 'Library', color: PAL.antigen },
+  Y: { name: 'Pharmacy', color: PAL.warn },
+}
+
+export default class Hub extends Phaser.Scene {
+  private player!: Phaser.Physics.Arcade.Sprite
+  private walls!: Phaser.Physics.Arcade.StaticGroup
+  private doors: Door[] = []
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
+  private keyWASD!: Record<string, Phaser.Input.Keyboard.Key>
+  private keyInteract!: Phaser.Input.Keyboard.Key
+  private prompt!: Phaser.GameObjects.Container
+  private promptLabel!: Phaser.GameObjects.Text
+  private objective!: Phaser.GameObjects.Text
+  private activeDoor: Door | null = null
+  private npc!: { x: number; y: number }
+
+  constructor() {
+    super('Hub')
+  }
+
+  create(): void {
+    this.doors = []
+    this.buildWorld()
+    this.buildHud()
+    this.setupInput()
+
+    // Return-from-room feedback (set by minigame scenes via registry).
+    const flash = this.registry.get('hubFlash') as string | undefined
+    if (flash) {
+      this.registry.remove('hubFlash')
+      this.toast(flash)
+    }
+    this.refreshObjective()
+  }
+
+  private buildWorld(): void {
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
+    this.walls = this.physics.add.staticGroup()
+
+    for (let ty = 0; ty < LAYOUT.length; ty++) {
+      for (let tx = 0; tx < LAYOUT[ty].length; tx++) {
+        const ch = LAYOUT[ty][tx]
+        const x = tx * TILE
+        const y = ty * TILE
+        // floor under everything
+        this.add.image(x, y, 'tile_floor').setOrigin(0).setDepth(0)
+
+        if (ch === '#') {
+          const w = this.walls.create(x + TILE / 2, y + TILE / 2, 'tile_wall') as Phaser.Physics.Arcade.Sprite
+          w.setDepth(5).refreshBody()
+        } else if (ch === '@') {
+          this.spawnPlayer(x + TILE / 2, y + TILE / 2)
+        } else if (ch === 'N') {
+          this.npc = { x: x + TILE / 2, y: y + TILE / 2 }
+          this.add.image(this.npc.x, this.npc.y, 'npc_onc').setDepth(4)
+          label(this, this.npc.x, this.npc.y - 26, 'Dr. Okafor', 12, PAL.muted)
+        } else if (ch in DOOR_META) {
+          this.makeDoor(ch as Door['type'], x, y)
+        }
+      }
+    }
+  }
+
+  private makeDoor(type: Door['type'], x: number, y: number): void {
+    const meta = DOOR_META[type]
+    const cx = x + TILE / 2
+    const cy = y + TILE / 2
+    // door pad
+    this.add.rectangle(cx, cy, TILE - 4, TILE - 4, meta.color, 0.9).setStrokeStyle(2, PAL.cream).setDepth(2)
+    this.add.rectangle(cx, cy, 10, 14, PAL.ink).setDepth(3) // handle/knob slot
+
+    // hanging sign above the door
+    const sign = this.add.container(cx, y - 14).setDepth(6)
+    const plate = this.add.rectangle(0, 0, meta.name.length * 8 + 16, 20, PAL.ink, 0.92).setStrokeStyle(1, meta.color)
+    const txt = this.add
+      .text(0, 0, meta.name, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) })
+      .setOrigin(0.5)
+    sign.add([plate, txt])
+
+    this.doors.push({ type, x: cx, y: cy, name: meta.name, sign })
+  }
+
+  private spawnPlayer(x: number, y: number): void {
+    this.player = this.physics.add.sprite(x, y, 'player').setDepth(10)
+    this.player.setCollideWorldBounds(true)
+    const body = this.player.body as Phaser.Physics.Arcade.Body
+    body.setSize(18, 12).setOffset(4, 16) // feet-ish collision box for a 2.5D feel
+    this.physics.add.collider(this.player, this.walls)
+  }
+
+  private setupInput(): void {
+    this.cursors = this.input.keyboard!.createCursorKeys()
+    this.keyWASD = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
+    this.keyInteract = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => this.tryInteract())
+    this.keyInteract.on('down', () => this.tryInteract())
+
+    // floating "Press E" prompt (hidden until near a door)
+    this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
+    const bg = this.add.rectangle(0, 0, 150, 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
+    this.promptLabel = this.add
+      .text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) })
+      .setOrigin(0.5)
+    this.prompt.add([bg, this.promptLabel])
+  }
+
+  private buildHud(): void {
+    this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setDepth(15)
+    this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
+    this.objective = this.add
+      .text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) })
+      .setDepth(16)
+    const mode = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
+    this.add
+      .text(GAME_W - 20, GAME_H - 44, `${mode}   ·   WASD / arrows to move · E to enter`, {
+        fontFamily: FONT,
+        fontSize: '13px',
+        color: css(PAL.muted),
+      })
+      .setOrigin(1, 0)
+      .setDepth(16)
+  }
+
+  private refreshObjective(): void {
+    const c = State.case(CASE1_ID)
+    let msg: string
+    if (!c.briefingDone) msg = "Case 1 — Dana R.  ›  Go to the Tumor Board (T) to review her case."
+    else if (!c.roomsCleared.includes('mab'))
+      msg = 'Case 1 — Dana R.  ›  Patient Room 1 (P) is unlocked. Begin the antibody treatment.'
+    else if (!c.complete) msg = 'Case 1 — round complete. Resistance is emerging… (next build).'
+    else msg = 'Case 1 complete. ✓'
+    this.objective.setText(msg)
+  }
+
+  update(): void {
+    if (!this.player) return
+    const speed = 180
+    const b = this.player.body as Phaser.Physics.Arcade.Body
+    b.setVelocity(0)
+    const left = this.cursors.left.isDown || this.keyWASD.A.isDown
+    const right = this.cursors.right.isDown || this.keyWASD.D.isDown
+    const up = this.cursors.up.isDown || this.keyWASD.W.isDown
+    const down = this.cursors.down.isDown || this.keyWASD.S.isDown
+    if (left) b.setVelocityX(-speed)
+    else if (right) b.setVelocityX(speed)
+    if (up) b.setVelocityY(-speed)
+    else if (down) b.setVelocityY(speed)
+    b.velocity.normalize().scale(speed)
+    if (right) this.player.setFlipX(false)
+    if (left) this.player.setFlipX(true)
+
+    // nearest door within range
+    let near: Door | null = null
+    let best = 44
+    for (const d of this.doors) {
+      const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, d.x, d.y)
+      if (dist < best) {
+        best = dist
+        near = d
+      }
+    }
+    this.activeDoor = near
+    if (near) {
+      const unlocked = this.doorUnlocked(near)
+      this.promptLabel.setText(unlocked ? `Press E — ${near.name}` : `${near.name} · locked`)
+      this.promptLabel.setColor(css(unlocked ? PAL.cream : PAL.muted))
+      this.prompt.setPosition(near.x, near.y + 30).setVisible(true)
+    } else {
+      this.prompt.setVisible(false)
+    }
+
+    // NPC hint proximity
+    if (this.npc) {
+      const dn = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y)
+      if (dn < 40 && Phaser.Input.Keyboard.JustDown(this.keyInteract)) this.talkToNpc()
+    }
+  }
+
+  private doorUnlocked(d: Door): boolean {
+    const c = State.case(CASE1_ID)
+    if (d.type === 'P') return c.briefingDone
+    return true
+  }
+
+  private tryInteract(): void {
+    const d = this.activeDoor
+    if (!d) return
+    if (!this.doorUnlocked(d)) {
+      this.toast('Locked — finish the Tumor Board briefing first.')
+      return
+    }
+    switch (d.type) {
+      case 'T':
+        this.enter('TumorBoard')
+        break
+      case 'P': {
+        const c = State.case(CASE1_ID)
+        if (c.roomsCleared.includes('mab')) {
+          this.toast('Dana has had her antibody round. The resistance beat lands in the next build.')
+        } else {
+          this.enter('MabRoom')
+        }
+        break
+      }
+      case 'L':
+        this.toast('Library / Codex — Mechanism Cards will live here. (Coming soon.)')
+        break
+      case 'Y':
+        this.toast('Pharmacy — perk & difficulty unlocks. (Coming soon.)')
+        break
+    }
+  }
+
+  private talkToNpc(): void {
+    const c = State.case(CASE1_ID)
+    const line = !c.briefingDone
+      ? '“Dana’s panel is up in the Tumor Board. HER2 is loud on this one — start there.”'
+      : !c.roomsCleared.includes('mab')
+        ? '“Trastuzumab first. Get the antibody on the HER2 receptors, then call in the NK cells.”'
+        : '“Good result — but watch the survivors. The quiet clones are the ones to worry about.”'
+    this.toast(line, 3200)
+  }
+
+  private enter(scene: string): void {
+    this.cameras.main.fadeOut(180, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene))
+  }
+
+  private toast(text: string, ms = 2400): void {
+    const t = this.add.container(GAME_W / 2, 90).setDepth(30)
+    const bg = this.add.rectangle(0, 0, Math.min(GAME_W - 60, text.length * 8.5 + 40), 40, PAL.ink, 0.96).setStrokeStyle(1, PAL.scrub)
+    const txt = this.add
+      .text(0, 0, text, { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream), align: 'center' })
+      .setOrigin(0.5)
+    t.add([bg, txt])
+    t.setAlpha(0)
+    this.tweens.add({ targets: t, alpha: 1, y: 100, duration: 180 })
+    this.time.delayedCall(ms, () =>
+      this.tweens.add({ targets: t, alpha: 0, y: 84, duration: 220, onComplete: () => t.destroy() }),
+    )
+  }
+}

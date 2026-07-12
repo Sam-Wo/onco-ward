@@ -1,0 +1,55 @@
+// Shared constants + the locked palette. See art/STYLE_GUIDE.md — every generated asset and
+// every procedural texture pulls from these same hexes so the ward, the UI, and the tumor
+// biology all read as one game.
+
+export const GAME_W = 960
+export const GAME_H = 540
+export const TILE = 32 // hub tile size (px)
+
+// Palette (LOCKED). A calm 2.5D hospital — cool clinical teals and slate, warm human accents,
+// and vivid magenta tumor biology so clone blobs pop against the ward.
+export const PAL = {
+  bg: 0x0e1116,
+  ink: 0x151b24,
+  panel: 0x1e2733,
+  panelHi: 0x2a3644,
+  line: 0x3b4a5a,
+
+  // ward surfaces
+  floor: 0x2b6f6a,
+  floorAlt: 0x2f7a74,
+  wall: 0x39485a,
+  wallHi: 0x4a5d72,
+  door: 0x8a6a4a,
+  doorLocked: 0x4a4550,
+
+  // ink / paper
+  cream: 0xf2ede3,
+  muted: 0x93a1b0,
+
+  // people
+  coat: 0xeef2f7,
+  scrub: 0x5bb3c9,
+  skin: 0xd6a781,
+  skin2: 0x9e6b45,
+  hair: 0x2e2733,
+
+  // biology
+  tumor: 0xb5479b, // HER2+ clone body
+  tumorLo: 0x7c5077, // antigen-low clone (dimmer, for later beats)
+  antigen: 0x6fe3c8, // HER2 receptor — the true target
+  decoyA: 0xe6b34d, // decoy receptor (amber)
+  decoyB: 0xe0674f, // decoy receptor (red-orange)
+  antibody: 0xdfe8f2, // trastuzumab token
+  nk: 0x7ed957, // NK cell / immune effector (ADCC)
+
+  // feedback
+  good: 0x6fcf7f,
+  warn: 0xe6b34d,
+  bad: 0xe0674f,
+} as const
+
+// Numeric 0xRRGGBB → CSS "#rrggbb" for Phaser text styles.
+export const css = (n: number): string => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6)
+
+export const FONT = 'system-ui, "Segoe UI", sans-serif'

@@ -1,0 +1,28 @@
+import Phaser from 'phaser'
+import { GAME_W, GAME_H, css, PAL } from './config'
+import Boot from './scenes/Boot'
+import Hub from './scenes/Hub'
+import TumorBoard from './scenes/TumorBoard'
+import MabRoom from './scenes/MabRoom'
+
+// Tumor Board — entry point. Fixed design resolution, FIT-scaled to the window with crisp
+// integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
+// tween/particle-driven and ignore it.
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: GAME_W,
+  height: GAME_H,
+  backgroundColor: css(PAL.bg),
+  pixelArt: true,
+  roundPixels: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { x: 0, y: 0 }, debug: false },
+  },
+  scene: [Boot, Hub, TumorBoard, MabRoom],
+})

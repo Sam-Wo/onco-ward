@@ -1,0 +1,21 @@
+{
+  "name": "tumor-board",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tumor Board — a narrative oncology game where mechanism = mechanic. Treat cancer with mechanistically-accurate minigames; tumors evolve resistance.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "art": "node tools/generate-art.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.87.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  }
+}

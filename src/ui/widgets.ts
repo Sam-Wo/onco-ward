@@ -1,0 +1,123 @@
+// Tiny UI kit shared by every scene — Phaser has no widgets of its own. All flat, palette-driven,
+// keyboard- and pointer-friendly. Deliberately minimal; the game's character lives in the
+// minigames, not in chrome.
+import Phaser from 'phaser'
+import { PAL, css, FONT } from '../config'
+
+export interface ButtonOpts {
+  x: number
+  y: number
+  w?: number
+  h?: number
+  label: string
+  onClick: () => void
+  color?: number
+  hover?: number
+  textColor?: number
+  disabled?: boolean
+}
+
+export class Button extends Phaser.GameObjects.Container {
+  private bg: Phaser.GameObjects.Rectangle
+  private txt: Phaser.GameObjects.Text
+  private opts: Required<Omit<ButtonOpts, 'onClick'>> & { onClick: () => void }
+  private _disabled: boolean
+
+  constructor(scene: Phaser.Scene, opts: ButtonOpts) {
+    super(scene, opts.x, opts.y)
+    const o = {
+      w: 220,
+      h: 48,
+      color: PAL.panelHi,
+      hover: PAL.line,
+      textColor: PAL.cream,
+      disabled: false,
+      ...opts,
+    }
+    this.opts = o
+    this._disabled = o.disabled
+
+    this.bg = scene.add.rectangle(0, 0, o.w, o.h, o.color).setStrokeStyle(2, PAL.line)
+    this.txt = scene.add
+      .text(0, 0, o.label, { fontFamily: FONT, fontSize: '18px', color: css(o.textColor) })
+      .setOrigin(0.5)
+    this.add([this.bg, this.txt])
+    scene.add.existing(this)
+
+    this.bg.setInteractive({ useHandCursor: true })
+    this.bg.on('pointerover', () => !this._disabled && this.bg.setFillStyle(o.hover))
+    this.bg.on('pointerout', () => !this._disabled && this.bg.setFillStyle(o.color))
+    this.bg.on('pointerdown', () => {
+      if (this._disabled) return
+      scene.tweens.add({ targets: this, scale: 0.96, duration: 60, yoyo: true })
+      o.onClick()
+    })
+    this.setDisabled(o.disabled)
+  }
+
+  setDisabled(v: boolean): this {
+    this._disabled = v
+    this.setAlpha(v ? 0.45 : 1)
+    this.bg.setFillStyle(v ? PAL.panel : this.opts.color)
+    return this
+  }
+
+  setLabel(s: string): this {
+    this.txt.setText(s)
+    return this
+  }
+}
+
+// A framed panel with a soft drop of ink behind it — used for dialogue and card modals.
+export function panel(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: number = PAL.panel,
+): Phaser.GameObjects.Rectangle {
+  return scene.add.rectangle(x, y, w, h, fill).setStrokeStyle(2, PAL.line).setOrigin(0.5)
+}
+
+// Full-screen dim to focus a modal.
+export function scrim(scene: Phaser.Scene, alpha = 0.55): Phaser.GameObjects.Rectangle {
+  const r = scene.add
+    .rectangle(0, 0, scene.scale.width, scene.scale.height, PAL.bg, alpha)
+    .setOrigin(0)
+  r.setInteractive() // swallow clicks behind the modal
+  return r
+}
+
+export function label(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  size = 16,
+  color: number = PAL.cream,
+  origin = 0.5,
+): Phaser.GameObjects.Text {
+  return scene.add
+    .text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color: css(color) })
+    .setOrigin(origin)
+}
+
+// A word-wrapped body of text.
+export function paragraph(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  wrapWidth: number,
+  size = 16,
+  color: number = PAL.cream,
+): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, text, {
+    fontFamily: FONT,
+    fontSize: `${size}px`,
+    color: css(color),
+    wordWrap: { width: wrapWidth },
+    lineSpacing: 6,
+  })
+}

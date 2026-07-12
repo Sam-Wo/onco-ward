@@ -1,0 +1,150 @@
+import Phaser from 'phaser'
+import { PAL, TILE } from '../config'
+
+// Boot does two jobs, in order:
+//   1. preload() — load any REAL art that exists under /assets (PixelLab PNGs). Nothing there
+//      yet on a fresh clone; the game still runs. Drop a matching PNG in and it wins automatically.
+//   2. create() — generate a procedural placeholder for every texture key that real art did NOT
+//      provide, so every scene can assume its textures exist. Then hand off to the hub.
+//
+// The key→file map is the single source of truth for "what art can be swapped in"; art/assets.json
+// (the generator manifest) mirrors these keys.
+
+// Real-art lookup: every PNG under /assets, keyed by URL, resolved eagerly by Vite.
+const ART_FILES = import.meta.glob('../../assets/**/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>
+
+// textureKey -> path suffix we expect it at (matched against ART_FILES keys).
+const ART_MAP: Record<string, string> = {
+  tile_floor: 'assets/tiles/tile_floor.png',
+  tile_wall: 'assets/tiles/tile_wall.png',
+  player: 'assets/sprites/player.png',
+  npc_onc: 'assets/sprites/npc_onc.png',
+  blob: 'assets/sprites/blob.png',
+  antibody: 'assets/sprites/antibody.png',
+  nk: 'assets/sprites/nk.png',
+}
+
+export default class Boot extends Phaser.Scene {
+  constructor() {
+    super('Boot')
+  }
+
+  preload(): void {
+    for (const [key, suffix] of Object.entries(ART_MAP)) {
+      const hit = Object.entries(ART_FILES).find(([p]) => p.endsWith(suffix))
+      if (hit) this.load.image(key, hit[1])
+    }
+  }
+
+  create(): void {
+    this.makePlaceholders()
+    this.scene.start('Hub')
+  }
+
+  // ---- Procedural placeholders (only for keys real art didn't supply) ----
+  private makePlaceholders(): void {
+    const g = this.add.graphics()
+    const need = (k: string) => !this.textures.exists(k)
+
+    // Hospital floor tile — teal with a faint seam so movement reads.
+    if (need('tile_floor')) {
+      g.clear()
+      g.fillStyle(PAL.floor, 1).fillRect(0, 0, TILE, TILE)
+      g.fillStyle(PAL.floorAlt, 1).fillRect(0, 0, TILE / 2, TILE / 2).fillRect(TILE / 2, TILE / 2, TILE / 2, TILE / 2)
+      g.lineStyle(1, PAL.bg, 0.25).strokeRect(0.5, 0.5, TILE - 1, TILE - 1)
+      g.generateTexture('tile_floor', TILE, TILE)
+    }
+
+    // Wall tile — slate block with a top-left highlight (soft 2.5D bevel).
+    if (need('tile_wall')) {
+      g.clear()
+      g.fillStyle(PAL.wall, 1).fillRect(0, 0, TILE, TILE)
+      g.fillStyle(PAL.wallHi, 1).fillRect(0, 0, TILE, 5)
+      g.fillStyle(PAL.bg, 0.35).fillRect(0, TILE - 4, TILE, 4)
+      g.generateTexture('tile_wall', TILE, TILE)
+    }
+
+    // Player — top-down oncologist: white coat shoulders, head, hair, soft shadow. 26×30.
+    if (need('player')) {
+      g.clear()
+      g.fillStyle(PAL.bg, 0.18).fillEllipse(13, 27, 20, 7)
+      g.fillStyle(PAL.coat, 1).fillRoundedRect(2, 12, 22, 14, 6)
+      g.fillStyle(PAL.scrub, 1).fillRect(11, 12, 4, 14) // scrub V
+      g.fillStyle(PAL.skin, 1).fillCircle(13, 10, 8)
+      g.fillStyle(PAL.hair, 1).fillRoundedRect(5, 2, 16, 7, 4)
+      g.generateTexture('player', 26, 30)
+    }
+
+    // NPC oncologist — same build, scrub-blue coat so they read as staff, not the player.
+    if (need('npc_onc')) {
+      g.clear()
+      g.fillStyle(PAL.bg, 0.18).fillEllipse(13, 27, 20, 7)
+      g.fillStyle(PAL.scrub, 1).fillRoundedRect(2, 12, 22, 14, 6)
+      g.fillStyle(PAL.skin2, 1).fillCircle(13, 10, 8)
+      g.fillStyle(PAL.hair, 1).fillRoundedRect(5, 2, 16, 6, 4)
+      g.generateTexture('npc_onc', 26, 30)
+    }
+
+    // Tumor cell blob — drawn WHITE so each clone is tinted at runtime (body colour = antigen
+    // level). Soft highlight + shadow so it reads as a 3D-ish cell. 64×64.
+    if (need('blob')) {
+      g.clear()
+      g.fillStyle(0x000000, 0.16).fillEllipse(32, 54, 44, 12)
+      g.fillStyle(0xffffff, 1).fillCircle(32, 30, 24)
+      g.fillStyle(0xffffff, 0.0) // keep pure white body; highlight via separate soft dot
+      g.fillStyle(0xffffff, 0.9).fillCircle(24, 22, 7) // top-left sheen (still white; subtle under tint)
+      g.generateTexture('blob', 64, 64)
+    }
+
+    // A generic soft round pip — receptors (tinted HER2/decoy) and particles reuse it. 16×16.
+    if (need('pip')) {
+      g.clear()
+      g.fillStyle(0xffffff, 0.28).fillCircle(8, 8, 8)
+      g.fillStyle(0xffffff, 0.6).fillCircle(8, 8, 5)
+      g.fillStyle(0xffffff, 1).fillCircle(8, 8, 3)
+      g.generateTexture('pip', 16, 16)
+    }
+    // alias used by particle emitters
+    if (need('spark')) {
+      this.textures.exists('pip') && this.textures.get('pip')
+      g.clear()
+      g.fillStyle(0xffffff, 0.35).fillCircle(8, 8, 8)
+      g.fillStyle(0xffffff, 1).fillCircle(8, 8, 3)
+      g.generateTexture('spark', 16, 16)
+    }
+
+    // Antibody token — a Y-shaped IgG, white so it tints. 30×30.
+    if (need('antibody')) {
+      g.clear()
+      g.lineStyle(5, 0xffffff, 1)
+      g.beginPath()
+      g.moveTo(15, 28)
+      g.lineTo(15, 15)
+      g.moveTo(15, 15)
+      g.lineTo(6, 4)
+      g.moveTo(15, 15)
+      g.lineTo(24, 4)
+      g.strokePath()
+      g.fillStyle(0xffffff, 1).fillCircle(6, 4, 3).fillCircle(24, 4, 3) // paratopes
+      g.generateTexture('antibody', 30, 30)
+    }
+
+    // NK / immune effector — a round cell with a ring of little pseudopods. White → tinted green.
+    if (need('nk')) {
+      g.clear()
+      g.fillStyle(0xffffff, 1).fillCircle(20, 20, 13)
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2
+        g.fillCircle(20 + Math.cos(a) * 15, 20 + Math.sin(a) * 15, 3)
+      }
+      g.fillStyle(0x000000, 0.18).fillCircle(24, 22, 5) // nucleus hint
+      g.generateTexture('nk', 40, 40)
+    }
+
+    g.destroy()
+  }
+}
