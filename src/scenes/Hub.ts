@@ -2,24 +2,27 @@ import Phaser from 'phaser'
 import { PAL, TILE, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
+import { caseById } from '../data/campaign'
 import { label } from '../ui/widgets'
 
 // The Hospital hub (design doc §3.1) — a single-screen walkable ward. Doors are pads on the
 // floor; walk onto one and press E to enter that room's scene. Patient Room 1 stays locked
-// until the Tumor Board briefing is done, teaching the case loop by gating.
+// until the Tumor Board briefing is done, teaching the case loop by gating. Rooms 2–5 open
+// the campaign's other cases (each carries its own briefing/resistance/epilogue).
 
 // 30×15 tiles = 960×480; the bottom 60px is the HUD band.
-// # wall  . floor  T tumor board  P patient room 1  L library  Y pharmacy  @ start  N npc
+// # wall  . floor  T tumor board  P patient room 1  2–5 patient rooms (cases 2–5)
+// L library  Y pharmacy  @ start  N npc
 const LAYOUT = [
   '##############################',
   '#............................#',
-  '#....T......P......L.....Y...#',
+  '#...T.........L.........Y....#',
   '#............................#',
   '#............................#',
+  '#...P....2....3....4....5....#',
   '#............................#',
   '#............................#',
   '#.............@..............#',
-  '#............................#',
   '#............................#',
   '#.........N..................#',
   '#............................#',
@@ -28,17 +31,24 @@ const LAYOUT = [
   '##############################',
 ]
 
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5'
+
 interface Door {
-  type: 'T' | 'P' | 'L' | 'Y'
+  type: DoorType
   x: number
   y: number
   name: string
   sign: Phaser.GameObjects.Container
 }
 
-const DOOR_META: Record<Door['type'], { name: string; color: number }> = {
+// Case doors 2–5 borrow their accent from the campaign registry so the ward reads as one game.
+const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string }> = {
   T: { name: 'Tumor Board', color: PAL.scrub },
-  P: { name: 'Patient Room 1', color: PAL.tumor },
+  P: { name: 'Patient Room 1', color: PAL.tumor, caseId: CASE1_ID },
+  '2': { name: 'Room 2 · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
+  '3': { name: 'Room 3 · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
+  '4': { name: 'Room 4 · Chemo', color: caseById('crc_hcc')!.color, caseId: 'crc_hcc' },
+  '5': { name: 'Room 5 · RLT', color: caseById('nen_sstr')!.color, caseId: 'nen_sstr' },
   L: { name: 'Library', color: PAL.antigen },
   Y: { name: 'Pharmacy', color: PAL.warn },
 }
@@ -171,7 +181,7 @@ export default class Hub extends Phaser.Scene {
       msg = 'Case 1 — Dana R.  ›  Patient Room 1 (P) is unlocked. Begin the antibody treatment.'
     else if (!c.complete)
       msg = 'Case 1 — resistance is emerging. Return to Patient Room 1 (P) and switch to the ADC.'
-    else msg = 'Case 1 complete. ✓  Dana had a durable response.'
+    else msg = 'Case 1 complete. ✓  Explore Rooms 2–5 for the other cases on the ward.'
     this.objective.setText(msg)
   }
 
@@ -220,8 +230,9 @@ export default class Hub extends Phaser.Scene {
   }
 
   private doorUnlocked(d: Door): boolean {
-    const c = State.case(CASE1_ID)
-    if (d.type === 'P') return c.briefingDone
+    if (d.type === 'P') return State.case(CASE1_ID).briefingDone
+    const meta = DOOR_META[d.type]
+    if (meta.caseId) return !!caseById(meta.caseId)?.ready // cases 2–5: open once their scene is integrated
     return true
   }
 
@@ -229,7 +240,7 @@ export default class Hub extends Phaser.Scene {
     const d = this.activeDoor
     if (!d) return
     if (!this.doorUnlocked(d)) {
-      this.toast('Locked — finish the Tumor Board briefing first.')
+      this.toast(d.type === 'P' ? 'Locked — finish the Tumor Board briefing first.' : `${d.name} — coming soon.`)
       return
     }
     switch (d.type) {
@@ -243,6 +254,12 @@ export default class Hub extends Phaser.Scene {
         else this.enter('MabRoom')
         break
       }
+      case '2':
+      case '3':
+      case '4':
+      case '5':
+        this.enterCase(DOOR_META[d.type].caseId!)
+        break
       case 'L':
         this.toast('Library / Codex — Mechanism Cards will live here. (Coming soon.)')
         break
@@ -250,6 +267,17 @@ export default class Hub extends Phaser.Scene {
         this.toast('Pharmacy — perk & difficulty unlocks. (Coming soon.)')
         break
     }
+  }
+
+  // Cases 2–5 each launch a single self-contained minigame scene (its own briefing/epilogue).
+  private enterCase(id: string): void {
+    const def = caseById(id)
+    if (!def) return
+    if (State.case(id).complete) {
+      this.toast(`${def.title} — case complete. ✓`)
+      return
+    }
+    this.enter(def.entryScene)
   }
 
   private talkToNpc(): void {
