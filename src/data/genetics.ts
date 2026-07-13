@@ -13,6 +13,7 @@ export interface GeneAlteration {
   gene: string // display name, e.g. 'ERBB2 (HER2)'
   kind: AlterationKind
   locus?: string // e.g. '17q12'
+  detail?: string // the specific variant, e.g. 'V600E'
   protein?: string // e.g. 'HER2 receptor'
   copies?: number // amplification: how many copies to draw (normal = 2)
   headline: string // one-line "what happened"
@@ -69,6 +70,7 @@ export const FUTURE_ALTERATIONS: Record<string, GeneAlteration> = {
     gene: 'BRAF',
     kind: 'activating',
     locus: '7q34',
+    detail: 'V600E',
     protein: 'BRAF kinase',
     headline: 'BRAF V600E — the MAPK growth switch is jammed ON.',
     consequence:

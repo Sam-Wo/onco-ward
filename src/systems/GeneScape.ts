@@ -240,23 +240,83 @@ export class GeneScape {
       .setDepth(3)
   }
 
-  // ---- KRAS-style activating: switch jammed ON, firing continuously ----
+  // ---- Activating (BRAF V600E): the MAPK growth cascade. Normally a surface receptor must be
+  //   switched on to relay RAS→RAF→MEK→ERK→nucleus→divide. An activating BRAF mutation is stuck ON,
+  //   so the cascade fires non-stop WITHOUT any upstream signal → constant proliferation. ----
   private renderActivating(c: Phaser.GameObjects.Container, alt: GeneAlteration, accent: number): void {
-    const midY = this.y + this.h * 0.5
-    const cx = this.x + this.w / 2
-    // toggle track + knob locked to the ON (right) side
-    const track = this.scene.add.rectangle(cx, midY, 90, 30, PAL.panelHi).setStrokeStyle(2, accent).setDepth(3)
-    const knob = this.scene.add.circle(cx + 26, midY, 12, accent).setDepth(4)
-    const on = this.scene.add.text(cx - 20, midY, 'ON', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(4)
-    const star = this.scene.add.text(cx, midY - 34, `★ ${alt.gene} mutation`, { fontFamily: FONT, fontSize: '12px', color: css(accent) }).setOrigin(0.5).setDepth(3)
-    c.add([track, knob, on, star])
-    this.scene.tweens.add({ targets: knob, scale: 1.15, duration: 500, yoyo: true, repeat: -1 })
-    // continuous "GROW" signal firing upward
-    for (let i = 0; i < 3; i++) {
-      const s = this.scene.add.text(cx, midY + 30, '↑ grow', { fontFamily: FONT, fontSize: '11px', color: css(accent) }).setOrigin(0.5).setDepth(3).setAlpha(0)
-      c.add(s)
-      this.scene.tweens.add({ targets: s, y: midY + 6, alpha: { from: 0.9, to: 0 }, duration: 1200, delay: i * 400, repeat: -1 })
+    const s = this.scene
+    const colL = this.x + this.w * 0.3 // signalling cascade column
+    const colR = this.x + this.w * 0.72 // proliferation column
+
+    // idle surface receptor (no growth factor bound) — the point is BRAF fires without it
+    this.membraneBand(c, this.y + 44)
+    c.add(s.add.text(this.x + 24, this.y + 38, 'CELL SURFACE — no growth signal', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0, 1).setDepth(3))
+    const recStalk = s.add.rectangle(colL, this.y + 51, 3, 12, PAL.muted).setOrigin(0.5, 0).setDepth(3)
+    const recHead = s.add.circle(colL, this.y + 63, 4, PAL.muted).setDepth(3)
+    c.add([recStalk, recHead])
+    c.add(s.add.text(colL + 12, this.y + 58, 'receptor — idle', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0, 0.5).setDepth(3))
+
+    // the cascade nodes down the left column
+    const yRAS = this.y + 96
+    const yBRAF = this.y + 140
+    const yMEK = this.y + 186
+    const yERK = this.y + 226
+    const yNuc = this.y + 292
+    this.arrow(c, colL, this.y + 68, yRAS - 16, PAL.line)
+    this.pathNode(c, colL, yRAS, 'RAS', PAL.muted, false)
+    this.arrow(c, colL, yRAS + 14, yBRAF - 16, accent)
+    this.pathNode(c, colL, yBRAF, `BRAF  ★ ${alt.detail ?? 'V600E'}`, accent, true)
+    this.arrow(c, colL, yBRAF + 14, yMEK - 16, accent)
+    this.pathNode(c, colL, yMEK, 'MEK', accent, false)
+    this.arrow(c, colL, yMEK + 14, yERK - 16, accent)
+    this.pathNode(c, colL, yERK, 'ERK', accent, false)
+    this.arrow(c, colL, yERK + 14, yNuc - 24, accent)
+
+    // "locked ON" badge on BRAF
+    c.add(s.add.text(colL + 66, yBRAF, 'locked ON', { fontFamily: FONT, fontSize: '10px', color: css(accent) }).setOrigin(0, 0.5).setDepth(4))
+
+    // a signal pulse that keeps flowing from BRAF down into the nucleus
+    for (let i = 0; i < 2; i++) {
+      const pulse = s.add.circle(colL, yBRAF, 5, accent, 0.95).setDepth(6)
+      c.add(pulse)
+      s.tweens.add({ targets: pulse, y: yNuc, alpha: { from: 1, to: 0.2 }, duration: 1500, delay: i * 750, repeat: -1, ease: 'Sine.in' })
     }
+
+    // nucleus receiving the signal → proliferation genes on
+    this.nucleus(c, colL, yNuc, 66, 24)
+    c.add(s.add.text(colL, yNuc + 6, 'proliferation genes ON', { fontFamily: FONT, fontSize: '10px', color: css(accent) }).setOrigin(0.5, 0).setDepth(3))
+
+    // proliferation column: a cell dividing into two, over and over
+    c.add(s.add.text(colR, this.y + 96, 'the result:', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(0.5, 0).setDepth(3))
+    c.add(s.add.text(colR, this.y + 268, 'uncontrolled\nproliferation', { fontFamily: FONT, fontSize: '12px', color: css(accent), align: 'center' }).setOrigin(0.5, 0).setDepth(3))
+    this.divisionLoop(c, colR, this.y + 180, accent)
+  }
+
+  // A labelled pill for a signalling node; highlighted nodes glow in the accent.
+  private pathNode(c: Phaser.GameObjects.Container, cx: number, cy: number, label: string, color: number, highlight: boolean): void {
+    const s = this.scene
+    const w = Math.max(64, label.length * 7 + 20)
+    const box = s.add.rectangle(cx, cy, w, 26, highlight ? color : PAL.panelHi, highlight ? 0.28 : 1).setStrokeStyle(2, color).setDepth(3)
+    const txt = s.add.text(cx, cy, label, { fontFamily: FONT, fontSize: '12px', color: css(highlight ? PAL.cream : PAL.muted) }).setOrigin(0.5).setDepth(4)
+    c.add([box, txt])
+    if (highlight) s.tweens.add({ targets: box, alpha: { from: 0.5, to: 0.2 }, duration: 700, yoyo: true, repeat: -1 })
+  }
+
+  // One cell that pinches into two daughters, resets, and repeats — the visible proliferation.
+  private divisionLoop(c: Phaser.GameObjects.Container, cx: number, cy: number, accent: number): void {
+    const s = this.scene
+    const left = s.add.circle(cx, cy, 16, accent, 0.85).setStrokeStyle(2, PAL.cream, 0.5).setDepth(3)
+    const right = s.add.circle(cx, cy, 16, accent, 0.85).setStrokeStyle(2, PAL.cream, 0.5).setDepth(3)
+    c.add([left, right])
+    const run = () => {
+      left.setPosition(cx, cy).setScale(1)
+      right.setPosition(cx, cy).setScale(1).setAlpha(0)
+      s.tweens.add({ targets: right, alpha: 0.85, duration: 200 })
+      s.tweens.add({ targets: left, x: cx - 19, duration: 900, ease: 'Back.out' })
+      s.tweens.add({ targets: right, x: cx + 19, duration: 900, ease: 'Back.out' })
+    }
+    run()
+    s.time.addEvent({ delay: 1700, loop: true, callback: run })
   }
 
   // ---- CD19-style antigen loss: surface target fading away ----
