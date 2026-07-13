@@ -12,9 +12,9 @@ import { Button, label } from '../ui/widgets'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | 'W' | 'B'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | 'W' | 'B' | 'C'
 type StationType = DoorType | '@' | 'N'
-type Mode = 'corridor' | 'ward'
+type Mode = 'lobby' | 'corridor' | 'ward'
 
 interface Door {
   type: DoorType
@@ -30,6 +30,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   Y: { name: 'Pharmacy', color: PAL.warn },
   W: { name: 'Patient Wing', color: PAL.good },
   B: { name: '← Corridor', color: PAL.muted },
+  C: { name: 'To the wards →', color: PAL.good },
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
@@ -43,6 +44,16 @@ interface SceneCfg {
   bg: string
   floor: { x: number; y: number; w: number; h: number }
   stations: { type: StationType; x: number; y: number }[]
+}
+
+// Lobby: the entrance you walk into first; one door on to the corridor/wards.
+const LOBBY: SceneCfg = {
+  bg: 'bg_lobby',
+  floor: { x: 70, y: 300, w: 820, h: 178 },
+  stations: [
+    { type: 'C', x: 770, y: 322 },
+    { type: '@', x: 470, y: 432 },
+  ],
 }
 
 // Corridor: four painted doors along the back wall; pads sit on the floor in front of each.
@@ -92,6 +103,7 @@ export default class Hub extends Phaser.Scene {
   private newGameBtn!: Button
   private resetArmed = false
   private bobT = 0
+  private entering = false // brief scripted "walking in" beat in the lobby
 
   constructor() {
     super('Hub')
@@ -101,8 +113,10 @@ export default class Hub extends Phaser.Scene {
     this.mode = data?.mode ?? (this.registry.get('hubMode') as Mode) ?? 'corridor'
     this.registry.set('hubMode', this.mode)
     this.doors = []
+    this.entering = false
     this.cameras.main.fadeIn(160, 0, 0, 0)
-    this.buildWorld(this.mode === 'ward' ? WARD : CORRIDOR)
+    const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'ward' ? WARD : CORRIDOR
+    this.buildWorld(cfg)
     this.buildHud()
     this.setupInput()
 
@@ -111,7 +125,28 @@ export default class Hub extends Phaser.Scene {
       this.registry.remove('hubFlash')
       this.toast(flash)
     }
+    if (this.mode === 'lobby') this.doEntrance()
     this.refreshObjective()
+  }
+
+  // The oncologist walks in through the entrance — a short scripted approach before you take control.
+  private doEntrance(): void {
+    this.entering = true
+    const ty = this.player.y
+    this.player.y = ty + 46
+    this.player.setFlipX(false)
+    this.tweens.add({
+      targets: this.player,
+      y: ty,
+      duration: 1000,
+      ease: 'Sine.inOut',
+      onUpdate: () => this.player.setScale(1, 1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05),
+      onComplete: () => {
+        this.entering = false
+        this.player.setScale(1, 1)
+      },
+    })
+    this.toast('You arrive for rounds — head in to the wards.', 2800)
   }
 
   private buildWorld(cfg: SceneCfg): void {
@@ -175,7 +210,7 @@ export default class Hub extends Phaser.Scene {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
     this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
     const dm = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
-    const where = this.mode === 'ward' ? 'Patient Wing' : 'Corridor'
+    const where = this.mode === 'ward' ? 'Patient Wing' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
     this.add
       .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
       .setOrigin(1, 0)
@@ -233,7 +268,7 @@ export default class Hub extends Phaser.Scene {
   }
 
   update(_t: number, delta: number): void {
-    if (!this.player) return
+    if (!this.player || this.entering) return
     const speed = 180
     const b = this.player.body as Phaser.Physics.Arcade.Body
     b.setVelocity(0)
@@ -312,6 +347,10 @@ export default class Hub extends Phaser.Scene {
         this.enter('Hub', { mode: 'ward' })
         break
       case 'B':
+        this.registry.set('hubMode', 'corridor')
+        this.enter('Hub', { mode: 'corridor' })
+        break
+      case 'C':
         this.registry.set('hubMode', 'corridor')
         this.enter('Hub', { mode: 'corridor' })
         break

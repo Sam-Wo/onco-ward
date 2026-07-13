@@ -101,6 +101,8 @@ export default class Intro extends Phaser.Scene {
 
   private enter(): void {
     this.cameras.main.fadeOut(220, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
+    // Start in the lobby so the oncologist walks into the hospital.
+    this.registry.set('hubMode', 'lobby')
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub', { mode: 'lobby' }))
   }
 }
