@@ -4,6 +4,7 @@ import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { CAMPAIGN, caseById } from '../data/campaign'
 import { Button, label } from '../ui/widgets'
+import { Audio } from '../systems/audio'
 
 // The hospital hub — ONE walkable scene rendered in several modes over full-scene painted backgrounds:
 //   • 'lobby'    — the entrance you walk into first; a door on to the corridor.
@@ -122,6 +123,7 @@ export default class Hub extends Phaser.Scene {
   private activeDoor: Door | null = null
   private npc!: { x: number; y: number }
   private newGameBtn!: Button
+  private muteBtn!: Button
   private resetArmed = false
   private bobT = 0
   private entering = false // brief scripted "walking in" beat in the lobby
@@ -148,6 +150,7 @@ export default class Hub extends Phaser.Scene {
     }
     if (this.mode === 'lobby') this.doEntrance()
     this.refreshObjective()
+    Audio.music('calm') // idempotent; keeps the ward ambience going
   }
 
   // The oncologist walks in through the entrance — a short scripted approach before you take control.
@@ -248,6 +251,18 @@ export default class Hub extends Phaser.Scene {
       onClick: () => this.onNewGame(),
     })
     this.newGameBtn.setDepth(17)
+
+    this.muteBtn = new Button(this, {
+      x: GAME_W - 202,
+      y: GAME_H - 17,
+      w: 96,
+      h: 26,
+      label: Audio.muted ? 'Sound: off' : 'Sound: on',
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => this.muteBtn.setLabel(Audio.toggleMute() ? 'Sound: off' : 'Sound: on'),
+    })
+    this.muteBtn.setDepth(17)
   }
 
   private onNewGame(): void {

@@ -3,6 +3,7 @@
 // minigames, not in chrome.
 import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
+import { Audio } from '../systems/audio'
 
 export interface ButtonOpts {
   x: number
@@ -45,10 +46,16 @@ export class Button extends Phaser.GameObjects.Container {
     scene.add.existing(this)
 
     this.bg.setInteractive({ useHandCursor: true })
-    this.bg.on('pointerover', () => !this._disabled && this.bg.setFillStyle(o.hover))
+    this.bg.on('pointerover', () => {
+      if (this._disabled) return
+      this.bg.setFillStyle(o.hover)
+      Audio.sfx('hover')
+    })
     this.bg.on('pointerout', () => !this._disabled && this.bg.setFillStyle(o.color))
     this.bg.on('pointerdown', () => {
       if (this._disabled) return
+      Audio.unlock() // first gesture unlocks Web Audio
+      Audio.sfx('click')
       scene.tweens.add({ targets: this, scale: 0.96, duration: 60, yoyo: true })
       o.onClick()
     })

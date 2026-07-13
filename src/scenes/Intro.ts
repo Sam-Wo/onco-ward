@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { Audio } from '../systems/audio'
 
 // Title / load screen (design: set the tone in a few words before the ward). An atmospheric card —
 // drifting cells behind a target motif — with the premise in one line and a way in. Shows Continue
@@ -83,6 +84,21 @@ export default class Intro extends Phaser.Scene {
 
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).on('down', () => this.enter())
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => this.enter())
+
+    // Web Audio needs a user gesture; the first pointer/key starts the ambient music.
+    this.input.once('pointerdown', () => Audio.music('calm'))
+    this.input.keyboard!.once('keydown', () => Audio.music('calm'))
+
+    const mute = new Button(this, {
+      x: 78,
+      y: 34,
+      w: 100,
+      h: 30,
+      label: Audio.muted ? 'Sound: off' : 'Sound: on',
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => mute.setLabel(Audio.toggleMute() ? 'Sound: off' : 'Sound: on'),
+    })
   }
 
   private onNewGame(): void {
