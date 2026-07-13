@@ -301,11 +301,17 @@ export default class CarTRoom extends Phaser.Scene {
 
     // legend
     const lx = 176
-    const ly = 432
+    const ly = 418
     this.add.image(lx, ly, 'blob').setDisplaySize(16, 16).setTint(PAL.tumor).setDepth(2)
     label(this, lx + 12, ly, 'CD19+ blast (killable)', 11, PAL.muted, 0)
     this.add.image(lx + 210, ly, 'cart_escape').setDisplaySize(18, 18).setTint(PAL.tumorLo).setDepth(2)
     label(this, lx + 222, ly, 'CD19– escapee (antigen-loss — invisible to the CAR)', 11, PAL.warn, 0)
+    // second row: the setting itself
+    const ly2 = ly + 22
+    this.add.image(lx, ly2, 'cart_rbc').setDisplaySize(15, 15).setTint(0xc0463f).setDepth(2)
+    label(this, lx + 12, ly2, 'erythrocyte (red blood cell)', 11, PAL.muted, 0)
+    this.add.rectangle(lx + 210, ly2, 18, 12, 0x2a1519).setStrokeStyle(1, 0x6b4a52, 0.9).setDepth(2)
+    label(this, lx + 222, ly2, 'blood vessel — the marrow sinusoid', 11, PAL.muted, 0)
 
     this.hoverRing = this.add.circle(0, 0, RANGE).setStrokeStyle(2, PAL.scrub, 0.4).setDepth(2).setVisible(false)
 
@@ -445,18 +451,18 @@ export default class CarTRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 44, 216, 'Milo T., 9', ['fever', 'chills'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills'])
     this.patient.setVital('Temp', '37.0°C', 'good')
 
-    // CRS explainer, docked under the patient — it names the mechanism (CAR-T kills → IL-6 → fever)
-    // and, crucially, WHY tocilizumab helps (it blocks IL-6R). The line escalates with the CRS grade.
+    // CRS explainer, docked under the patient (kept clear of the vessel below) — it names the
+    // mechanism (CAR-T kills → IL-6 → fever) and WHY tocilizumab helps. The line escalates by grade.
     const px = GAME_W - 232
-    const py = 182
+    const py = 164
     const pw = 216
-    this.add.rectangle(px, py, pw, 62, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.antigen, 0.5).setDepth(20)
-    this.add.text(px + 12, py + 8, 'CYTOKINE RELEASE (CRS)', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
+    this.add.rectangle(px, py, pw, 46, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.antigen, 0.5).setDepth(20)
+    this.add.text(px + 12, py + 7, 'CYTOKINE RELEASE (CRS)', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
     this.crsHint = this.add
-      .text(px + 12, py + 23, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 24 }, lineSpacing: 3 })
+      .text(px + 12, py + 20, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 24 }, lineSpacing: 2 })
       .setDepth(21)
   }
 

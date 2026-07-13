@@ -11,7 +11,20 @@ import { FUTURE_ALTERATIONS } from './genetics'
 
 const bcellAll = (): Beat[] => [
   {
-    title: 'Blood count & smear',
+    title: 'Peripheral blood smear',
+    body:
+      'First, a look down the microscope. Milo’s smear is a sea of small salmon-pink red cells studded with ' +
+      'LARGE leukaemic blasts — each an oversized cell almost entirely filled by a single deep-purple nucleus. ' +
+      'That is the leukaemia, spilling out into the blood.',
+    visual: {
+      kind: 'slide',
+      texture: 'smear_ball',
+      caption: 'Wright–Giemsa peripheral smear — big purple-nucleated blasts among the red cells.',
+    },
+    explain: 'In plain terms: the big cells with a huge purple centre are the leukaemia cells.',
+  },
+  {
+    title: 'Complete blood count (CBC)',
     body:
       'Milo presents pancytopenic — anaemic, low platelets, and neutropenic — yet the white count is HIGH, ' +
       'packed with blasts. Normal blood lines are being crowded out by a leukaemic population.',

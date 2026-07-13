@@ -13,3 +13,6 @@ _smoke.mjs
 
 # temp verification/screenshot scripts
 _*.mjs
+
+# personal deployment notes (kept local)
+domain-cloudflare-homelab-setup.md

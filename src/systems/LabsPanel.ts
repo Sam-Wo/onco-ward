@@ -54,27 +54,36 @@ export class LabsPanel {
     const c = s.add.container(0, 0).setDepth(3)
     this.content = c
     const pad = 16
+    const chipW = 46
+    const left = this.x + pad
+    const right = this.x + this.w - pad
+    const nameX = left + chipW + 12 // where result name/value start
 
-    c.add(s.add.text(this.x + pad, this.y + 14, spec.title, { fontFamily: FONT, fontSize: '15px', color: css(PAL.antigen) }))
-    c.add(s.add.rectangle(this.x + pad, this.y + 38, this.w - pad * 2, 1, PAL.line).setOrigin(0))
+    c.add(s.add.text(left, this.y + 14, spec.title, { fontFamily: FONT, fontSize: '15px', color: css(PAL.antigen) }))
+    c.add(s.add.rectangle(left, this.y + 38, this.w - pad * 2, 1, PAL.line).setOrigin(0))
 
-    const rowH = Math.min(38, (this.h - 70 - (spec.footnote ? 26 : 0)) / spec.rows.length)
-    let ry = this.y + 50
+    // column headers so the right-hand column reads clearly as the reference range
+    c.add(s.add.text(nameX, this.y + 46, 'RESULT', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0, 0.5))
+    c.add(s.add.text(right, this.y + 46, 'REFERENCE', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0.5))
+    c.add(s.add.rectangle(left, this.y + 56, this.w - pad * 2, 1, PAL.line, 0.6).setOrigin(0))
+
+    const rowsTop = this.y + 60
+    const rowH = Math.min(36, (this.y + this.h - (spec.footnote ? 26 : 6) - rowsTop) / spec.rows.length)
+    let ry = rowsTop
     for (const row of spec.rows) {
       const flag = row.flag ?? 'normal'
       const col = FLAG_COLOR[flag]
-      // flag chip on the left
-      const chipW = 46
-      c.add(s.add.rectangle(this.x + pad, ry + rowH / 2, chipW, 18, col, flag === 'normal' || flag === 'neg' ? 0.18 : 0.9).setStrokeStyle(1, col, 0.6))
-      c.add(s.add.text(this.x + pad, ry + rowH / 2, FLAG_TAG[flag], { fontFamily: FONT, fontSize: '10px', color: css(flag === 'normal' || flag === 'neg' ? PAL.muted : PAL.ink) }).setOrigin(0.5))
-      // name + value
-      c.add(s.add.text(this.x + pad + chipW + 12, ry + rowH / 2 - 8, row.name, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0, 0))
-      c.add(s.add.text(this.x + pad + chipW + 12, ry + rowH / 2 + 6, row.value, { fontFamily: FONT, fontSize: '12px', color: css(col) }).setOrigin(0, 0))
-      if (row.ref) c.add(s.add.text(this.x + this.w - pad, ry + rowH / 2, row.ref, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), align: 'right' }).setOrigin(1, 0.5))
-      c.add(s.add.rectangle(this.x + pad, ry + rowH, this.w - pad * 2, 1, PAL.line, 0.4).setOrigin(0))
+      const dim = flag === 'normal' || flag === 'neg'
+      // flag chip, LEFT-anchored so it never spills the box edge
+      c.add(s.add.rectangle(left, ry + rowH / 2, chipW, 18, col, dim ? 0.18 : 0.9).setOrigin(0, 0.5).setStrokeStyle(1, col, 0.6))
+      c.add(s.add.text(left + chipW / 2, ry + rowH / 2, FLAG_TAG[flag], { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.ink) }).setOrigin(0.5))
+      c.add(s.add.text(nameX, ry + rowH / 2 - 8, row.name, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0, 0))
+      c.add(s.add.text(nameX, ry + rowH / 2 + 6, row.value, { fontFamily: FONT, fontSize: '12px', color: css(col) }).setOrigin(0, 0))
+      if (row.ref) c.add(s.add.text(right, ry + rowH / 2, row.ref, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), align: 'right', wordWrap: { width: 150 } }).setOrigin(1, 0.5))
+      c.add(s.add.rectangle(left, ry + rowH, this.w - pad * 2, 1, PAL.line, 0.4).setOrigin(0))
       ry += rowH
     }
-    if (spec.footnote) c.add(s.add.text(this.x + pad, this.y + this.h - 22, spec.footnote, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), fontStyle: 'italic', wordWrap: { width: this.w - pad * 2 } }))
+    if (spec.footnote) c.add(s.add.text(left, this.y + this.h - 22, spec.footnote, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), fontStyle: 'italic', wordWrap: { width: this.w - pad * 2 } }))
   }
 
   hide(): void {
