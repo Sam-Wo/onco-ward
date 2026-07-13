@@ -18,6 +18,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 const CASE_ID = 'pancreatic_rt'
 
@@ -95,6 +96,7 @@ export default class RadiationRoom extends Phaser.Scene {
   private beamsFired = 0
   private fireCd = 0
   private coreLingered = false
+  private overdoseAlarmed = false
   private playing = false
   private done = false
   private winPending = false
@@ -143,6 +145,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.beamsFired = 0
     this.fireCd = 0
     this.coreLingered = false
+    this.overdoseAlarmed = false
     this.playing = false
     this.done = false
     this.winPending = false
@@ -391,6 +394,7 @@ export default class RadiationRoom extends Phaser.Scene {
     if (this.done) return
     if (!force && (!this.playing || this.fireCd > 0)) return
     this.fireCd = FIRE_CD
+    Audio.sfx('fire')
     this.beamsFired++
     const a = this.gantryAngle
     const dx = Math.cos(a)
@@ -560,6 +564,11 @@ export default class RadiationRoom extends Phaser.Scene {
 
     const sf = Phaser.Math.Clamp(this.skinMax / SKIN_TOL, 0, 1)
     worst = Math.max(worst, sf)
+    // an OAR / skin dose entered the red overdose-warning band — alarm once
+    if (worst >= 0.85 && !this.overdoseAlarmed && !this.done) {
+      this.overdoseAlarmed = true
+      Audio.sfx('alarm')
+    }
     this.skinFill.width = sf * COLW
     const stone = sf >= 0.85 ? PAL.bad : sf >= 0.55 ? PAL.warn : PAL.good
     this.skinFill.setFillStyle(stone)
@@ -636,6 +645,7 @@ export default class RadiationRoom extends Phaser.Scene {
   // ---- endings ----
   private win(): void {
     if (this.done) return
+    Audio.sfx('win')
     this.done = true
     this.outcome = 'win'
     if (!isPractice(this.launch)) {
@@ -685,6 +695,7 @@ export default class RadiationRoom extends Phaser.Scene {
 
   private lose(reason: 'cord' | 'kidney' | 'bowel' | 'skin'): void {
     if (this.done) return
+    Audio.sfx('lose')
     this.done = true
     this.outcome = reason
     this.playing = false

@@ -13,6 +13,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 const CASE4_ID = 'crc_hcc'
 
@@ -327,6 +328,7 @@ export default class ChemoRoom extends Phaser.Scene {
   private pulse(): void {
     if (!this.playing || this.done || this.pulseCd > 0) return
     this.pulseCd = PULSE_CD
+    Audio.sfx('pulse')
     const mult = 1 + Math.min(this.combo, COMBO_CAP) * COMBO_STEP
     let tumorHits = 0
     let healthyHit = false
@@ -358,6 +360,7 @@ export default class ChemoRoom extends Phaser.Scene {
 
   private killCell(c: Cell): void {
     c.alive = false
+    Audio.sfx('lyse')
     c.glow.destroy()
     this.kills++
     if (this.kills % EFF_EVERY === 0) this.killEff = Math.max(EFF_MIN, this.killEff * EFF_DECAY)
@@ -392,9 +395,13 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private addTox(kind: 'marrow' | 'gut' | 'hair', x: number, y: number): void {
+    const before = kind === 'marrow' ? this.marrow : kind === 'gut' ? this.gut : this.hair
     if (kind === 'marrow') this.marrow = Math.min(100, this.marrow + TOX.marrow)
     else if (kind === 'gut') this.gut = Math.min(100, this.gut + TOX.gut)
     else this.hair = Math.min(100, this.hair + TOX.hair)
+    const after = kind === 'marrow' ? this.marrow : kind === 'gut' ? this.gut : this.hair
+    // dose-limiting warning: a DLT tissue (marrow/gut) crosses into the danger zone
+    if ((kind === 'marrow' || kind === 'gut') && before < 85 && after >= 85) Audio.sfx('alarm')
     this.spark(x, y, PAL.bad)
     this.flash(x, y - 20, kind === 'marrow' ? 'marrow!' : kind === 'gut' ? 'gut!' : 'hair', PAL.bad)
   }
@@ -474,6 +481,7 @@ export default class ChemoRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
+    Audio.sfx('win')
     this.outcome = 'win'
     if (!isPractice(this.launch)) {
       const c = State.case(CASE4_ID)
@@ -516,6 +524,7 @@ export default class ChemoRoom extends Phaser.Scene {
   private lose(reason: 'marrow' | 'gut'): void {
     if (this.done) return
     this.done = true
+    Audio.sfx('lose')
     this.outcome = reason
     const organ = reason === 'marrow' ? 'bone marrow (myelosuppression)' : 'gut lining (mucositis)'
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()

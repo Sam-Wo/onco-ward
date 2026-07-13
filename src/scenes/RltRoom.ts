@@ -14,6 +14,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 const CASE_ID = 'nen_sstr'
 
@@ -258,6 +259,7 @@ export default class RltRoom extends Phaser.Scene {
     if (!this.playing || this.done || this.fireCd > 0) return
     this.fireCd = FIRE_CD
     this.activity = Math.max(0, this.activity - FIRE_COST)
+    Audio.sfx('fire')
     const dx = Math.cos(this.aim)
     const dy = Math.sin(this.aim)
     const img = this.add.image(LX + dx * 20, LY + dy * 20, 'rlt_ligand').setDisplaySize(14, 14).setTint(PAL.warn).setDepth(9)
@@ -295,6 +297,7 @@ export default class RltRoom extends Phaser.Scene {
   }
 
   private deliverToCell(c: Cell): void {
+    Audio.sfx('lyse')
     const eff = c.sstr * this.sstrFactor
     const dose = BASE_DOSE * this.activity * eff
     c.dose += dose
@@ -336,7 +339,10 @@ export default class RltRoom extends Phaser.Scene {
   private addKidney(amount: number, x: number, y: number): void {
     if (amount <= 0) return
     this.kidney = Math.min(KIDNEY_LIMIT, this.kidney + amount)
-    if (amount > 3) this.flash(x, y - 16, `kidney +${amount.toFixed(0)}`, PAL.bad)
+    if (amount > 3) {
+      Audio.sfx('alarm')
+      this.flash(x, y - 16, `kidney +${amount.toFixed(0)}`, PAL.bad)
+    }
     if (this.kidney >= KIDNEY_LIMIT && !this.done) this.fail('renal')
   }
 
@@ -383,6 +389,7 @@ export default class RltRoom extends Phaser.Scene {
 
   private win(): void {
     if (this.done) return
+    Audio.sfx('win')
     this.done = true
     this.outcome = 'win'
     const survivors = this.cells.filter((c) => c.alive).length
@@ -428,6 +435,7 @@ export default class RltRoom extends Phaser.Scene {
 
   private fail(reason: 'renal'): void {
     if (this.done) return
+    Audio.sfx('lose')
     this.done = true
     this.outcome = reason
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(50).setInteractive()

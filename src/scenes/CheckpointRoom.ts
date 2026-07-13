@@ -6,6 +6,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 // Melanoma checkpoint case id — State.case() creates it lazily, so no data file is required here.
 const CASE_ID = 'melanoma_checkpoint'
@@ -510,6 +511,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private iraeEvent(): void {
+    Audio.sfx('alarm')
     this.iraeEvents++
     this.cutLocked = true
     this.cutLockT = IRAE_LOCK
@@ -864,6 +866,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   private killTumour(t: Tumour): void {
     if (!t.alive) return
     t.alive = false
+    Audio.sfx('lyse')
     this.cleared++
     const burst = this.add.particles(t.x, t.y, 'spark', {
       speed: { min: 50, max: 170 },
@@ -961,6 +964,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
+    Audio.sfx('win')
 
     if (!isPractice(this.launch)) {
       const c = State.case(CASE_ID)

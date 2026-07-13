@@ -5,6 +5,7 @@ import { CASE1_ID, MECHANISM_CARDS, patient } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 // Treatment Room 2 — the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
 // the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumour is
@@ -279,6 +280,7 @@ export default class AdcRoom extends Phaser.Scene {
 
   private bind(pip: Pip): void {
     pip.bound = true
+    Audio.sfx('bind')
     this.tweens.killTweensOf(pip.sprite)
     pip.sprite.setAlpha(1).setDisplaySize(17, 17)
     const ab = this.add.image(pip.x, pip.y, 'antibody').setDisplaySize(20, 20).setTint(PAL.antibody).setDepth(5)
@@ -352,6 +354,7 @@ export default class AdcRoom extends Phaser.Scene {
   private killCell(cell: Cell, _reason: 'payload' | 'bystander'): void {
     if (!cell.alive) return
     cell.alive = false
+    Audio.sfx('lyse')
     this.tweens.add({
       targets: [cell.blob, cell.ring],
       scale: 0,
@@ -414,6 +417,7 @@ export default class AdcRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
+    Audio.sfx('win')
     if (!isPractice(this.launch)) {
       const c = State.case(CASE1_ID)
       if (!c.roomsCleared.includes('adc')) c.roomsCleared.push('adc')

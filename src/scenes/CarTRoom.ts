@@ -4,6 +4,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 // CAR-T minigame (Case 2, B-ALL) — v2. Mechanism = mechanic on two axes:
 //  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
@@ -635,6 +636,7 @@ export default class CarTRoom extends Phaser.Scene {
     if (this.crs >= CRS_FATAL) {
       if (!this.stormWarned) {
         this.stormWarned = true
+        Audio.sfx('alarm')
         this.banner('⚠ GRADE 4 CRS — give tocilizumab or hold fire!', PAL.bad)
       }
       this.stormT += dt
@@ -711,6 +713,7 @@ export default class CarTRoom extends Phaser.Scene {
   private fire(tw: Tower, e: Enemy): void {
     const cfg = this.cfg!
     tw.cd = cfg.fireCd
+    Audio.sfx('fire')
     this.crs = Math.min(100, this.crs + cfg.crsPerShot)
 
     const g = this.add.graphics().setDepth(7)
@@ -728,6 +731,7 @@ export default class CarTRoom extends Phaser.Scene {
   private killEnemy(e: Enemy): void {
     if (!e.alive) return
     e.alive = false
+    Audio.sfx('lyse')
     this.crs = Math.min(100, this.crs + this.cfg!.crsPerKill)
     this.kills++
     const burst = this.add.particles(e.cont.x, e.cont.y, 'spark', {
@@ -845,6 +849,7 @@ export default class CarTRoom extends Phaser.Scene {
   // ---- Win ----
   private win(): void {
     if (this.phase === 'done') return
+    Audio.sfx('win')
     this.phase = 'done'
     this.outcome = 'win'
     if (!isPractice(this.launch)) {
@@ -890,6 +895,7 @@ export default class CarTRoom extends Phaser.Scene {
   // ---- Lose (two ways) ----
   private lose(reason: 'marrow' | 'crs'): void {
     if (this.phase === 'done') return
+    Audio.sfx('lose')
     this.phase = 'done'
     this.outcome = reason
     const marrowFail = reason === 'marrow'

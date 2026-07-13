@@ -19,6 +19,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 const CASE_ID = 'sarcoma_surgery'
 
@@ -282,6 +283,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!this.playing || this.done || p.y >= GAME_H - 60) return
       this.slicing = true
+      Audio.sfx('hit') // one blade stroke = one slice
       this.lastX = p.x
       this.lastY = p.y
       this.pushTrail(p.x, p.y)
@@ -431,6 +433,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.complications++
     this.bloodLoss = Math.min(100, this.bloodLoss + OAR_HIT)
     this.spatter(x, y)
+    Audio.sfx('alarm') // vessel/nerve laceration — bleeding warning
     this.cameras.main.shake(150, 0.008)
     this.cameras.main.flash(120, 90, 20, 20)
     this.flash(x, y - 16, o.name === 'VESSEL' ? 'vessel cut!' : 'nerve cut!', PAL.bad)
@@ -512,6 +515,7 @@ export default class SurgeryRoom extends Phaser.Scene {
 
   private win(): void {
     if (this.done) return
+    Audio.sfx('win')
     this.done = true
     this.outcome = 'win'
     const r0 = this.positiveCount === 0
@@ -566,6 +570,7 @@ export default class SurgeryRoom extends Phaser.Scene {
 
   private lose(reason: 'bleeding'): void {
     if (this.done) return
+    Audio.sfx('lose')
     this.done = true
     this.outcome = reason
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()

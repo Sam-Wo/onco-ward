@@ -5,6 +5,7 @@ import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { Audio } from '../systems/audio'
 
 // Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind — the
 // prototype) or 'shoot' (fly + fire antibody projectiles — the original). Flip to revert.
@@ -279,6 +280,7 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   private bind(pip: Pip): void {
+    Audio.sfx('bind')
     pip.bound = true
     this.tweens.killTweensOf(pip.sprite)
     pip.sprite.setAlpha(1).setDisplaySize(17, 17)
@@ -345,6 +347,7 @@ export default class MabRoom extends Phaser.Scene {
       return
     }
     cell.alive = false
+    Audio.sfx('lyse')
     this.flaggedCount = Math.max(0, this.flaggedCount - 1)
 
     const burst = this.add.particles(cell.x, cell.y, 'spark', {
@@ -422,6 +425,7 @@ export default class MabRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
+    Audio.sfx('win')
     const survivors = this.cells.filter((c) => c.alive).length
     if (!isPractice(this.launch)) {
       const c = State.case(CASE1_ID)
