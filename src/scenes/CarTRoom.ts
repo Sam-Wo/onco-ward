@@ -3,6 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 // CAR-T minigame (Case 2, B-ALL) — v2. Mechanism = mechanic on two axes:
 //  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
@@ -136,12 +137,14 @@ export default class CarTRoom extends Phaser.Scene {
   private crsHint!: Phaser.GameObjects.Text // dynamic "why tocilizumab" explainer next to the patient
   private crsHintGrade = -1
   private modalObjs: Phaser.GameObjects.GameObject[] = []
+  private launch: LaunchData = {}
 
   constructor() {
     super('CarTRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     this.cfg = undefined
     this.phase = 'build'
     this.towers = []
@@ -844,12 +847,14 @@ export default class CarTRoom extends Phaser.Scene {
     if (this.phase === 'done') return
     this.phase = 'done'
     this.outcome = 'win'
-    const c = State.case(CASE2_ID)
-    if (!c.roomsCleared.includes('cart')) c.roomsCleared.push('cart')
-    c.complete = true
-    c.survivors = this.escThrough
-    c.resistance = ['cd19_loss']
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE2_ID)
+      if (!c.roomsCleared.includes('cart')) c.roomsCleared.push('cart')
+      c.complete = true
+      c.survivors = this.escThrough
+      c.resistance = ['cd19_loss']
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
@@ -875,14 +880,10 @@ export default class CarTRoom extends Phaser.Scene {
       y: GAME_H / 2 + 140,
       w: 240,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Case 2 — remission. ${this.cfg?.label} CAR-T held; ${this.escThrough} CD19– escapee${this.escThrough === 1 ? '' : 's'} remain. ✓`)
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, `Case 2 — remission. ${this.cfg?.label} CAR-T held; ${this.escThrough} CD19– escapee${this.escThrough === 1 ? '' : 's'} remain. ✓`),
     }).setDepth(62)
   }
 
@@ -911,20 +912,16 @@ export default class CarTRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart() }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 108,
       w: 210,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', marrowFail ? 'Case 2 — marrow failure. Regroup and redesign the CAR-T.' : 'Case 2 — fatal CRS. Manage the cytokines and try again.')
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, marrowFail ? 'Case 2 — marrow failure. Regroup and redesign the CAR-T.' : 'Case 2 — fatal CRS. Manage the cytokines and try again.'),
     }).setDepth(62)
   }
 

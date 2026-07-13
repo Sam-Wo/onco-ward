@@ -13,6 +13,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 const CASE_ID = 'nen_sstr'
 
@@ -89,12 +90,14 @@ export default class RltRoom extends Phaser.Scene {
   private keyFire!: Phaser.Input.Keyboard.Key
   private keyL!: Phaser.Input.Keyboard.Key
   private keyR!: Phaser.Input.Keyboard.Key
+  private launch: LaunchData = {}
 
   constructor() {
     super('RltRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     this.cells = []
     this.ligands = []
     this.kidney = 0
@@ -383,12 +386,14 @@ export default class RltRoom extends Phaser.Scene {
     this.done = true
     this.outcome = 'win'
     const survivors = this.cells.filter((c) => c.alive).length
-    const c = State.case(CASE_ID)
-    if (!c.roomsCleared.includes('rlt')) c.roomsCleared.push('rlt')
-    c.complete = true
-    c.survivors = survivors
-    if (!c.resistance.includes('sstr_down')) c.resistance.push('sstr_down')
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE_ID)
+      if (!c.roomsCleared.includes('rlt')) c.roomsCleared.push('rlt')
+      c.complete = true
+      c.survivors = survivors
+      if (!c.resistance.includes('sstr_down')) c.resistance.push('sstr_down')
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
@@ -414,14 +419,10 @@ export default class RltRoom extends Phaser.Scene {
       y: GAME_H / 2 + 150,
       w: 240,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Case 5: RLT partial response — kidneys spared (renal ${Math.round(this.kidney)}%). ✓`)
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, `Case 5: RLT partial response — kidneys spared (renal ${Math.round(this.kidney)}%). ✓`),
     }).setDepth(52)
   }
 
@@ -444,20 +445,16 @@ export default class RltRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 96, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart() }).setDepth(52)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 96, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(52)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 96,
       w: 210,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', 'Case 5: RLT — renal dose limit exceeded. Spare the kidneys and try again.')
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, 'Case 5: RLT — renal dose limit exceeded. Spare the kidneys and try again.'),
     }).setDepth(52)
   }
 

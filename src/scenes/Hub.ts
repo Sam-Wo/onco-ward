@@ -326,8 +326,10 @@ export default class Hub extends Phaser.Scene {
     }
     this.activeDoor = near
     if (near) {
+      const meta = DOOR_META[near.type]
+      const done = meta.caseId ? State.case(meta.caseId).complete : false
       const unlocked = this.doorUnlocked(near)
-      this.promptLabel.setText(unlocked ? `Press E — ${near.name}` : `${near.name} · review at the board first`)
+      this.promptLabel.setText(done ? `Press E — ↻ Replay ${near.name}` : unlocked ? `Press E — ${near.name}` : `${near.name} · review at the board first`)
       this.promptLabel.setColor(css(unlocked ? PAL.cream : PAL.muted))
       this.prompt.setPosition(Phaser.Math.Clamp(near.x, 90, GAME_W - 90), near.y + 34).setVisible(true)
     } else {
@@ -379,7 +381,7 @@ export default class Hub extends Phaser.Scene {
         break
       case 'P': {
         const c = State.case(CASE1_ID)
-        if (c.complete) this.toast('Case 1 is complete — Dana had a durable response. ✓')
+        if (c.complete) this.replay('MabRoom') // replay Dana's mAb game (the ADC is replayable from the Library)
         else if (c.roomsCleared.includes('mab')) this.enter('AdcRoom')
         else this.enter('MabRoom')
         break
@@ -399,7 +401,7 @@ export default class Hub extends Phaser.Scene {
     const def = caseById(id)
     if (!def) return
     if (State.case(id).complete) {
-      this.toast(`${def.title} — case complete. ✓`)
+      this.replay(def.entryScene) // finished → replay the minigame in practice mode
       return
     }
     this.enter(def.entryScene)
@@ -426,9 +428,14 @@ export default class Hub extends Phaser.Scene {
     this.toast(line, 3200)
   }
 
-  private enter(scene: string, data?: { mode?: Mode }): void {
+  private enter(scene: string, data?: object): void {
     this.cameras.main.fadeOut(160, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, data))
+  }
+
+  // Replay a finished case's minigame in practice mode (no save changes); returns to this wing.
+  private replay(sceneKey: string): void {
+    this.enter(sceneKey, { practice: true, returnScene: 'Hub', returnData: { mode: this.mode } })
   }
 
   private toast(text: string, ms = 2400): void {

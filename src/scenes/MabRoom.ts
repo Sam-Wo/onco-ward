@@ -4,6 +4,7 @@ import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 // Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind — the
 // prototype) or 'shoot' (fly + fire antibody projectiles — the original). Flip to revert.
@@ -63,12 +64,14 @@ export default class MabRoom extends Phaser.Scene {
   // Asteroids-style keyboard pilot: fly + fire antibodies. Mouse drag still works in parallel.
   private pilot!: AsteroidsPilot
   private keyAdcc!: Phaser.Input.Keyboard.Key
+  private launch: LaunchData = {}
 
   constructor() {
     super('MabRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     this.cells = []
     this.pips = []
     this.killed = 0
@@ -420,11 +423,13 @@ export default class MabRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     const survivors = this.cells.filter((c) => c.alive).length
-    const c = State.case(CASE1_ID)
-    if (!c.roomsCleared.includes('mab')) c.roomsCleared.push('mab')
-    c.survivors = survivors
-    c.resistance = ['her2_low'] // seeds the next beat
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE1_ID)
+      if (!c.roomsCleared.includes('mab')) c.roomsCleared.push('mab')
+      c.survivors = survivors
+      c.resistance = ['her2_low'] // seeds the next beat
+      State.save()
+    }
 
     const s = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
@@ -453,14 +458,10 @@ export default class MabRoom extends Phaser.Scene {
       y: GAME_H / 2 + 108,
       w: 220,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Case 1: durable response. ${survivors} resistant clone${survivors === 1 ? '' : 's'} remain.`)
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, `Case 1: durable response. ${survivors} resistant clone${survivors === 1 ? '' : 's'} remain.`),
     }).setDepth(52)
     void s
   }

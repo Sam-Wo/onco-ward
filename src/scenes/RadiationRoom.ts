@@ -17,6 +17,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { PatientVitals } from '../systems/PatientVitals'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 const CASE_ID = 'pancreatic_rt'
 
@@ -124,12 +125,14 @@ export default class RadiationRoom extends Phaser.Scene {
   private keyR!: Phaser.Input.Keyboard.Key
   private keyA!: Phaser.Input.Keyboard.Key
   private keyD!: Phaser.Input.Keyboard.Key
+  private launch: LaunchData = {}
 
   constructor() {
     super('RadiationRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     // reset every field so scene.restart() is clean
     this.gantryAngle = -Math.PI / 2
     this.tumorDose = 0
@@ -635,11 +638,13 @@ export default class RadiationRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.outcome = 'win'
-    const c = State.case(CASE_ID)
-    if (!c.roomsCleared.includes('radiation')) c.roomsCleared.push('radiation')
-    c.complete = true
-    if (!c.resistance.includes('hypoxia')) c.resistance.push('hypoxia')
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE_ID)
+      if (!c.roomsCleared.includes('radiation')) c.roomsCleared.push('radiation')
+      c.complete = true
+      if (!c.resistance.includes('hypoxia')) c.resistance.push('hypoxia')
+      State.save()
+    }
 
     if (this.coreTag) this.coreTag.destroy()
     const worst = Math.round(Math.max(this.skinMax / SKIN_TOL, ...this.oars.map((o) => o.dose / o.tol)) * 100)
@@ -671,14 +676,10 @@ export default class RadiationRoom extends Phaser.Scene {
       y: GAME_H / 2 + 148,
       w: 240,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Radiotherapy: target dose delivered, organs spared (worst ${worst}%). ✓`)
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, `Radiotherapy: target dose delivered, organs spared (worst ${worst}%). ✓`),
     }).setDepth(62)
   }
 
@@ -711,20 +712,16 @@ export default class RadiationRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 132, y: GAME_H / 2 + 98, w: 214, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart() }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 132, y: GAME_H / 2 + 98, w: 214, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 132,
       y: GAME_H / 2 + 98,
       w: 214,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', 'Radiotherapy: dose-limiting toxicity — spread the beams and try again.')
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, 'Radiotherapy: dose-limiting toxicity — spread the beams and try again.'),
     }).setDepth(62)
   }
 

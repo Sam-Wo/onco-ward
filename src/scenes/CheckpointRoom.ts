@@ -5,6 +5,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 // Melanoma checkpoint case id — State.case() creates it lazily, so no data file is required here.
 const CASE_ID = 'melanoma_checkpoint'
@@ -132,12 +133,14 @@ export default class CheckpointRoom extends Phaser.Scene {
 
   private keyCut!: Phaser.Input.Keyboard.Key
   private keyChemo!: Phaser.Input.Keyboard.Key
+  private launch: LaunchData = {}
 
   constructor() {
     super('CheckpointRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     // reset (scenes are reused across restarts)
     this.tumours = []
     this.tcells = []
@@ -959,11 +962,13 @@ export default class CheckpointRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
 
-    const c = State.case(CASE_ID)
-    if (!c.roomsCleared.includes('checkpoint')) c.roomsCleared.push('checkpoint')
-    c.complete = true
-    c.survivors = N_RESIST
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE_ID)
+      if (!c.roomsCleared.includes('checkpoint')) c.roomsCleared.push('checkpoint')
+      c.complete = true
+      c.survivors = N_RESIST
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.76).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
@@ -992,14 +997,10 @@ export default class CheckpointRoom extends Phaser.Scene {
       y: GAME_H / 2 + 138,
       w: 240,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Checkpoint blockade cleared the melanoma — ${N_RESIST} MHC-I-loss clones escaped. ✓`)
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, `Checkpoint blockade cleared the melanoma — ${N_RESIST} MHC-I-loss clones escaped. ✓`),
     }).setDepth(62)
   }
 }

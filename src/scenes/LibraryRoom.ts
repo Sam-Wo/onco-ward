@@ -144,6 +144,19 @@ const ACCENT: Record<string, number> = {
   radiation: PAL.warn,
 }
 
+// Which minigame each card can launch as practice (the "simulator"). Concept-only cards (e.g.
+// antigen_heterogeneity) have no game and just read.
+const CARD_SCENE: Record<string, string> = {
+  mab_adcc: 'MabRoom',
+  adc_bystander: 'AdcRoom',
+  car_t: 'CarTRoom',
+  checkpoint: 'CheckpointRoom',
+  chemo: 'ChemoRoom',
+  rlt: 'RltRoom',
+  surgery: 'SurgeryRoom',
+  radiation: 'RadiationRoom',
+}
+
 export default class LibraryRoom extends Phaser.Scene {
   private modal: Phaser.GameObjects.GameObject[] = []
   private modalOpen = false
@@ -332,19 +345,34 @@ export default class LibraryRoom extends Phaser.Scene {
         .setDepth(52),
     )
 
-    const close = new Button(this, {
-      x: pcx,
-      y: top + ph - 34,
-      w: 200,
-      h: 42,
-      label: 'Close',
-      color: PAL.panelHi,
-      textColor: PAL.cream,
-      onClick: () => this.closeCard(),
-    }).setDepth(53)
-    objs.push(close)
+    // Cards with a minigame get a ▶ Play (practice) button; concept cards just close.
+    const sceneKey = CARD_SCENE[card.id]
+    const by = top + ph - 34
+    if (sceneKey) {
+      const play = new Button(this, {
+        x: pcx - 116,
+        y: by,
+        w: 220,
+        h: 42,
+        label: '▶  Play this minigame',
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => this.playCard(sceneKey),
+      }).setDepth(53)
+      const close = new Button(this, { x: pcx + 116, y: by, w: 180, h: 42, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeCard() }).setDepth(53)
+      objs.push(play, close)
+    } else {
+      objs.push(new Button(this, { x: pcx, y: by, w: 200, h: 42, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeCard() }).setDepth(53))
+    }
 
     this.modal = objs
+  }
+
+  // Launch a minigame in PRACTICE mode (no campaign save changes); returns here on exit.
+  private playCard(sceneKey: string): void {
+    this.closeCard()
+    this.cameras.main.fadeOut(180, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(sceneKey, { practice: true, returnScene: 'LibraryRoom' }))
   }
 
   private closeCard(): void {

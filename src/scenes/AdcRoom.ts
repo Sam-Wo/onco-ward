@@ -4,6 +4,7 @@ import { State } from '../state/GameState'
 import { CASE1_ID, MECHANISM_CARDS, patient } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 
 // Treatment Room 2 — the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
 // the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumour is
@@ -59,12 +60,14 @@ export default class AdcRoom extends Phaser.Scene {
   private pilot!: AsteroidsPilot
   private keyRelease!: Phaser.Input.Keyboard.Key
   private tokenHome: { x: number; y: number }[] = []
+  private launch: LaunchData = {}
 
   constructor() {
     super('AdcRoom')
   }
 
-  create(): void {
+  create(data?: LaunchData): void {
+    this.launch = data ?? {}
     this.cells = []
     this.pips = []
     this.killed = 0
@@ -411,11 +414,13 @@ export default class AdcRoom extends Phaser.Scene {
   private win(): void {
     if (this.done) return
     this.done = true
-    const c = State.case(CASE1_ID)
-    if (!c.roomsCleared.includes('adc')) c.roomsCleared.push('adc')
-    c.complete = true
-    c.survivors = this.cells.filter((x) => x.alive).length
-    State.save()
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE1_ID)
+      if (!c.roomsCleared.includes('adc')) c.roomsCleared.push('adc')
+      c.complete = true
+      c.survivors = this.cells.filter((x) => x.alive).length
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.75).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
@@ -439,14 +444,10 @@ export default class AdcRoom extends Phaser.Scene {
       y: GAME_H / 2 + 132,
       w: 240,
       h: 46,
-      label: 'Return to ward →',
+      label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', 'Case 1 complete — T-DXd cleared the heterogeneous tumour. ✓')
-        this.cameras.main.fadeOut(200, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
-      },
+      onClick: () => leaveRoom(this, this.launch, 'Case 1 complete — T-DXd cleared the heterogeneous tumour. ✓'),
     }).setDepth(62)
   }
 
