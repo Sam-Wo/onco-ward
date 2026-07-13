@@ -5,7 +5,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
-import { Button, label } from '../ui/widgets'
+import { Button, label, panel } from '../ui/widgets'
 
 interface Card {
   id: string
@@ -147,6 +147,8 @@ const ACCENT: Record<string, number> = {
 export default class LibraryRoom extends Phaser.Scene {
   private modal: Phaser.GameObjects.GameObject[] = []
   private modalOpen = false
+  private entryObjs: Phaser.GameObjects.GameObject[] = []
+  private browsing = false
 
   constructor() {
     super('LibraryRoom')
@@ -155,24 +157,13 @@ export default class LibraryRoom extends Phaser.Scene {
   create(): void {
     this.modal = []
     this.modalOpen = false
+    this.entryObjs = []
+    this.browsing = false
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    if (this.textures.exists('bg_library')) this.add.image(0, 0, 'bg_library').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.52).setOrigin(0) // dim the painted room so the codex UI stays legible
-
-    label(this, GAME_W / 2, 30, 'LIBRARY — MECHANISM CARDS', 20, PAL.scrub)
-    const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length
-    label(
-      this,
-      GAME_W / 2,
-      56,
-      `A reference of treatment mechanisms — ${unlocked}/${CARDS.length} unlocked. Click a card to read it; play its case to unlock the rest.`,
-      12,
-      PAL.muted,
-    )
-
-    this.buildGrid()
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
+    // Show the painted library BRIGHT first; the codex grid only overlays once you engage the shelf.
+    if (this.textures.exists('bg_library')) this.add.image(0, 0, 'bg_library').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
 
     new Button(this, {
       x: 120,
@@ -184,6 +175,50 @@ export default class LibraryRoom extends Phaser.Scene {
       textColor: PAL.cream,
       onClick: () => this.backToWard(),
     }).setDepth(20)
+
+    this.showEntry()
+  }
+
+  private showEntry(): void {
+    const cx = GAME_W / 2
+    const cy = GAME_H / 2
+    const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length
+    const card = panel(this, cx, cy, 460, 150)
+    const t1 = label(this, cx, cy - 42, 'Medical Library', 20, PAL.cream)
+    const t2 = label(this, cx, cy - 14, `${unlocked}/${CARDS.length} mechanism cards unlocked`, 13, PAL.muted)
+    const btn = new Button(this, {
+      x: cx,
+      y: cy + 40,
+      w: 320,
+      h: 50,
+      label: '▶  Browse the shelves  (E)',
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => this.beginBrowse(),
+    })
+    this.entryObjs.push(card, t1, t2, btn)
+    this.input.keyboard!.once('keydown-E', () => this.beginBrowse())
+    this.input.keyboard!.once('keydown-ENTER', () => this.beginBrowse())
+  }
+
+  private beginBrowse(): void {
+    if (this.browsing) return
+    this.browsing = true
+    this.entryObjs.forEach((o) => o.destroy())
+    this.entryObjs = []
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.52).setOrigin(0).setDepth(-9) // dim so the codex reads
+
+    label(this, GAME_W / 2, 30, 'LIBRARY — MECHANISM CARDS', 20, PAL.scrub)
+    const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length
+    label(
+      this,
+      GAME_W / 2,
+      56,
+      `A reference of treatment mechanisms — ${unlocked}/${CARDS.length} unlocked. Click a card to read it; play its case to unlock the rest.`,
+      12,
+      PAL.muted,
+    )
+    this.buildGrid()
   }
 
   // ---- grid of tiles (3 columns × N rows within y ~86..484) ----

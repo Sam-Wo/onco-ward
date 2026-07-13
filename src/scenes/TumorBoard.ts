@@ -41,6 +41,8 @@ export default class TumorBoard extends Phaser.Scene {
   private prevBtn!: Button
   private dots: Phaser.GameObjects.Arc[] = []
   private choiceGroup: Phaser.GameObjects.GameObject[] = []
+  private entryObjs: Phaser.GameObjects.GameObject[] = []
+  private reviewStarted = false
 
   constructor() {
     super('TumorBoard')
@@ -50,11 +52,12 @@ export default class TumorBoard extends Phaser.Scene {
     this.step = 0
     this.dots = []
     this.choiceGroup = []
+    this.entryObjs = []
+    this.reviewStarted = false
     this.cameras.main.fadeIn(180, 0, 0, 0)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    // The painted board room sits behind a dim scrim so the briefing panels stay legible.
-    if (this.textures.exists('bg_tumorboard')) this.add.image(0, 0, 'bg_tumorboard').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.68).setOrigin(0)
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
+    // Show the painted board room BRIGHT first; the briefing panels only overlay once you engage.
+    if (this.textures.exists('bg_tumorboard')) this.add.image(0, 0, 'bg_tumorboard').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
     label(this, GAME_W / 2, 30, 'TUMOR BOARD', 22, PAL.scrub)
 
     new Button(this, {
@@ -67,7 +70,46 @@ export default class TumorBoard extends Phaser.Scene {
       onClick: () => this.leaveToWard(),
     })
 
-    // The active case is the first one not yet complete; present it (or a "done" screen).
+    this.showEntry()
+  }
+
+  // Entry state: the room is visible; a card invites you to open the briefing (the "windows" overlay
+  // only on engaging the trigger, so you actually see the room).
+  private showEntry(): void {
+    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
+    if (!active) {
+      this.beginReview() // campaign done → straight to the summary
+      return
+    }
+    const cx = GAME_W / 2
+    const cy = GAME_H / 2 + 10
+    const card = panel(this, cx, cy, 470, 156)
+    const t1 = label(this, cx, cy - 46, `Case ${active.n} — ${active.patient}`, 20, PAL.cream)
+    const t2 = label(this, cx, cy - 18, active.title, 14, PAL.muted)
+    const prog = State.case(active.id)
+    const btn = new Button(this, {
+      x: cx,
+      y: cy + 42,
+      w: 320,
+      h: 50,
+      label: prog.briefingDone ? '▶  Resume the review  (E)' : '▶  Open the case file  (E)',
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => this.beginReview(),
+    })
+    this.entryObjs.push(card, t1, t2, btn)
+    this.input.keyboard!.once('keydown-E', () => this.beginReview())
+    this.input.keyboard!.once('keydown-ENTER', () => this.beginReview())
+  }
+
+  private beginReview(): void {
+    if (this.reviewStarted) return
+    this.reviewStarted = true
+    this.entryObjs.forEach((o) => o.destroy())
+    this.entryObjs = []
+    // dim the room so the briefing panels stay legible, behind all UI
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.68).setOrigin(0).setDepth(-9)
+
     const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
     if (!active) {
       this.buildCampaignComplete()
@@ -76,7 +118,7 @@ export default class TumorBoard extends Phaser.Scene {
     const prog = State.case(active.id)
     if (!prog.briefingDone) {
       if (active.id === CASE1_ID) this.buildCase1Briefing()
-      else if (caseDx[active.id]) this.buildCaseBriefing(active) // navigable diagnostic workup
+      else if (caseDx[active.id]) this.buildCaseBriefing(active)
       else this.buildCaseCard(active)
     } else {
       this.buildResumeCard(active)
