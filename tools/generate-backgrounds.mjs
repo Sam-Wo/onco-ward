@@ -29,24 +29,27 @@ const PREFIX =
   'cozy hand-painted pixel art, warm and inviting, Stardew-Valley-adjacent; a friendly modern hospital ' +
   'that feels human and calm, NOT cold or sterile; soft muted-but-warm palette using mainly these ' +
   'colours: warm cream #f3ead6, oatmeal #e5d6bd, honey wood #a9855e, walnut #6f5237, soft teal #7bb0a8, ' +
-  'sage #9cc4a2, sky blue #9bc0dd, slate #3f4a58, soft coral #e0917a, gentle amber #e7c485; rounded ' +
-  'readable shapes; soft even top-left lighting with gentle long shadows; low contrast; clean pixel ' +
-  'clusters, no dithering noise. SUBJECT: '
+  'sage #9cc4a2, sky blue #9bc0dd, slate #3f4a58, soft coral #e0917a, gentle amber #e7c485, pale ' +
+  'mint-grey #d9e2de, cool grey #c6cfcc; rounded readable shapes; soft even top-left lighting with ' +
+  'gentle long shadows; low contrast; clean pixel clusters, no dithering noise. SUBJECT: '
 
-// Top-down 3/4 so the character can walk the floor. A clear open floor in the lower-middle is where
-// the player and interaction stations go, so keep furniture toward the walls.
+// A WIDE, pulled-back top-down 3/4 so the whole room fits with generous walkable floor in the
+// lower-middle. Furniture stays along the walls, nothing cropped at the borders.
 const HINT =
-  '. Seen from a top-down three-quarter view, a clear open warm-wood floor across the lower-middle for ' +
-  'walking, furniture arranged along the walls, full-bleed interior with no people, wide 16:9.'
+  '. Seen from a WIDE pulled-back top-down three-quarter view from a distance so the WHOLE room fits ' +
+  'in frame with generous empty floor across the lower-middle to walk on; furniture kept along the ' +
+  'walls and well away from the edges; nothing cropped at the borders; full-bleed interior, no people, ' +
+  'wide 16:9.'
 
 const ASSETS = [
   {
     key: 'bg_ward',
     path: 'assets/backgrounds/bg_ward.png',
     prompt:
-      'a warm inviting hospital ward, a bright central walkway with a couple of tidy made patient beds in ' +
-      'cozy alcoves along the sides, potted plants, tall windows spilling soft daylight, framed pictures, a ' +
-      'rug, warm wooden floor, welcoming and human',
+      'a wide spacious hospital ward with a long central walkway of pale clean mint-grey clinical vinyl floor ' +
+      'tiles (NOT wood, NOT planks), several tidy made patient beds set back in alcoves along the far side ' +
+      'walls, potted plants and framed pictures on the walls, tall windows spilling soft daylight, welcoming ' +
+      'and human but clean and clinical, lots of open tiled floor in the middle to walk',
   },
   {
     key: 'bg_tumorboard',
@@ -75,17 +78,18 @@ const ASSETS = [
     key: 'bg_patient_room',
     path: 'assets/backgrounds/bg_patient_room.png',
     prompt:
-      'a warm single patient room, one neatly made hospital bed with a soft blanket, a bedside cabinet with ' +
-      'a small lamp and a vase of flowers, a big window with soft daylight and a plant, a visitor chair, ' +
-      'reassuring and homely',
+      'a warm single patient room with a pale clean mint-grey clinical tiled floor (NOT wood), one neatly ' +
+      'made hospital bed with a soft blanket against the back wall, a bedside cabinet with a small lamp and a ' +
+      'vase of flowers, a big window with soft daylight and a plant, a visitor chair, reassuring and homely',
   },
   {
     key: 'bg_lobby',
     path: 'assets/backgrounds/bg_lobby.png',
     prompt:
-      'a welcoming hospital entrance lobby, a curved reception desk with a small potted plant, soft waiting ' +
-      'chairs and a low table with a magazine, big glass entrance doors letting in warm daylight, a wall ' +
-      'clock and a friendly directory board, warm wooden floor',
+      'a welcoming hospital entrance lobby with a pale clean mint-grey clinical tiled floor (NOT wood), a ' +
+      'curved reception desk with a small potted plant against the back wall, soft waiting chairs and a low ' +
+      'table off to one side, big glass entrance doors at the bottom letting in warm daylight, a wall clock ' +
+      'and a friendly directory board, lots of open floor to walk',
   },
 ]
 

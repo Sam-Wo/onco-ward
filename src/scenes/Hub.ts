@@ -56,26 +56,27 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   Y: { name: 'Pharmacy', color: PAL.warn },
 }
 
-// The walkable painted-floor band of bg_ward (the lower area; the top is walls/beds/windows). The
-// player is confined here by invisible world bounds — no visible tiles.
-const FLOOR = { x: 40, y: 252, w: 880, h: 220 }
+// The walkable open floor of bg_ward (the central/lower mint-tiled aisle; beds & windows line the
+// top and right). The player is confined here by invisible world bounds — no visible tiles.
+const FLOOR = { x: 40, y: 300, w: 880, h: 178 }
 
-// Interaction stations placed over the painted floor. '@' is the entrance spawn (bottom-centre),
-// 'N' the NPC; the rest are door markers whose names surface on proximity.
+// Interaction stations placed on the open floor. '@' is the entrance spawn (bottom-centre), 'N' the
+// NPC; the rest are door markers whose names surface on proximity. Facilities sit in a back row,
+// the patient cases in two tidy rows in front.
 type StationType = DoorType | '@' | 'N'
 const STATIONS: { type: StationType; x: number; y: number }[] = [
-  { type: 'T', x: 250, y: 300 },
-  { type: 'L', x: 480, y: 294 },
-  { type: 'Y', x: 710, y: 300 },
-  { type: 'P', x: 140, y: 372 },
-  { type: '2', x: 300, y: 372 },
-  { type: '3', x: 460, y: 372 },
-  { type: '4', x: 620, y: 372 },
-  { type: '5', x: 780, y: 372 },
-  { type: '6', x: 320, y: 440 },
-  { type: '7', x: 480, y: 440 },
-  { type: 'N', x: 800, y: 444 },
-  { type: '@', x: 620, y: 452 },
+  { type: 'T', x: 150, y: 330 },
+  { type: 'L', x: 370, y: 330 },
+  { type: 'Y', x: 590, y: 330 },
+  { type: 'P', x: 120, y: 398 },
+  { type: '2', x: 258, y: 398 },
+  { type: '3', x: 396, y: 398 },
+  { type: '4', x: 534, y: 398 },
+  { type: '5', x: 672, y: 398 },
+  { type: '6', x: 258, y: 452 },
+  { type: '7', x: 396, y: 452 },
+  { type: 'N', x: 760, y: 430 },
+  { type: '@', x: 540, y: 458 },
 ]
 
 export default class Hub extends Phaser.Scene {
@@ -130,9 +131,10 @@ export default class Hub extends Phaser.Scene {
 
   private buildWorld(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    // Full-scene painted ward (the art direction proven in the sibling project). Fills the play
-    // area above the 60px HUD; the character walks the painted floor, confined by invisible bounds.
-    this.add.image(0, 0, 'bg_ward').setOrigin(0).setDisplaySize(GAME_W, GAME_H - 60).setDepth(0)
+    // Full-scene painted ward (the art direction proven in the sibling project). The 16:9 image
+    // fills the whole 960×540 canvas (no distortion); the HUD band overlays its bottom 60px. The
+    // character walks the painted floor, confined by invisible bounds.
+    this.add.image(0, 0, 'bg_ward').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
     this.walls = this.physics.add.staticGroup()
     this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
 
