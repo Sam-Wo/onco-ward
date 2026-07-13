@@ -46,6 +46,11 @@ interface SceneCfg {
   stations: { type: StationType; x: number; y: number }[]
 }
 
+// The character sprites are 48px; the painted rooms are large, so scale them up to read at a
+// believable size on the floor.
+const PLAYER_SCALE = 1.7
+const NPC_SCALE = 1.6
+
 // Lobby: the entrance you walk into first; one door on to the corridor/wards.
 const LOBBY: SceneCfg = {
   bg: 'bg_lobby',
@@ -70,21 +75,23 @@ const CORRIDOR: SceneCfg = {
   ],
 }
 
-// Ward: the seven case beds as tidy pads on the open mint-tiled floor, plus a way back to the corridor.
+// Patient wing: a second corridor (bg_wardhall) whose seven cases are pads in front of the painted
+// patient-room doors — a back row aligned to the four doors, a front row for the rest. No floor
+// furniture, so nothing clips. A "← Corridor" pad returns to the hub.
 const WARD: SceneCfg = {
-  bg: 'bg_ward',
-  floor: { x: 40, y: 300, w: 880, h: 178 },
+  bg: 'bg_wardhall',
+  floor: { x: 30, y: 288, w: 900, h: 190 },
   stations: [
-    { type: 'P', x: 120, y: 398 },
-    { type: '2', x: 258, y: 398 },
-    { type: '3', x: 396, y: 398 },
-    { type: '4', x: 534, y: 398 },
-    { type: '5', x: 672, y: 398 },
-    { type: '6', x: 300, y: 452 },
-    { type: '7', x: 438, y: 452 },
-    { type: 'B', x: 820, y: 330 },
-    { type: 'N', x: 780, y: 448 },
-    { type: '@', x: 470, y: 462 },
+    { type: 'P', x: 167, y: 308 },
+    { type: '2', x: 385, y: 308 },
+    { type: '3', x: 614, y: 308 },
+    { type: '4', x: 835, y: 308 },
+    { type: '5', x: 275, y: 400 },
+    { type: '6', x: 500, y: 400 },
+    { type: '7', x: 745, y: 400 },
+    { type: 'B', x: 66, y: 330 },
+    { type: 'N', x: 905, y: 402 },
+    { type: '@', x: 470, y: 456 },
   ],
 }
 
@@ -140,10 +147,10 @@ export default class Hub extends Phaser.Scene {
       y: ty,
       duration: 1000,
       ease: 'Sine.inOut',
-      onUpdate: () => this.player.setScale(1, 1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05),
+      onUpdate: () => this.player.setScale(PLAYER_SCALE, PLAYER_SCALE * (1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05)),
       onComplete: () => {
         this.entering = false
-        this.player.setScale(1, 1)
+        this.player.setScale(PLAYER_SCALE)
       },
     })
     this.toast('You arrive for rounds — head in to the wards.', 2800)
@@ -159,7 +166,7 @@ export default class Hub extends Phaser.Scene {
         this.spawnPlayer(s.x, s.y)
       } else if (s.type === 'N') {
         this.npc = { x: s.x, y: s.y }
-        this.add.image(s.x, s.y - 6, 'npc_onc').setDepth(8)
+        this.add.image(s.x, s.y - 10, 'npc_onc').setScale(NPC_SCALE).setDepth(8)
         this.add.rectangle(s.x, s.y - 32, 70, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(8)
         label(this, s.x, s.y - 32, 'Dr. Okafor', 10, PAL.muted).setDepth(9)
       } else {
@@ -186,10 +193,10 @@ export default class Hub extends Phaser.Scene {
   }
 
   private spawnPlayer(x: number, y: number): void {
-    this.player = this.physics.add.sprite(x, y, 'player').setDepth(10)
+    this.player = this.physics.add.sprite(x, y, 'player').setDepth(10).setScale(PLAYER_SCALE)
     this.player.setCollideWorldBounds(true)
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    body.setSize(16, 12).setOffset(16, 30) // feet box near the bottom-centre of the 48px sprite
+    body.setSize(18, 14).setOffset(15, 28) // feet box near the bottom-centre of the sprite
   }
 
   private setupInput(): void {
@@ -287,11 +294,11 @@ export default class Hub extends Phaser.Scene {
     if (left || right || up || down) {
       this.bobT += delta
       const s = Math.sin(this.bobT * 0.02)
-      this.player.setScale(1 + Math.abs(s) * 0.04, 1 - Math.abs(s) * 0.06)
+      this.player.setScale(PLAYER_SCALE * (1 + Math.abs(s) * 0.04), PLAYER_SCALE * (1 - Math.abs(s) * 0.06))
       this.player.setRotation(s * 0.05)
     } else if (this.bobT !== 0) {
       this.bobT = 0
-      this.player.setScale(1, 1).setRotation(0)
+      this.player.setScale(PLAYER_SCALE).setRotation(0)
     }
 
     let near: Door | null = null

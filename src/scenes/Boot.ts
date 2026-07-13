@@ -42,6 +42,7 @@ const ART_MAP: Record<string, string> = {
   // Full-scene painted room backgrounds (Imagen; the sibling project's art direction).
   bg_ward: 'assets/backgrounds/bg_ward.png',
   bg_corridor: 'assets/backgrounds/bg_corridor.png',
+  bg_wardhall: 'assets/backgrounds/bg_wardhall.png',
   bg_lobby: 'assets/backgrounds/bg_lobby.png',
   bg_tumorboard: 'assets/backgrounds/bg_tumorboard.png',
   bg_library: 'assets/backgrounds/bg_library.png',

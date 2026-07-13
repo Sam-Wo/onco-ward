@@ -92,6 +92,15 @@ const ASSETS = [
       'tiled floor across the whole front for walking, calm and tidy',
   },
   {
+    key: 'bg_wardhall',
+    path: 'assets/backgrounds/bg_wardhall.png',
+    prompt:
+      'a warm welcoming hospital corridor with a pale clean mint-grey clinical tiled floor, a row of FIVE ' +
+      'evenly-spaced wooden patient-room doors each with a small numbered sign placard set into the ' +
+      'wood-panelled back wall, sage-green upper wall, potted plants and framed nature pictures between the ' +
+      'doors, soft daylight, a wide clear tiled floor across the whole front for walking, calm and tidy',
+  },
+  {
     key: 'bg_lobby',
     path: 'assets/backgrounds/bg_lobby.png',
     prompt:
