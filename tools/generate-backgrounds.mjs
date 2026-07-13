@@ -83,6 +83,15 @@ const ASSETS = [
       'vase of flowers, a big window with soft daylight and a plant, a visitor chair, reassuring and homely',
   },
   {
+    key: 'bg_corridor',
+    path: 'assets/backgrounds/bg_corridor.png',
+    prompt:
+      'a warm welcoming hospital corridor with a pale clean mint-grey clinical tiled floor, a row of four ' +
+      'evenly-spaced wooden department doors each with a small blank sign placard set into the wood-panelled ' +
+      'back wall, potted plants and framed nature pictures between the doors, soft daylight, a wide clear ' +
+      'tiled floor across the whole front for walking, calm and tidy',
+  },
+  {
     key: 'bg_lobby',
     path: 'assets/backgrounds/bg_lobby.png',
     prompt:
