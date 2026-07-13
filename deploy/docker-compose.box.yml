@@ -1,0 +1,12 @@
+# Self-contained variant for the homelab box, where only the built output is shipped (no repo / Node
+# on the box). Layout on the box:  ~/onco-ward/{docker-compose.yml, Caddyfile, site/<dist contents>}
+# Deploy from this machine:  npm run build  →  scp dist + Caddyfile to ~/onco-ward  →  docker compose up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '8091:80' # 8080 is taken by Pi-hole on this box; tunnel ingress must point at :8091
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
