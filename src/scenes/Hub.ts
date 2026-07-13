@@ -5,16 +5,18 @@ import { CASE1_ID } from '../data/case1'
 import { CAMPAIGN, caseById } from '../data/campaign'
 import { Button, label } from '../ui/widgets'
 
-// The hospital hub — ONE walkable scene rendered in two modes over full-scene painted backgrounds:
-//   • 'corridor' — the entrance hallway; four doors (Tumor Board, Library, Pharmacy, Patient Wing).
-//   • 'ward'     — the patient wing reached via the Patient Wing door; the seven case beds live here.
+// The hospital hub — ONE walkable scene rendered in several modes over full-scene painted backgrounds:
+//   • 'lobby'    — the entrance you walk into first; a door on to the corridor.
+//   • 'corridor' — four doors (Tumor Board, Library, Pharmacy, Patient Wing).
+//   • 'wardA'    — patient wing beds 1–4 (one pad per painted door), a "Beds 5–7 →" door.
+//   • 'wardB'    — patient wing beds 5–7, a "← Beds 1–4" door.
 // Doors gate on progress (a case bed stays locked until you review it at the Tumor Board). The player
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | 'W' | 'B' | 'C'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | 'W' | 'B' | 'C' | 'X' | 'A'
 type StationType = DoorType | '@' | 'N'
-type Mode = 'lobby' | 'corridor' | 'ward'
+type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB'
 
 interface Door {
   type: DoorType
@@ -31,6 +33,8 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   W: { name: 'Patient Wing', color: PAL.good },
   B: { name: '← Corridor', color: PAL.muted },
   C: { name: 'To the wards →', color: PAL.good },
+  X: { name: 'Beds 5–7 →', color: PAL.good },
+  A: { name: '← Beds 1–4', color: PAL.muted },
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
@@ -75,24 +79,32 @@ const CORRIDOR: SceneCfg = {
   ],
 }
 
-// Patient wing: a second corridor (bg_wardhall) whose seven cases are pads in front of the painted
-// patient-room doors — a back row aligned to the four doors, a front row for the rest. No floor
-// furniture, so nothing clips. A "← Corridor" pad returns to the hub.
-const WARD: SceneCfg = {
+// Patient wing, split so every case lines up one-per-door (bg_wardhall reliably paints 4 doors).
+// Wing A = beds 1–4, Wing B = beds 5–7. Each has "← Corridor"; A has "Beds 5–7 →", B has "← Beds 1–4".
+const WARD_A: SceneCfg = {
   bg: 'bg_wardhall',
   floor: { x: 30, y: 262, w: 900, h: 216 },
   stations: [
-    // back row — one pad in front of each of the four painted doors
     { type: 'P', x: 150, y: 288 },
     { type: '2', x: 360, y: 288 },
     { type: '3', x: 560, y: 288 },
     { type: '4', x: 775, y: 288 },
-    // front row — the remaining three cases as bays in the aisle
-    { type: '5', x: 255, y: 404 },
-    { type: '6', x: 460, y: 404 },
-    { type: '7', x: 668, y: 404 },
     { type: 'B', x: 66, y: 300 },
-    { type: 'N', x: 885, y: 400 },
+    { type: 'X', x: 892, y: 300 },
+    { type: 'N', x: 780, y: 434 },
+    { type: '@', x: 450, y: 456 },
+  ],
+}
+const WARD_B: SceneCfg = {
+  bg: 'bg_wardhall',
+  floor: { x: 30, y: 262, w: 900, h: 216 },
+  stations: [
+    { type: '5', x: 150, y: 288 },
+    { type: '6', x: 360, y: 288 },
+    { type: '7', x: 560, y: 288 },
+    { type: 'A', x: 892, y: 300 },
+    { type: 'B', x: 66, y: 300 },
+    { type: 'N', x: 780, y: 434 },
     { type: '@', x: 450, y: 456 },
   ],
 }
@@ -124,7 +136,7 @@ export default class Hub extends Phaser.Scene {
     this.doors = []
     this.entering = false
     this.cameras.main.fadeIn(160, 0, 0, 0)
-    const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'ward' ? WARD : CORRIDOR
+    const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'wardA' ? WARD_A : this.mode === 'wardB' ? WARD_B : CORRIDOR
     this.buildWorld(cfg)
     this.buildHud()
     this.setupInput()
@@ -219,7 +231,7 @@ export default class Hub extends Phaser.Scene {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
     this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
     const dm = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
-    const where = this.mode === 'ward' ? 'Patient Wing' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
+    const where = this.mode === 'wardA' ? 'Patient Wing · Beds 1–4' : this.mode === 'wardB' ? 'Patient Wing · Beds 5–7' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
     this.add
       .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
       .setOrigin(1, 0)
@@ -267,10 +279,10 @@ export default class Hub extends Phaser.Scene {
       } else if (active.id === CASE1_ID && p.roomsCleared.includes('mab')) {
         msg = 'Case 1 — resistance emerging. Return to the Patient Wing and switch to the ADC.'
       } else {
-        msg =
-          this.mode === 'ward'
-            ? `Case ${active.n} — ${active.patient} is briefed. Walk to their bed to treat.`
-            : `Case ${active.n} — ${active.patient} is briefed. Head into the Patient Wing to treat.`
+        const inWard = this.mode === 'wardA' || this.mode === 'wardB'
+        msg = inWard
+          ? `Case ${active.n} — ${active.patient} is briefed. Walk to their bed to treat.`
+          : `Case ${active.n} — ${active.patient} is briefed. Patient Wing → Beds ${active.n <= 4 ? '1–4' : '5–7'}.`
       }
     }
     this.objective.setText(msg)
@@ -352,13 +364,15 @@ export default class Hub extends Phaser.Scene {
         this.enter('PharmacyRoom')
         break
       case 'W':
-        this.registry.set('hubMode', 'ward')
-        this.enter('Hub', { mode: 'ward' })
+      case 'A':
+        this.registry.set('hubMode', 'wardA')
+        this.enter('Hub', { mode: 'wardA' })
+        break
+      case 'X':
+        this.registry.set('hubMode', 'wardB')
+        this.enter('Hub', { mode: 'wardB' })
         break
       case 'B':
-        this.registry.set('hubMode', 'corridor')
-        this.enter('Hub', { mode: 'corridor' })
-        break
       case 'C':
         this.registry.set('hubMode', 'corridor')
         this.enter('Hub', { mode: 'corridor' })
