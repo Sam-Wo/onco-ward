@@ -158,7 +158,8 @@ export default class LibraryRoom extends Phaser.Scene {
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.28).setOrigin(0)
+    if (this.textures.exists('bg_library')) this.add.image(0, 0, 'bg_library').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.52).setOrigin(0) // dim the painted room so the codex UI stays legible
 
     label(this, GAME_W / 2, 30, 'LIBRARY — MECHANISM CARDS', 20, PAL.scrub)
     const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length

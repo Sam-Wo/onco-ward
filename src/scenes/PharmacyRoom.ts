@@ -81,7 +81,8 @@ export default class PharmacyRoom extends Phaser.Scene {
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
+    if (this.textures.exists('bg_pharmacy')) this.add.image(0, 0, 'bg_pharmacy').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.5).setOrigin(0) // dim the painted room so the shelf UI stays legible
 
     label(this, GAME_W / 2, 30, 'PHARMACY', 20, PAL.scrub)
     label(this, GAME_W / 2, 52, 'Set how the game names its drugs — and browse the supportive-care shelf.', 11, PAL.muted)

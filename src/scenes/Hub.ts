@@ -56,6 +56,28 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   Y: { name: 'Pharmacy', color: PAL.warn },
 }
 
+// The walkable painted-floor band of bg_ward (the lower area; the top is walls/beds/windows). The
+// player is confined here by invisible world bounds — no visible tiles.
+const FLOOR = { x: 40, y: 252, w: 880, h: 220 }
+
+// Interaction stations placed over the painted floor. '@' is the entrance spawn (bottom-centre),
+// 'N' the NPC; the rest are door markers whose names surface on proximity.
+type StationType = DoorType | '@' | 'N'
+const STATIONS: { type: StationType; x: number; y: number }[] = [
+  { type: 'T', x: 250, y: 300 },
+  { type: 'L', x: 480, y: 294 },
+  { type: 'Y', x: 710, y: 300 },
+  { type: 'P', x: 140, y: 372 },
+  { type: '2', x: 300, y: 372 },
+  { type: '3', x: 460, y: 372 },
+  { type: '4', x: 620, y: 372 },
+  { type: '5', x: 780, y: 372 },
+  { type: '6', x: 320, y: 440 },
+  { type: '7', x: 480, y: 440 },
+  { type: 'N', x: 800, y: 444 },
+  { type: '@', x: 620, y: 452 },
+]
+
 export default class Hub extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite
   private walls!: Phaser.Physics.Arcade.StaticGroup
@@ -108,46 +130,25 @@ export default class Hub extends Phaser.Scene {
 
   private buildWorld(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
+    // Full-scene painted ward (the art direction proven in the sibling project). Fills the play
+    // area above the 60px HUD; the character walks the painted floor, confined by invisible bounds.
+    this.add.image(0, 0, 'bg_ward').setOrigin(0).setDisplaySize(GAME_W, GAME_H - 60).setDepth(0)
     this.walls = this.physics.add.staticGroup()
-    const floorG = this.add.graphics().setDepth(0)
-    const shadowG = this.add.graphics().setDepth(1)
-    const wallG = this.add.graphics().setDepth(4)
+    this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
 
-    // pass 1: floors + walls (with depth + cast shadows)
-    for (let ty = 0; ty < LAYOUT.length; ty++) {
-      for (let tx = 0; tx < LAYOUT[ty].length; tx++) {
-        const x = tx * TILE
-        const y = ty * TILE
-        if (LAYOUT[ty][tx] === '#') {
-          const w = this.walls.create(x + TILE / 2, y + TILE / 2, 'tile_wall') as Phaser.Physics.Arcade.Sprite
-          w.setVisible(false).refreshBody() // collision only; visuals drawn below
-          this.drawWall(wallG, shadowG, tx, ty, x, y)
-        } else {
-          floorG.fillStyle(this.floorTint(tx, ty), 1).fillRect(x, y, TILE, TILE)
-          floorG.lineStyle(1, PAL.wardSeam, 0.16).strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1)
-        }
+    for (const s of STATIONS) {
+      if (s.type === '@') {
+        this.spawnPlayer(s.x, s.y)
+      } else if (s.type === 'N') {
+        this.npc = { x: s.x, y: s.y }
+        this.add.image(s.x, s.y - 6, 'npc_onc').setDepth(8)
+        const tag = this.add.rectangle(s.x, s.y - 32, 70, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(8)
+        label(this, s.x, s.y - 32, 'Dr. Okafor', 10, PAL.muted).setDepth(9)
+        tag.setData('x', s.x)
+      } else {
+        this.makeStation(s.type, s.x, s.y)
       }
     }
-
-    // pass 2: stations, npc, player (above floor/walls)
-    for (let ty = 0; ty < LAYOUT.length; ty++) {
-      for (let tx = 0; tx < LAYOUT[ty].length; tx++) {
-        const ch = LAYOUT[ty][tx]
-        const x = tx * TILE
-        const y = ty * TILE
-        if (ch === '@') {
-          this.spawnPlayer(x + TILE / 2, y + TILE / 2)
-        } else if (ch === 'N') {
-          this.npc = { x: x + TILE / 2, y: y + TILE / 2 }
-          this.add.image(this.npc.x, this.npc.y - 4, 'npc_onc').setDepth(9)
-          label(this, this.npc.x, this.npc.y - 30, 'Dr. Okafor', 11, PAL.muted)
-        } else if (ch in DOOR_META) {
-          this.makeStation(ch as Door['type'], x, y)
-        }
-      }
-    }
-
-    this.decorate()
   }
 
   // A wood-trimmed wall block: lit top cap, trim highlight, dark skirting, and a soft shadow cast
@@ -161,21 +162,21 @@ export default class Hub extends Phaser.Scene {
     if (this.tileAt(tx, ty + 1) !== '#') shadowG.fillStyle(0x000000, 0.18).fillRect(x, y + TILE, TILE, 9)
   }
 
+  // A door marker sitting on the painted floor: a small arched doorway in the case accent, with a
+  // compact name plate. The proximity prompt still shows "Press E — name" when you walk up.
   private makeStation(type: Door['type'], x: number, y: number): void {
     const meta = DOOR_META[type]
-    const cx = x + TILE / 2
-    const cy = y + TILE / 2
-    const office = type === 'T' || type === 'L' || type === 'Y'
-    if (office) this.drawDesk(cx, cy, meta.color)
-    else this.drawBed(cx, cy, meta.color)
-
-    // hanging sign above the station
-    const sign = this.add.container(cx, y - (office ? 12 : 30)).setDepth(11)
-    const plate = this.add.rectangle(0, 0, meta.name.length * 6.6 + 16, 19, PAL.ink, 0.94).setStrokeStyle(1, meta.color)
-    const txt = this.add.text(0, 0, meta.name, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5)
-    sign.add([plate, txt])
-
-    this.doors.push({ type, x: cx, y: cy, name: meta.name, sign })
+    const cont = this.add.container(x, y).setDepth(6)
+    const shadow = this.add.ellipse(0, 15, 40, 11, 0x000000, 0.24)
+    const frame = this.add.rectangle(0, -2, 34, 42, 0x5a4632).setStrokeStyle(2, meta.color)
+    const leaf = this.add.rectangle(0, 0, 24, 34, 0x241f2e).setStrokeStyle(1, meta.color)
+    const arch = this.add.rectangle(0, -20, 24, 8, meta.color, 0.85)
+    const knob = this.add.circle(7, 2, 2.5, meta.color)
+    const plateW = meta.name.length * 6 + 12
+    const plate = this.add.rectangle(0, -36, plateW, 15, PAL.ink, 0.9).setStrokeStyle(1, meta.color)
+    const txt = this.add.text(0, -36, meta.name, { fontFamily: FONT, fontSize: '10px', color: css(PAL.cream) }).setOrigin(0.5)
+    cont.add([shadow, frame, leaf, arch, knob, plate, txt])
+    this.doors.push({ type, x, y, name: meta.name, sign: cont })
   }
 
   // A patient bed on its own floor bay. Uses the pixel-art sprite when present; the case accent

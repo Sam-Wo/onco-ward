@@ -82,6 +82,50 @@ const ASSETS = [
     size: { width: 56, height: 32 },
     prompt: 'a single wooden waiting-room bench with a backrest seen from a top-down three-quarter view, long and low, centered, plain dark background',
   },
+
+  // Thematic room furniture — so the offices read as DIFFERENT rooms (library vs pharmacy vs board).
+  {
+    key: 'prop_bookshelf',
+    path: 'assets/props/prop_bookshelf.png',
+    size: { width: 48, height: 64 },
+    prompt:
+      'a tall wooden bookshelf fully stocked with rows of colourful books and a few folders, seen from a top-down three-quarter view, centered, plain dark background',
+  },
+  {
+    key: 'prop_pharmacy_shelf',
+    path: 'assets/props/prop_pharmacy_shelf.png',
+    size: { width: 48, height: 64 },
+    prompt:
+      'a white pharmacy shelving unit stocked with neat rows of medicine bottles, pill boxes and vials in green and white, seen from a top-down three-quarter view, centered, plain dark background',
+  },
+  {
+    key: 'prop_conf_table',
+    path: 'assets/props/prop_conf_table.png',
+    size: { width: 80, height: 56 },
+    prompt:
+      'a long oval conference meeting table with a dark polished wood surface and a few papers and coffee cups on it, seen from a top-down three-quarter view, centered, plain dark background',
+  },
+  {
+    key: 'prop_lightbox',
+    path: 'assets/props/prop_lightbox.png',
+    size: { width: 48, height: 40 },
+    prompt:
+      'a wall-mounted medical lightbox viewing panel showing a glowing greyscale x-ray of a chest, bright backlit, seen straight from the front, centered, plain dark background',
+  },
+  {
+    key: 'prop_reception',
+    path: 'assets/props/prop_reception.png',
+    size: { width: 80, height: 48 },
+    prompt:
+      'a curved hospital reception desk counter in light wood with a computer monitor and a small sign, seen from a top-down three-quarter view, centered, plain dark background',
+  },
+  {
+    key: 'prop_cabinet',
+    path: 'assets/props/prop_cabinet.png',
+    size: { width: 40, height: 48 },
+    prompt:
+      'a white medical supply cabinet with drawers, a glass upper door and a small red cross, seen from a top-down three-quarter view, centered, plain dark background',
+  },
 ]
 
 async function exists(p) { try { await access(p); return true } catch { return false } }

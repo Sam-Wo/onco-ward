@@ -1,0 +1,125 @@
+// generate-backgrounds.mjs — full-scene pixel-art room BACKGROUNDS via Imagen, the approach proven
+// in the sibling "weathering" game (tools/generate-art.mjs there). Instead of tiling a ward from
+// tiny sprites (generic, sterile), we generate one cohesive hand-painted scene per room and walk the
+// character on top of an invisible collision layer. A locked style PREFIX (palette + light + shape
+// language) is what keeps every room reading as one game.
+//
+//   node tools/generate-backgrounds.mjs --list
+//   node tools/generate-backgrounds.mjs --only bg_ward,bg_library
+//   node tools/generate-backgrounds.mjs --fast        # cheaper Imagen 4 Fast drafts
+//
+// GEMINI_API_KEY comes from .env. Imagen outputs ~1K–2K px 16:9; we use it scaled to the 960×540
+// design resolution in-engine (Phaser), so no manual downscale step.
+
+import { mkdir, writeFile, access } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+
+const ROOT = resolve(import.meta.dirname, '..')
+try { process.loadEnvFile(resolve(ROOT, '.env')) } catch {}
+
+const args = { only: null, force: process.argv.includes('--force'), list: process.argv.includes('--list'), fast: process.argv.includes('--fast') }
+const onlyIdx = process.argv.indexOf('--only')
+if (onlyIdx >= 0) args.only = process.argv[onlyIdx + 1].split(',').map((s) => s.trim())
+
+// The STYLE PILLAR. A warm, human hospital (our own flavour — livelier than weathering's hushed
+// palette) rendered as cozy hand-painted pixel art. Locking the palette + light + shapes is what
+// makes ward / office / pharmacy read as one place. NB: do NOT add a "no text" negative clause —
+// Imagen has no negative field and renders forbidden words as text; a concrete scene is the defence.
+const PREFIX =
+  'cozy hand-painted pixel art, warm and inviting, Stardew-Valley-adjacent; a friendly modern hospital ' +
+  'that feels human and calm, NOT cold or sterile; soft muted-but-warm palette using mainly these ' +
+  'colours: warm cream #f3ead6, oatmeal #e5d6bd, honey wood #a9855e, walnut #6f5237, soft teal #7bb0a8, ' +
+  'sage #9cc4a2, sky blue #9bc0dd, slate #3f4a58, soft coral #e0917a, gentle amber #e7c485; rounded ' +
+  'readable shapes; soft even top-left lighting with gentle long shadows; low contrast; clean pixel ' +
+  'clusters, no dithering noise. SUBJECT: '
+
+// Top-down 3/4 so the character can walk the floor. A clear open floor in the lower-middle is where
+// the player and interaction stations go, so keep furniture toward the walls.
+const HINT =
+  '. Seen from a top-down three-quarter view, a clear open warm-wood floor across the lower-middle for ' +
+  'walking, furniture arranged along the walls, full-bleed interior with no people, wide 16:9.'
+
+const ASSETS = [
+  {
+    key: 'bg_ward',
+    path: 'assets/backgrounds/bg_ward.png',
+    prompt:
+      'a warm inviting hospital ward, a bright central walkway with a couple of tidy made patient beds in ' +
+      'cozy alcoves along the sides, potted plants, tall windows spilling soft daylight, framed pictures, a ' +
+      'rug, warm wooden floor, welcoming and human',
+  },
+  {
+    key: 'bg_tumorboard',
+    path: 'assets/backgrounds/bg_tumorboard.png',
+    prompt:
+      'a tumor-board meeting room, a long oval conference table with soft chairs around it, wall-mounted ' +
+      'backlit lightboxes glowing with greyscale scans, a whiteboard, a shelf of folders, warm lamplight, ' +
+      'calm and collegial',
+  },
+  {
+    key: 'bg_library',
+    path: 'assets/backgrounds/bg_library.png',
+    prompt:
+      'a cozy medical library and reading room, tall wooden bookshelves packed with colourful books lining ' +
+      'the walls, a reading table with a green banker lamp, a comfy armchair, a small ladder, warm and quiet',
+  },
+  {
+    key: 'bg_pharmacy',
+    path: 'assets/backgrounds/bg_pharmacy.png',
+    prompt:
+      'a friendly hospital pharmacy, a light-wood dispensing counter across the back, tall shelving units ' +
+      'neatly stocked with rows of medicine bottles pill boxes and vials, a small set of drawers, a potted ' +
+      'plant, tidy and calm',
+  },
+  {
+    key: 'bg_patient_room',
+    path: 'assets/backgrounds/bg_patient_room.png',
+    prompt:
+      'a warm single patient room, one neatly made hospital bed with a soft blanket, a bedside cabinet with ' +
+      'a small lamp and a vase of flowers, a big window with soft daylight and a plant, a visitor chair, ' +
+      'reassuring and homely',
+  },
+  {
+    key: 'bg_lobby',
+    path: 'assets/backgrounds/bg_lobby.png',
+    prompt:
+      'a welcoming hospital entrance lobby, a curved reception desk with a small potted plant, soft waiting ' +
+      'chairs and a low table with a magazine, big glass entrance doors letting in warm daylight, a wall ' +
+      'clock and a friendly directory board, warm wooden floor',
+  },
+]
+
+async function exists(p) { try { await access(p); return true } catch { return false } }
+
+async function imagen(prompt) {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) throw new Error('GEMINI_API_KEY not set in .env')
+  const model = args.fast ? 'imagen-4.0-fast-generate-001' : 'imagen-4.0-generate-001'
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:predict`
+  const body = { instances: [{ prompt }], parameters: { sampleCount: 1, aspectRatio: '16:9' } }
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) })
+  if (!res.ok) throw new Error(`Imagen ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  const json = await res.json()
+  const b64 = json?.predictions?.[0]?.bytesBase64Encoded
+  if (!b64) throw new Error('Imagen: no image in response')
+  return Buffer.from(b64, 'base64')
+}
+
+let list = ASSETS
+if (args.only) list = list.filter((a) => args.only.includes(a.key))
+if (args.list) { for (const a of list) console.log(`  ${a.key.padEnd(18)} -> ${a.path}`); process.exit(0) }
+
+let ok = 0, skipped = 0, failed = 0
+for (const a of list) {
+  const out = resolve(ROOT, a.path)
+  if (!args.force && (await exists(out))) { console.log(`· skip ${a.key}`); skipped++; continue }
+  try {
+    process.stdout.write(`… imagen ${a.key} `)
+    const png = await imagen(PREFIX + a.prompt + HINT)
+    await mkdir(dirname(out), { recursive: true })
+    await writeFile(out, png)
+    console.log(`✓ (${(png.length / 1024).toFixed(0)} KB) ${a.path}`)
+    ok++
+  } catch (e) { console.log(`✗ ${e.message}`); failed++ }
+}
+console.log(`\nDone: ${ok} generated, ${skipped} skipped, ${failed} failed.`)
