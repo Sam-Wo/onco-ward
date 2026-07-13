@@ -129,6 +129,52 @@ const CARDS: Card[] = [
       'between sessions and the tumour reoxygenates. Hypoxic tumour regions are relatively radioresistant, ' +
       'because oxygen is needed to "fix" the radiation-induced DNA damage.',
   },
+
+  // ---- Drivers & targets: the molecular biology behind the cases ----
+  {
+    id: 'her2_amp',
+    title: 'HER2 amplification',
+    subtitle: 'A growth receptor in overdrive',
+    body:
+      'HER2 (ERBB2) is a receptor tyrosine kinase on the cell surface. When its gene is amplified — many ' +
+      'extra copies — the receptor is massively over-expressed and the growth pathways it drives fire far ' +
+      'too strongly, pushing relentless proliferation. That over-expression is exactly what makes it a ' +
+      'target: abundant and specific enough for an anti-HER2 antibody (or an antibody-drug conjugate) to ' +
+      'home in on. It is scored on tissue by immunohistochemistry (0 to 3+) and FISH.',
+  },
+  {
+    id: 'braf_v600e',
+    title: 'BRAF V600E',
+    subtitle: 'A jammed MAPK growth switch',
+    body:
+      'BRAF is a kinase in the MAPK growth cascade: a surface receptor activates RAS, which activates BRAF, ' +
+      'then MEK, then ERK, which tells the nucleus to divide. A V600E point mutation locks BRAF in the "on" ' +
+      'state, so the cascade fires continuously with no upstream signal — constant proliferation. It is ' +
+      'found in roughly half of melanomas and is directly targetable with BRAF/MEK inhibitors, though highly ' +
+      'immunogenic melanomas often lead with immunotherapy instead.',
+  },
+  {
+    id: 'kras_mut',
+    title: 'KRAS mutation',
+    subtitle: 'The switch upstream of the pathway',
+    body:
+      'KRAS sits at the top of the same MAPK cascade, just under the receptor. An activating KRAS mutation ' +
+      '(e.g. G12) jams that switch on, driving growth — and because the signal now originates downstream of ' +
+      'the receptor, it makes anti-EGFR antibodies useless (no point blocking a receptor the tumour has ' +
+      'bypassed). KRAS has long been hard to drug directly, which is why KRAS-mutant tumours often lean on a ' +
+      'cytotoxic-chemotherapy backbone.',
+  },
+  {
+    id: 'sstr2',
+    title: 'Somatostatin receptor 2 (SSTR2)',
+    subtitle: 'Image it, then irradiate it',
+    body:
+      'SSTR2 is over-expressed on well-differentiated neuroendocrine tumours, and it is the basis of ' +
+      'theranostics: label a somatostatin-analogue peptide with a diagnostic isotope (Ga-68) to IMAGE where ' +
+      'the receptor is on PET, then label the same peptide with a therapeutic isotope (Lu-177) to irradiate ' +
+      'those exact cells from within — radioligand therapy. Receptor density predicts response; SSTR can ' +
+      'downregulate over cycles, a route to resistance.',
+  },
 ]
 
 // Per-card accent colour (from the locked palette) — purely cosmetic, to give the grid variety.
@@ -142,10 +188,32 @@ const ACCENT: Record<string, number> = {
   rlt: PAL.decoyB,
   surgery: PAL.good,
   radiation: PAL.warn,
+  her2_amp: PAL.tumor,
+  braf_v600e: PAL.decoyB,
+  kras_mut: PAL.decoyA,
+  sstr2: PAL.antigen,
 }
 
-// Which minigame each card can launch as practice (the "simulator"). Concept-only cards (e.g.
-// antigen_heterogeneity) have no game and just read.
+// Which case unlocks each card — a card becomes readable once that case is complete (in addition to
+// any earlier in-game unlock). This is the fix for "cleared everything but cards stay locked".
+const CARD_CASE: Record<string, string> = {
+  mab_adcc: 'her2_breast',
+  antigen_heterogeneity: 'her2_breast',
+  adc_bystander: 'her2_breast',
+  her2_amp: 'her2_breast',
+  car_t: 'bcell_all',
+  checkpoint: 'melanoma_checkpoint',
+  braf_v600e: 'melanoma_checkpoint',
+  chemo: 'crc_hcc',
+  kras_mut: 'crc_hcc',
+  rlt: 'nen_sstr',
+  sstr2: 'nen_sstr',
+  surgery: 'sarcoma_surgery',
+  radiation: 'pancreatic_rt',
+}
+
+// Which minigame each card can launch as practice (the "simulator"). Concept/driver cards have no
+// game and just read.
 const CARD_SCENE: Record<string, string> = {
   mab_adcc: 'MabRoom',
   adc_bystander: 'AdcRoom',
@@ -172,6 +240,7 @@ export default class LibraryRoom extends Phaser.Scene {
     this.modalOpen = false
     this.entryObjs = []
     this.browsing = false
+    this.syncCodex()
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
@@ -190,6 +259,14 @@ export default class LibraryRoom extends Phaser.Scene {
     }).setDepth(20)
 
     this.showEntry()
+  }
+
+  // Reveal a card once its case is complete (so clearing a case unlocks its mechanism card).
+  private syncCodex(): void {
+    for (const card of CARDS) {
+      const caseId = CARD_CASE[card.id]
+      if (caseId && State.case(caseId).complete) State.unlockCodex(card.id)
+    }
   }
 
   private showEntry(): void {

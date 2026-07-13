@@ -227,20 +227,40 @@ export default class TumorBoard extends Phaser.Scene {
   }
 
   private buildCampaignComplete(): void {
-    label(this, GAME_W / 2, 54, 'Every case on the board is closed', 13, PAL.muted)
-    const w = 580
-    const h = 210
+    label(this, GAME_W / 2, 52, 'Every case on the board is closed', 13, PAL.muted)
+    const w = 640
+    const h = 344
     const cx = GAME_W / 2
-    const cy = 220
+    const cy = 274
     panel(this, cx, cy, w, h)
-    label(this, cx, cy - 44, 'All cases cleared ✓', 22, PAL.good)
+    label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward — seven cancers, seven treatment modalities.', 13, PAL.cream)
+    label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
+
+    const items = [
+      'Monoclonal antibodies & ADCC',
+      'Antibody-drug conjugates',
+      'CAR-T cell therapy',
+      'Checkpoint immunotherapy',
+      'Cytotoxic chemotherapy',
+      'Radioligand therapy',
+      'Surgical resection',
+      'Radiotherapy',
+    ]
+    const colX = [cx - w / 2 + 40, cx + 20]
+    items.forEach((it, i) => {
+      const x = colX[i < 4 ? 0 : 1]
+      const y = cy - 66 + (i % 4) * 22
+      label(this, x, y, `✓  ${it}`, 13, PAL.good, 0)
+    })
+
     paragraph(
       this,
-      cx - w / 2 + 26,
-      cy - 4,
-      'Five modalities, five resistance stories. Use New Game on the ward to run it again, or dip back into any room.',
-      w - 52,
-      14,
+      cx - w / 2 + 30,
+      cy + 34,
+      'The through-line: every tumour evolved, so no single therapy held forever — you matched the mechanism to the biology and stayed ahead of the resistance. Revisit any mechanism in the Library, replay any game from there, or hit New Game on the ward to run the whole board again.',
+      w - 60,
+      13,
       PAL.muted,
     )
   }
