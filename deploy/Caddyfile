@@ -1,0 +1,19 @@
+# Static file server for Onco-Ward. TLS is terminated by Cloudflare at the edge, so plain :80 here.
+#
+# IMPORTANT — split caching (this is the fix vs. a blanket 1-year immutable cache):
+#   • /assets/*  — Vite fingerprints these filenames (main-<hash>.js, bg_ward-<hash>.png), so a new
+#     build produces new names. They can be cached FOREVER and immutable.
+#   • everything else (index.html) — must revalidate, or returning players stay stuck on an old build
+#     because index.html is what points at the current hashed asset names. Never immutable-cache it.
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@notassets not path /assets/*
+	header @notassets Cache-Control "no-cache"
+
+	file_server
+}

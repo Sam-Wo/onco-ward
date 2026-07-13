@@ -1,0 +1,15 @@
+# Serves the built game (../dist) via Caddy on localhost:8080 — the origin the Cloudflare Tunnel
+# points at (see domain-cloudflare-homelab-setup.md §3/§4). Build first, then bring this up:
+#   npm run build            # from the repo root → produces ../dist
+#   docker compose up -d     # from this deploy/ folder
+# Re-deploy after changes = re-run `npm run build`; Caddy serves the new dist immediately (the
+# ../dist mount is read live), and the hashed filenames make Cloudflare fetch the new assets.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '8080:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../dist:/srv:ro
