@@ -40,7 +40,7 @@ export class BindingFit {
 
     // Legend: name each part exactly once, colour-coded to the shapes below (no per-column labels).
     this.legend(c, this.x + 22, this.y + 44, 'knob', PAL.antigen, 'epitope — the target patch on the antigen (HER2)')
-    this.legend(c, this.x + 22, this.y + 66, 'pocket', PAL.antibody, 'paratope — the matching pocket on the antibody')
+    this.legend(c, this.x + 22, this.y + 66, 'pocket', PAL.antibody, 'paratope — the antibody’s own binding tip (on a Fab arm)')
 
     const memY = this.y + this.h - 100
     this.column(c, this.x + this.w * 0.28, memY, { epitope: 'knob', fits: true, title: 'HER2 (the target)' })
@@ -86,46 +86,54 @@ export class BindingFit {
     const s = this.scene
     const epiY = memY - 58 // where the epitope sits on top of the receptor stalk
 
+    // The receptor sits under the antibody's LEFT Fab arm (off-centre) so that arm can grip it while
+    // the right arm stays free — a real IgG is bivalent, with two separate Fab tips.
+    const rx = cx - 22
+
     // cell membrane + receptor stalk
     const g = s.add.graphics().setDepth(2)
     g.fillStyle(PAL.scrub, 0.85).fillRect(cx - 64, memY, 128, 6)
     g.fillStyle(PAL.scrub, 0.14).fillRect(cx - 64, memY + 6, 128, 12) // faint cytoplasm under the membrane
-    g.fillStyle(PAL.tumor, 0.9).fillRect(cx - 4, epiY, 8, memY - epiY) // receptor stalk (tumour colour)
+    g.fillStyle(PAL.tumor, 0.9).fillRect(rx - 4, epiY, 8, memY - epiY) // receptor stalk (tumour colour)
     c.add(g)
 
     // epitope shape on top of the receptor
     const epi = s.add.graphics().setDepth(3)
-    if (o.epitope === 'knob') epi.fillStyle(PAL.antigen, 1).fillCircle(cx, epiY, 12)
-    else epi.fillStyle(PAL.decoyA, 1).fillRoundedRect(cx - 12, epiY - 12, 24, 24, 3)
+    if (o.epitope === 'knob') epi.fillStyle(PAL.antigen, 1).fillCircle(rx, epiY, 12)
+    else epi.fillStyle(PAL.decoyA, 1).fillRoundedRect(rx - 12, epiY - 12, 24, 24, 3)
     c.add(epi)
 
-    // The antibody: a clear Y — a short Fc tail and two Fab arms that converge to a single binding
-    // TIP. That tip IS the paratope (the antibody's own antigen-binding site), shaped to receive the
-    // epitope. Drawn as one connected unit, reaching down onto the receptor. Lifted with a gap on a
-    // non-match.
-    const tipY = o.fits ? epiY - 13 : epiY - 34 // the paratope tip, just above the epitope
-    const topY = tipY - 44 // where the Fab arms spread and the Fc tail begins
+    // The antibody: a proper Y. A hinge joins an Fc tail (pointing up) and TWO separate Fab arms that
+    // splay down to their own tips. Each Fab tip is a paratope (the antibody's binding site); the left
+    // one grips the receptor's epitope, the right stays free. Lifted with a gap on a non-match.
+    const tipY = o.fits ? epiY - 13 : epiY - 34 // the binding (left) Fab tip, just above the epitope
+    const hingeY = tipY - 34
+    const rtx = cx + 24 // the free right Fab tip
     const ab = s.add.graphics().setDepth(4)
     ab.lineStyle(7, PAL.antibody, 1)
-    ab.lineBetween(cx - 22, topY, cx, tipY) // left Fab arm
-    ab.lineBetween(cx + 22, topY, cx, tipY) // right Fab arm
-    ab.lineBetween(cx, topY + 4, cx, topY - 18) // Fc tail
-    ab.fillStyle(PAL.antibody, 1).fillCircle(cx - 22, topY, 4).fillCircle(cx + 22, topY, 4).fillCircle(cx, topY - 18, 4)
-    // the paratope: a rounded head at the tip with a concave notch carved into its underside
-    ab.fillStyle(PAL.antibody, 1).fillCircle(cx, tipY, 12)
+    ab.lineBetween(cx, hingeY, rx, tipY) // left Fab arm → the receptor
+    ab.lineBetween(cx, hingeY, rtx, tipY) // right Fab arm → free (splayed)
+    ab.lineBetween(cx, hingeY, cx, hingeY - 26) // Fc tail, up from the hinge
+    ab.fillStyle(PAL.antibody, 1)
+    ab.fillCircle(cx, hingeY, 6) // the hinge joint — connects Fc + both arms
+    ab.fillCircle(cx, hingeY - 26, 5) // Fc tip
+    ab.fillCircle(rtx, tipY, 6) // free Fab tip
+    ab.fillCircle(rx, tipY, 11) // binding Fab tip = the paratope head
     c.add(ab)
+    // carve a concave notch into the underside of the paratope head so it cups the epitope
     const notch = s.add.graphics().setDepth(5)
-    notch.fillStyle(PAL.ink, 1).fillCircle(cx, tipY + 11, 13) // carve the notch (opens toward the epitope)
-    notch.lineStyle(1.5, PAL.cream, 0.6).beginPath()
-    notch.arc(cx, tipY + 11, 13, Math.PI, Math.PI * 2, true).strokePath()
+    notch.fillStyle(PAL.ink, 1).fillCircle(rx, tipY + 10, 12)
+    notch.lineStyle(1.5, PAL.cream, 0.55).beginPath()
+    notch.arc(rx, tipY + 10, 12, Math.PI, Math.PI * 2, true)
+    notch.strokePath()
     c.add(notch)
 
     // redraw a matching knob ON TOP so it visibly nests in the paratope notch
     if (o.fits) {
       const knob = s.add.graphics().setDepth(6)
-      knob.fillStyle(PAL.antigen, 1).fillCircle(cx, epiY, 12)
+      knob.fillStyle(PAL.antigen, 1).fillCircle(rx, epiY, 12)
       c.add(knob)
-      const ring = s.add.circle(cx, epiY - 6, 22).setStrokeStyle(2.5, PAL.good, 0.9).setDepth(6)
+      const ring = s.add.circle(rx, epiY - 6, 20).setStrokeStyle(2.5, PAL.good, 0.9).setDepth(6)
       s.tweens.add({ targets: ring, scale: 1.16, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 })
       s.tweens.add({ targets: [ab, notch], y: '-=3', duration: 700, yoyo: true, repeat: -1 })
       c.add([ring, this.verdict(cx, memY + 18, 'binds  ✓', PAL.good)])
@@ -133,7 +141,7 @@ export class BindingFit {
       // a red gap between the square epitope and the round paratope notch
       const gap = s.add.graphics().setDepth(6)
       gap.lineStyle(2, PAL.bad, 0.9)
-      gap.lineBetween(cx - 15, tipY + 14, cx - 15, epiY - 13).lineBetween(cx + 15, tipY + 14, cx + 15, epiY - 13)
+      gap.lineBetween(rx - 15, tipY + 13, rx - 15, epiY - 13).lineBetween(rx + 15, tipY + 13, rx + 15, epiY - 13)
       c.add([gap, this.verdict(cx, memY + 18, 'no bind  ✗', PAL.bad)])
     }
 
