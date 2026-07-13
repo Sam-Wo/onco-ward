@@ -10,12 +10,13 @@ import { PAL, TILE } from '../config'
 // The key→file map is the single source of truth for "what art can be swapped in"; art/assets.json
 // (the generator manifest) mirrors these keys.
 
-// Real-art lookup: every PNG under /assets, keyed by URL, resolved eagerly by Vite.
-const ART_FILES = import.meta.glob('../../assets/**/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>
+// Real-art lookup. The big art (backgrounds/histology/imaging) SHIPS as .webp only — its .png
+// sources stay in the repo but are deliberately NOT globbed here, so Vite never emits the heavy PNGs.
+// The small alpha art (sprites/tiles/props) ships as .png (hard pixel edges, kept lossless). The
+// loader prefers a .webp match, falling back to a .png. Regenerate art → re-run optimize-assets.mjs.
+const ART_WEBP = import.meta.glob('../../assets/**/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const ART_PNG = import.meta.glob('../../assets/{sprites,tiles,props}/**/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const ART_FILES: Record<string, string> = { ...ART_PNG, ...ART_WEBP }
 
 // textureKey -> path suffix we expect it at (matched against ART_FILES keys).
 const ART_MAP: Record<string, string> = {
@@ -56,8 +57,10 @@ export default class Boot extends Phaser.Scene {
   }
 
   preload(): void {
+    const files = Object.entries(ART_FILES)
     for (const [key, suffix] of Object.entries(ART_MAP)) {
-      const hit = Object.entries(ART_FILES).find(([p]) => p.endsWith(suffix))
+      const webp = suffix.replace(/\.png$/i, '.webp')
+      const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
       if (hit) this.load.image(key, hit[1])
     }
   }
