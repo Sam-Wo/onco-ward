@@ -55,16 +55,19 @@ const ASSETS = [
     key: 'bg_tumorboard',
     path: 'assets/backgrounds/bg_tumorboard.png',
     prompt:
-      'a tumor-board meeting room, a long oval conference table with soft chairs around it, wall-mounted ' +
-      'backlit lightboxes glowing with greyscale scans, a whiteboard, a shelf of folders, warm lamplight, ' +
-      'calm and collegial',
+      'a large bright hospital tumor-board conference room, tall windows along the back wall letting in soft ' +
+      'daylight, a long oval conference table with office chairs around it in the middle of the room, a big ' +
+      'wall-mounted flat presentation screen showing a greyscale medical scan, a whiteboard beside it, a ' +
+      'potted plant in the corner, warm wood floor, clean and professional',
   },
   {
     key: 'bg_library',
     path: 'assets/backgrounds/bg_library.png',
     prompt:
-      'a cozy medical library and reading room, tall wooden bookshelves packed with colourful books lining ' +
-      'the walls, a reading table with a green banker lamp, a comfy armchair, a small ladder, warm and quiet',
+      'a hospital medical library and study room with a pale clean tiled floor, tall bookshelves packed with ' +
+      'colourful medical textbooks and journals lining the walls, two study desks with computers and green ' +
+      'desk lamps, a couple of framed anatomical charts on the wall, a small trolley of books, tidy, quiet ' +
+      'and professional, a little clinical',
   },
   {
     key: 'bg_pharmacy',
@@ -95,10 +98,10 @@ const ASSETS = [
     key: 'bg_wardhall',
     path: 'assets/backgrounds/bg_wardhall.png',
     prompt:
-      'a warm welcoming hospital corridor with a pale clean mint-grey clinical tiled floor, a row of FIVE ' +
-      'evenly-spaced wooden patient-room doors each with a small numbered sign placard set into the ' +
-      'wood-panelled back wall, sage-green upper wall, potted plants and framed nature pictures between the ' +
-      'doors, soft daylight, a wide clear tiled floor across the whole front for walking, calm and tidy',
+      'a warm welcoming hospital corridor with a pale clean mint-grey clinical tiled floor, a row of four ' +
+      'evenly-spaced wooden patient-room doors each with a small blank sign placard set into the wood-panelled ' +
+      'back wall, sage-green upper wall, potted plants and framed nature pictures between the doors, soft ' +
+      'daylight, a wide clear tiled floor across the whole front for walking, calm and tidy',
   },
   {
     key: 'bg_lobby',
@@ -137,7 +140,7 @@ for (const a of list) {
   if (!args.force && (await exists(out))) { console.log(`· skip ${a.key}`); skipped++; continue }
   try {
     process.stdout.write(`… imagen ${a.key} `)
-    const png = await imagen(PREFIX + a.prompt + HINT)
+    const png = await imagen(PREFIX + a.prompt + (a.hint ?? HINT))
     await mkdir(dirname(out), { recursive: true })
     await writeFile(out, png)
     console.log(`✓ (${(png.length / 1024).toFixed(0)} KB) ${a.path}`)

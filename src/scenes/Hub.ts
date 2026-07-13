@@ -56,8 +56,8 @@ const LOBBY: SceneCfg = {
   bg: 'bg_lobby',
   floor: { x: 70, y: 300, w: 820, h: 178 },
   stations: [
-    { type: 'C', x: 770, y: 322 },
-    { type: '@', x: 470, y: 432 },
+    { type: 'C', x: 250, y: 312 }, // in front of the painted sliding doors (top-left)
+    { type: '@', x: 470, y: 448 },
   ],
 }
 
@@ -80,18 +80,20 @@ const CORRIDOR: SceneCfg = {
 // furniture, so nothing clips. A "← Corridor" pad returns to the hub.
 const WARD: SceneCfg = {
   bg: 'bg_wardhall',
-  floor: { x: 30, y: 288, w: 900, h: 190 },
+  floor: { x: 30, y: 262, w: 900, h: 216 },
   stations: [
-    { type: 'P', x: 167, y: 308 },
-    { type: '2', x: 385, y: 308 },
-    { type: '3', x: 614, y: 308 },
-    { type: '4', x: 835, y: 308 },
-    { type: '5', x: 275, y: 400 },
-    { type: '6', x: 500, y: 400 },
-    { type: '7', x: 745, y: 400 },
-    { type: 'B', x: 66, y: 330 },
-    { type: 'N', x: 905, y: 402 },
-    { type: '@', x: 470, y: 456 },
+    // back row — one pad in front of each of the four painted doors
+    { type: 'P', x: 150, y: 288 },
+    { type: '2', x: 360, y: 288 },
+    { type: '3', x: 560, y: 288 },
+    { type: '4', x: 775, y: 288 },
+    // front row — the remaining three cases as bays in the aisle
+    { type: '5', x: 255, y: 404 },
+    { type: '6', x: 460, y: 404 },
+    { type: '7', x: 668, y: 404 },
+    { type: 'B', x: 66, y: 300 },
+    { type: 'N', x: 885, y: 400 },
+    { type: '@', x: 450, y: 456 },
   ],
 }
 

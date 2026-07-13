@@ -52,6 +52,9 @@ export default class TumorBoard extends Phaser.Scene {
     this.choiceGroup = []
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
+    // The painted board room sits behind a dim scrim so the briefing panels stay legible.
+    if (this.textures.exists('bg_tumorboard')) this.add.image(0, 0, 'bg_tumorboard').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.68).setOrigin(0)
     label(this, GAME_W / 2, 30, 'TUMOR BOARD', 22, PAL.scrub)
 
     new Button(this, {
