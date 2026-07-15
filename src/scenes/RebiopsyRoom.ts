@@ -166,10 +166,14 @@ export default class RebiopsyRoom extends Phaser.Scene {
   private runDialogue(): void {
     new Dialog(this).run(
       [
+        { text: t('rebiopsy.dayslater') }, // name the time-skip — the relapse matured on a later day
         { name: 'Dana R.', text: t('rebiopsy.dana1') },
+        { name: 'Dana R.', text: t('rebiopsy.dana1b') },
         { text: t('rebiopsy.clin1') },
+        { text: t('rebiopsy.clin1b') },
         { name: 'Dana R.', text: t('rebiopsy.dana2') },
         { text: t('rebiopsy.clin2') },
+        { name: 'Dana R.', text: t('rebiopsy.dana2b') },
       ],
       () => this.showDecision(),
       'portrait_dana',

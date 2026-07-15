@@ -83,54 +83,61 @@ export const en = {
   'howto.tki.goal': 'Drive the blast burden down and hold it — even after the T315I mutation.',
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
-  'relapse.title': 'PATIENT ROOM 2 — RELAPSE',
-  'relapse.subtitle': 'Milo’s B-ALL is back after CAR-T — read the marrow before you choose.',
+  'relapse.title': 'PATIENT ROOM 2 · RELAPSE',
+  'relapse.subtitle': 'Milo’s B-ALL is back after CAR-T. Read the marrow before you choose.',
   'relapse.cap1': 'Remission: a few CAR-T cells patrol an almost-empty marrow.',
-  'relapse.cap2': 'Months on — the CAR-T cells didn’t persist, and fade away.',
-  'relapse.cap3': 'The disease regrows — and the blasts still carry CD19 (cyan). Antigen RETAINED.',
-  'relapse.milo1': '“The fevers stayed away for months, doctor… but I’ve gone all tired again. Mum says my counts slipped.”',
+  'relapse.cap2': 'Months on, the CAR-T cells fail to persist and fade away.',
+  'relapse.cap3': 'The disease regrows, and the blasts still carry CD19 (cyan). Antigen RETAINED.',
+  'relapse.milo1': '“The fevers stayed away for months, doctor. But I’ve gone all tired again. Mum says my counts slipped.”',
   'relapse.clin1':
-    'Milo’s leukaemia has relapsed. But the marrow flow carries good news: the blasts still express CD19. This is loss of CAR-T persistence — not antigen escape. The target is still on the cell.',
-  'relapse.milo2': '“So the hunter cells got tired… but the bad cells still wear the tag?”',
-  'relapse.clin2': 'Exactly. So we hit the same CD19 a different way — a drug that grabs his own T-cells and the blast at once.',
+    'Milo’s leukaemia has come back. But the marrow carries good news. The blasts still show CD19. The CAR-T cells just didn’t stick around long enough. The target is still sitting right there on the cell.',
+  'relapse.milo2': '“So the hunter cells got tired, but the bad cells still wear the tag?”',
+  'relapse.clin2': 'Exactly. So we go after the same CD19 a different way. A drug that grabs his own T-cells and the blast at the same time.',
   'relapse.prompt': 'CD19-POSITIVE relapse. What’s the next move?',
   'relapse.blina': 'Blinatumomab · CD19 BiTE',
   'relapse.cd22': 'Switch target → CD22',
   'relapse.trap':
-    'Hold on — the relapse blasts still express CD19, so abandoning it isn’t warranted; the CD19-directed BiTE is the evidence-based move. (CD22 is for CD19-NEGATIVE relapse.)',
+    'Hold on. The relapse blasts still show CD19, so there’s no reason to abandon it. The CD19-directed BiTE is the evidence-based move. (CD22 is for CD19-negative relapse.)',
   'relapse.proceed': 'Proceed with blinatumomab →',
-  'relapse.confirm': 'CD19 is retained — recruit Milo’s own T-cells against it.',
-  'relapse.overnight': 'Overnight, Milo’s counts slipped. The morning marrow tells the story —',
+  'relapse.confirm': 'CD19 is retained. Recruit Milo’s own T-cells against it.',
+  'relapse.overnight': 'Overnight, Milo’s counts slipped. The morning marrow tells the story.',
+  'relapse.milo1b': '“Mum went quiet when the nurse read out my numbers. She only goes quiet when it’s bad. Is it bad?”',
+  'relapse.clin1b': 'Here’s what matters, Milo. This isn’t the cancer outsmarting us. The hunter cells we sent in just didn’t stay on patrol, and that’s a problem we know how to fix.',
+  'relapse.milo2b': '“Okay. But I don’t want the fever to come back. I really don’t.”',
 
   // HER2 two-act bridge (RebiopsyRoom): mAb Act 1 → days later, HER2-low rebiopsy → switch → ADC Act 2.
-  'rebiopsy.title': 'PATIENT ROOM 1 — REBIOPSY',
-  'rebiopsy.subtitle': 'Dana’s tumour regrew days after the antibody — read the rebiopsy before you choose.',
+  'rebiopsy.title': 'PATIENT ROOM 1 · REBIOPSY',
+  'rebiopsy.subtitle': 'Dana’s tumour regrew days after the antibody. Read the rebiopsy before you choose.',
   'rebiopsy.cap1': 'After trastuzumab: the HER2-high bulk (bright) is clearing.',
-  'rebiopsy.cap2': 'A bare antibody needs dense HER2 — it slides off the HER2-low clones.',
-  'rebiopsy.cap3': 'Days later a nodule regrows — rebiopsy reads HER2-LOW (dim). Same tumour, less target.',
-  'rebiopsy.dana1': '“You told me the first scan looked brighter — I saw it too. So why change the medicine now?”',
+  'rebiopsy.cap2': 'A bare antibody needs dense HER2. It slides off the HER2-low clones.',
+  'rebiopsy.cap3': 'Days later a nodule regrows. The rebiopsy reads HER2-LOW (dim). Same tumour, less target.',
+  'rebiopsy.dana1': '“You told me the first scan looked brighter. I saw it too. So why change the medicine now?”',
   'rebiopsy.clin1':
-    'The antibody did its job — it cleared the cells carrying lots of HER2. But it regrew from clones that make only a little. The rebiopsy is HER2-low: the target’s still there, just too sparse for a bare antibody to grip.',
+    'The antibody did its job. It cleared the cells carrying lots of HER2. But the tumour regrew from clones that make only a little. The rebiopsy reads HER2-low. The target’s still there, just too sparse for a bare antibody to grip.',
   'rebiopsy.dana2': '“So the new one’s stronger?”',
-  'rebiopsy.clin2': 'Cleverer. Same HER2 homing — but it carries a chemo payload. It docks on the few HER2-high cells and the payload splashes onto the HER2-low neighbours too.',
+  'rebiopsy.clin2': 'Cleverer. Same HER2 homing, but it carries a chemo payload. It docks on the few HER2-high cells, and the payload spills onto the HER2-low neighbours too.',
   'rebiopsy.prompt': 'The rebiopsy is HER2-LOW. What now?',
   'rebiopsy.adc': 'Switch to T-DXd · ADC',
   'rebiopsy.keep': 'Keep pushing trastuzumab',
   'rebiopsy.trap':
-    'A bare antibody needs dense HER2 to recruit the immune kill — it slides off HER2-low cells. Same target, wrong delivery: you need a payload that splashes onto them. That’s the ADC.',
-  'rebiopsy.confirm': 'T-DXd it is — bind the HER2-high cells, and let the payload reach the HER2-low neighbours.',
+    'A bare antibody needs dense HER2 to recruit the immune kill, and it slides off HER2-low cells. Same target, wrong delivery. You need a payload that reaches them. That’s the ADC.',
+  'rebiopsy.confirm': 'T-DXd it is. Bind the HER2-high cells, and let the payload reach the HER2-low neighbours.',
+  'rebiopsy.dayslater': 'A fortnight on. The mass that had been melting away has thrown up a new nodule, and the rebiopsy needle goes back in.',
+  'rebiopsy.dana1b': '“I’d finally let myself believe it was working. And now you’re telling me it found a way round already?”',
+  'rebiopsy.clin1b': 'Not the whole tumour, Dana. Just a stubborn pocket that stopped showing much HER2. This isn’t the cancer beating the idea. This particular drug just needs a denser target than these cells give it now.',
+  'rebiopsy.dana2b': '“Two kids at home, doctor. Whatever gives me the best shot. Let’s do it.”',
 
   // Relapse RE-PRESENTATION at the Tumor Board (readmission beat before the bridge scene): a board
   // framing line, then the patient's worry — sells that they were discharged and have come back.
-  'board.relapse.her2.l1': 'Next on the board — Dana R., readmitted. Six weeks out from the antibody, a new nodule turned up on her chest wall, and the rebiopsy’s changed.',
+  'board.relapse.her2.l1': 'Next on the board is Dana R., readmitted. Six weeks out from the antibody, a new nodule turned up on her chest wall, and the rebiopsy has changed.',
   'board.relapse.her2.l2': '“I thought we’d beaten it, doctor. You said the last scan looked clear…”',
-  'board.relapse.bcell.l1': 'Next — Milo T., back on the ward. His counts crept up at home; his mum brought him straight in overnight.',
+  'board.relapse.bcell.l1': 'Next is Milo T., back on the ward. His counts crept up at home, and his mum brought him straight in overnight.',
   'board.relapse.bcell.l2': '“The fever came back. You told me the fixed-up cells were winning…”',
 
   // Universal "leave this minigame early" hatch (corner button + Esc), wired into every room.
   'exit.button': '‹ Leave',
   'exit.title': 'Leave this case?',
-  'exit.campaign': 'You can pick it up again from the ward — nothing’s saved yet.',
+  'exit.campaign': 'You can pick it up again from the ward. Nothing’s saved yet.',
   'exit.practice': 'Leave the simulator and head back?',
   'exit.leave': 'Leave',
   'exit.stay': 'Stay',
@@ -142,31 +149,31 @@ export const en = {
 
   // Day-1 cold-open: the bike ride in (Commute scene, plain narration over the painted exterior).
   'story.day1.title': 'Day One · morning',
-  'story.commute.l1': 'The ride in is the quiet part of the day — no bleeps, no phones. Just the road, and the morning coming up.',
-  'story.commute.l2': 'Past the park, the same dog-walkers; the baker heaving up his shutters. The town stretching awake while you turn the day’s cases over in your head.',
-  'story.commute.l3': 'Every name on that board is someone who woke frightened this morning. The biology is the puzzle — but they’re the reason you pedal a little harder.',
-  'story.commute.l5': 'A heron lifts off the water as you pass. A school bell somewhere; a bin lorry grumbling. The ordinary world, carrying on — the thing you’re really fighting for.',
-  'story.commute.l6': 'You run the list one more time: the antibody cases, the ones on cell therapy, the two that have kept you up at night. A plan for each of them.',
-  'story.commute.l4': 'By the time the hospital’s in view, your head’s clear. Park the bike, badge on — let’s see who’s on the board.',
+  'story.commute.l1': 'The ride in is the quiet part of the day. No bleeps, no phones. Just the road, and the morning coming up.',
+  'story.commute.l2': 'Past the park, the same dog-walkers. The baker heaving up his shutters. The town waking up around you while you turn the day’s cases over in your head.',
+  'story.commute.l3': 'Every name on that board is someone who woke up frightened this morning. The biology is the puzzle. They’re the reason you pedal a bit harder.',
+  'story.commute.l5': 'A heron lifts off the water as you pass. A school bell somewhere, a bin lorry grumbling. The ordinary world getting on with itself. That’s the thing you’re really fighting for.',
+  'story.commute.l6': 'You run the list one more time. The antibody cases, the ones on cell therapy, the two that have kept you up at night. A plan for each of them.',
+  'story.commute.l4': 'By the time the hospital comes into view your head is clear. Park the bike, badge on. Let’s see who’s on the board.',
 
   // Day-1 greeting: the charge nurse introduces herself in the lobby (replaces the generic intro on a
   // first playthrough; returning sessions keep the old walk-in narration).
-  'story.day1.l1': 'Morning, doctor — good ride in? I’m Bea, the charge nurse. I’ll be your compass on the ward today.',
-  'story.day1.l2': 'Eight on the board this morning. Read each one, match the treatment to the biology, and mind the ones that come back. Off you go — I’ll be right here.',
-  'story.day1.idle': '“Board’s ready when you are, doctor — shout if you need anything.”',
-  'story.day1.back': 'Morning again, doctor. The board’s much as you left it — go on through, the ward’s waiting.',
+  'story.day1.l1': 'Morning, doctor. Good ride in? I’m Bea, the charge nurse. I’ll be your compass on the ward today.',
+  'story.day1.l2': 'Eight on the board this morning. Read each one, match the treatment to the biology, and keep an eye on the ones that come back. Off you go. I’ll be right here.',
+  'story.day1.idle': '“Board’s ready when you are, doctor. Give me a shout if you need anything.”',
+  'story.day1.back': 'Morning again, doctor. The board’s much as you left it. Go on through, the ward’s waiting.',
 
   // --- Ward-round day transitions: the day turns over (nightfall → dawn) once the day's work is done. ---
   'story.saved': 'Progress saved',
   'story.dusk.title': 'Dusk on the ward',
-  'story.dusk.l1': 'That’s the round done. Lights low, families gone home — the good kind of quiet on the ward.',
-  'story.dusk.l2': 'Go home, doctor. Sleep. The charts will keep till morning — I’ll page you if they don’t.',
+  'story.dusk.l1': 'That’s the round done. Come and sit for a minute before you head off. Kettle’s just boiled, and there’s a clean mug going spare.',
+  'story.dusk.l2': 'Finish your tea and get yourself home, doctor. Sleep. The charts will keep till morning. I’ll page you if they don’t.',
   'story.dawn.title': 'Day {n} · morning',
-  'story.dawn.l1': 'Kettle’s on, sun barely up. Fresh names on the board — and one or two from yesterday I’d look in on. Ready when you are.',
-  'story.dawn.last': 'Last morning, doctor. One name left on the board — let’s finish what we started.',
+  'story.dawn.l1': 'Kettle’s on, sun barely up. Fresh names on the board, and one or two from yesterday I’d look in on. Ready when you are.',
+  'story.dawn.last': 'Last morning, doctor. One name left on the board. Let’s finish what we started.',
   // Bedside "recovering" lines — a two-act patient the day after their first treatment, before it turns.
-  'story.pending.her2': '“The first scan looked brighter — you saw it too, didn’t you? I’m just so tired again. They’ve sent off another biopsy…”',
-  'story.pending.bcell': '“I feel okay! Honest. …The nurse keeps taking my blood, though. That means something’s wrong, doesn’t it?”',
+  'story.pending.her2': '“The first scan looked brighter. You saw it too, didn’t you? I’m just so tired again. They’ve sent off another biopsy…”',
+  'story.pending.bcell': '“I feel okay! Honest. The nurse keeps taking my blood, though. That means something’s wrong, doesn’t it?”',
 
   // After the 2nd case cleared — a breather partway through day one.
   'story.coffee1.title': 'Day One · a moment',
@@ -192,9 +199,16 @@ export const en = {
 
   // After all 8 cases — the closing round.
   'story.epilogue.title': 'The ward · morning round',
-  'story.epilogue.l1': 'That’s everyone. Eight patients, eight stories that didn’t end the way the textbooks feared.',
-  'story.epilogue.l2': 'Some clones slipped the first drug — you switched, and switched again, and stayed ahead of them. That’s the whole job, really.',
+  'story.epilogue.l1': 'That’s everyone. Eight patients, and every one of them is going home.',
+  'story.epilogue.l2': 'Some of the cancers slipped past the first drug. You changed the treatment and kept up with them. That’s the job.',
   'story.epilogue.l3': 'Go on. Take the long way out, past the beds. They’re why we’re here.',
+  // The ride home — the ending. The doctor's reflective outgoing narration over a dusk version of the
+  // Day-1 bike ride, then the campaign summary. Bookends 'story.commute.*' (the ride in).
+  'story.home.title': 'The ride home',
+  'story.home.l1': 'Last patient signed off. Badge back in the tray, the ward handed over to the night team. Same road home, going the other way this time.',
+  'story.home.l2': 'Everyone on the board made it. That isn’t how it always goes, and you’ve done this long enough to know it. Tonight it went well.',
+  'story.home.l3': 'None of them held still. Every time a tumour changed you changed the treatment to match, and this time you kept up.',
+  'story.home.l4': 'The light is going down over the hills. There will be new names in the morning. For now you just ride.',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.

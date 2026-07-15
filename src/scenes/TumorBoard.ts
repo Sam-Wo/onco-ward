@@ -207,6 +207,18 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.forEach((o) => o.destroy())
     this.entryObjs = []
     this.dimRoom()
+    // First encounter: a short arrival vignette (Bea presents the new admit, then their first words)
+    // before the clinical workup, so each case opens on a person rather than a chart. Fires once.
+    const arrival = PATIENT_TALK[def.id]?.arrival
+    if (arrival?.length && !State.hasBeat('arrival:' + def.id)) {
+      State.markBeat('arrival:' + def.id)
+      new Dialog(this).run(arrival, () => this.showBriefingBody(def), undefined)
+      return
+    }
+    this.showBriefingBody(def)
+  }
+
+  private showBriefingBody(def: CaseDef): void {
     this.briefingDef = def
     if (def.id === CASE1_ID) this.buildCase1Briefing()
     else if (caseDx[def.id]) this.buildCaseBriefing(def)

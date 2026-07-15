@@ -53,13 +53,15 @@ export default class Commute extends Phaser.Scene {
   private cyclist?: Phaser.GameObjects.Image
   private carTimer?: Phaser.Time.TimerEvent
   private bobT = 0
+  private home = false // 'home' mode = the dusk ride-home epilogue (vs the Day-1 ride in)
 
   constructor() {
     super('Commute')
   }
 
-  create(data: LaunchData): void {
+  create(data: LaunchData & { mode?: 'in' | 'home' }): void {
     this.launch = data ?? {}
+    this.home = data?.mode === 'home'
     this.phase = 'ride'
     this.fields = []
     this.cars = []
@@ -77,12 +79,14 @@ export default class Commute extends Phaser.Scene {
 
   // ---- The ride ----
   private buildRide(): void {
-    // Dawn sky + a soft low sun.
+    // Sky + a soft low sun. Dawn for the ride in; a warmer, redder dusk for the ride home.
     const sky = this.add.graphics().setDepth(0)
-    sky.fillGradientStyle(0x2b2d5a, 0x2b2d5a, 0xf3a877, 0xf3a877, 1)
+    const skyTop = this.home ? 0x3a3357 : 0x2b2d5a
+    const skyBot = this.home ? 0xe98a5f : 0xf3a877
+    sky.fillGradientStyle(skyTop, skyTop, skyBot, skyBot, 1)
     sky.fillRect(0, 0, GAME_W, HORIZON)
-    this.add.circle(GAME_W * 0.8, HORIZON - 46, 34, 0xffe9c2, 0.3).setDepth(0)
-    this.add.circle(GAME_W * 0.8, HORIZON - 46, 22, 0xffe6b0, 0.95).setDepth(0)
+    this.add.circle(GAME_W * 0.8, HORIZON - 46, this.home ? 40 : 34, this.home ? 0xffc38f : 0xffe9c2, 0.3).setDepth(0)
+    this.add.circle(GAME_W * 0.8, HORIZON - 46, this.home ? 26 : 22, this.home ? 0xffab6a : 0xffe6b0, 0.95).setDepth(0)
     this.makeClouds()
     this.makeBirds()
 
@@ -184,17 +188,29 @@ export default class Commute extends Phaser.Scene {
 
   private showTitle(): void {
     const cx = GAME_W / 2
-    const eyebrow = this.add.text(cx, 150, 'MORNING', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(20).setAlpha(0)
+    const eyebrow = this.add.text(cx, 150, this.home ? 'EVENING' : 'MORNING', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(20).setAlpha(0)
     eyebrow.setShadow(0, 2, '#000000', 6, false, true)
-    const title = this.add.text(cx, 182, t('story.day1.title'), { fontFamily: FONT, fontSize: '30px', color: css(PAL.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(20).setAlpha(0)
+    const title = this.add.text(cx, 182, this.home ? t('story.home.title') : t('story.day1.title'), { fontFamily: FONT, fontSize: '30px', color: css(PAL.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(20).setAlpha(0)
     title.setShadow(0, 3, '#000000', 8, false, true)
     this.tweens.add({ targets: [eyebrow, title], alpha: 1, duration: 500, delay: 300 })
     this.time.delayedCall(2300, () => this.tweens.add({ targets: [eyebrow, title], alpha: 0, duration: 400, onComplete: () => { eyebrow.destroy(); title.destroy() } }))
   }
 
   private narrate(): void {
-    const lines = [t('story.commute.l1'), t('story.commute.l2'), t('story.commute.l3'), t('story.commute.l5'), t('story.commute.l6'), t('story.commute.l4')]
-    this.runCaption(lines, () => this.arrive())
+    const lines = this.home
+      ? [t('story.home.l1'), t('story.home.l2'), t('story.home.l3'), t('story.home.l4')]
+      : [t('story.commute.l1'), t('story.commute.l2'), t('story.commute.l3'), t('story.commute.l5'), t('story.commute.l6'), t('story.commute.l4')]
+    this.runCaption(lines, () => (this.home ? this.rideOff() : this.arrive()))
+  }
+
+  // Epilogue ending: the doctor pedals on into the dusk (phase stays 'ride', so the world keeps
+  // scrolling) while the camera fades down, then we hand off to the campaign summary. No hospital pan —
+  // this ride is heading the other way.
+  private rideOff(): void {
+    if (this.phase !== 'ride') return
+    this.carTimer?.remove()
+    this.cameras.main.fadeOut(1900, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => this.finish())
   }
 
   // Lines advance on their own after a dwell so the ride plays as an unhurried journey; a click or SPACE
@@ -313,6 +329,13 @@ export default class Commute extends Phaser.Scene {
   private finish(): void {
     if (this.phase === 'done') return
     this.phase = 'done'
+    if (this.home) {
+      // rideOff() already faded us to black — cut to the campaign summary (TumorBoard shows it when
+      // every case is closed). Mark 'epilogue' only now, so an interrupted ride replays next ward visit.
+      if (!isPractice(this.launch)) State.markBeat('epilogue')
+      if (isPractice(this.launch)) return void this.scene.start(this.launch.returnScene ?? 'DevMenu', this.launch.returnData)
+      return void this.scene.start('TumorBoard')
+    }
     if (!isPractice(this.launch)) State.markBeat('day1_open')
     this.cameras.main.fadeOut(500, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => {

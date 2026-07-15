@@ -56,6 +56,18 @@ const COMMUTE_PROMPT =
   'toward the entrance; a row of bike racks beside the doors; a soft pink-and-gold sunrise sky, dewy ' +
   'calm morning air, faint low mist, warm and hopeful'
 
+// The end-of-day break room. Warm lamp-lit evening with a dusk window, so it reads as "the day is
+// ending" even inside the locked warm-daytime palette. Kept cozy and human — this is the room where
+// the ward's people exhale before going home.
+const BREAKROOM_PROMPT =
+  'a cozy hospital staff break room at the end of the day, warm and lamp-lit: a small kitchenette ' +
+  'counter along the back wall with a kettle, a coffee machine and a row of hanging mugs; a soft ' +
+  'two-seater sofa and a comfy armchair around a low wooden coffee table with a couple of mugs on it; ' +
+  'a small round dining table with chairs off to one side; a tall window showing a calm deep-blue dusk ' +
+  'sky with the very first stars; a warm glowing floor lamp and a low pendant light casting cozy amber ' +
+  'pools of light; a corkboard of notes and a leafy potted plant in the corner; restful, homely and ' +
+  'quiet, with plenty of open floor in the middle'
+
 const ASSETS = [
   {
     key: 'bg_ward',
@@ -130,6 +142,10 @@ const ASSETS = [
   // Story cold-open — the exterior establishing shot for the Day-1 bike ride in. (Chosen from a batch
   // of Imagen samples; re-run with --force to reroll.)
   { key: 'bg_commute', path: 'assets/backgrounds/bg_commute.png', prompt: COMMUTE_PROMPT, hint: COMMUTE_HINT },
+  // Staff break room — the end-of-day interlude backdrop where Nurse Bea and the doctor decompress
+  // before the day rolls over. Evening/lamp-lit so it reads as "end of day" under the locked palette.
+  // Candidates 1/2/3; pick the best and copy to bg_breakroom.
+  ...[1, 2, 3].map((n) => ({ key: `bg_breakroom_${n}`, path: `assets/backgrounds/bg_breakroom_${n}.png`, prompt: BREAKROOM_PROMPT })),
 ]
 
 async function exists(p) { try { await access(p); return true } catch { return false } }

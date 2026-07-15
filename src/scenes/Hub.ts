@@ -206,15 +206,10 @@ export default class Hub extends Phaser.Scene {
 
     if (allCasesComplete()) {
       if (State.hasBeat('epilogue')) return
+      // The ending is the ride HOME: a dusk version of the Day-1 bike ride with the doctor's closing
+      // narration, then the campaign summary. Commute (home mode) marks the 'epilogue' beat when seen.
       this.entering = true
-      runDayTransition(this, {
-        kind: 'epilogue',
-        onDone: () => {
-          this.entering = false
-          State.markBeat('epilogue') // only after it's fully seen, so an interrupted epilogue replays
-          this.refreshObjective()
-        },
-      })
+      this.scene.start('Commute', { mode: 'home' })
       return
     }
 

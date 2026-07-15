@@ -83,6 +83,7 @@ const ART_MAP: Record<string, string> = {
   bg_library: 'assets/backgrounds/bg_library.png',
   bg_pharmacy: 'assets/backgrounds/bg_pharmacy.png',
   bg_commute: 'assets/backgrounds/bg_commute.png', // exterior establishing shot for the Day-1 cold-open
+  bg_breakroom: 'assets/backgrounds/bg_breakroom.png', // end-of-day staff break room (day-rollover interlude)
 }
 
 export default class Boot extends Phaser.Scene {

@@ -174,8 +174,11 @@ export default class RelapseRoom extends Phaser.Scene {
       [
         { text: t('relapse.overnight') }, // now that a day literally passed, name the time-skip
         { name: 'Milo T.', text: t('relapse.milo1') },
+        { name: 'Milo T.', text: t('relapse.milo1b') },
         { text: t('relapse.clin1') },
+        { text: t('relapse.clin1b') },
         { name: 'Milo T.', text: t('relapse.milo2') },
+        { name: 'Milo T.', text: t('relapse.milo2b') },
         { text: t('relapse.clin2') },
       ],
       () => this.showDecision(),
