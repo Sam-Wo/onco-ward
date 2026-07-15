@@ -1,5 +1,5 @@
 // Original in-engine audio. Everything here is SYNTHESISED at runtime from Web Audio oscillators and
-// noise — there are no sound files, so there is nothing to license and no copyright to infringe. It
+// noise - there are no sound files, so there is nothing to license and no copyright to infringe. It
 // covers UI/game SFX plus a small generative ambient music bed. Browsers block audio until a user
 // gesture, so call Audio.unlock() from the first pointer/key event.
 
@@ -135,7 +135,7 @@ class AudioEngine {
       case 'back':
         this.tone(420, 0.08, 'sine', 0.14, 260)
         break
-      case 'type': // faint per-character blip for the typewriter — deliberately tiny & short
+      case 'type': // faint per-character blip for the typewriter - deliberately tiny & short
         this.tone(1180 + Math.random() * 90, 0.012, 'square', 0.02)
         break
       case 'bind': // antibody / ligand docks onto its target

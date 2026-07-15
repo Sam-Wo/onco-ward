@@ -5,8 +5,8 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { t, cycleLocale, getLocale, LOCALE_NAMES } from '../i18n'
 
-// Title / load screen (design: set the tone in a few words before the ward). An atmospheric card —
-// drifting cells behind a target motif — with the premise in one line and a way in. Shows Continue
+// Title / load screen (design: set the tone in a few words before the ward). An atmospheric card - 
+// drifting cells behind a target motif - with the premise in one line and a way in. Shows Continue
 // when a save has progress, otherwise a single Start.
 
 export default class Intro extends Phaser.Scene {
@@ -21,7 +21,7 @@ export default class Intro extends Phaser.Scene {
     this.cameras.main.fadeIn(260, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
 
-    // ambient drifting cells — the biology, out of focus behind the title
+    // ambient drifting cells - the biology, out of focus behind the title
     const tints = [PAL.tumor, PAL.tumorLo, PAL.antigen, PAL.scrub]
     for (let i = 0; i < 16; i++) {
       const c = this.add
@@ -41,7 +41,7 @@ export default class Intro extends Phaser.Scene {
       })
     }
 
-    // target motif — a crosshair crown above the title (the mechanism, the aim)
+    // target motif - a crosshair crown above the title (the mechanism, the aim)
     const tx = GAME_W / 2
     const ringY = 118
     for (const r of [58, 40, 22]) {
@@ -106,7 +106,7 @@ export default class Intro extends Phaser.Scene {
       onClick: () => mute.setLabel(Audio.toggleMute() ? t('common.soundOff') : t('common.soundOn')),
     })
 
-    // Language switch — cycles EN → DE → FR and restarts the scene so every string re-reads t().
+    // Language switch - cycles EN → DE → FR and restarts the scene so every string re-reads t().
     new Button(this, {
       x: 87,
       y: 70,
@@ -121,7 +121,7 @@ export default class Intro extends Phaser.Scene {
       },
     })
 
-    // About / credits / feedback / support — quiet corner entry, always reachable from the title.
+    // About / credits / feedback / support - quiet corner entry, always reachable from the title.
     new Button(this, {
       x: GAME_W - 100,
       y: 34,
@@ -140,7 +140,7 @@ export default class Intro extends Phaser.Scene {
   private onNewGame(): void {
     if (!this.resetArmed) {
       this.resetArmed = true
-      this.newGameBtn?.setLabel('Confirm — wipe save?')
+      this.newGameBtn?.setLabel('Confirm - wipe save?')
       this.time.delayedCall(3000, () => {
         this.resetArmed = false
         this.newGameBtn?.setLabel('New Game')

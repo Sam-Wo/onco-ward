@@ -7,7 +7,7 @@ import { type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
 
 // Case 2 narrative BRIDGE: CAR-T (Act 1, CarTRoom) → RelapseRoom → BiTE (Act 2, BiteRoom).
-// Milo's B-ALL relapsed after CAR-T, but the blasts still carry CD19 — this is LOSS OF CAR-T
+// Milo's B-ALL relapsed after CAR-T, but the blasts still carry CD19 - this is LOSS OF CAR-T
 // PERSISTENCE, not antigen escape. So a CD19 engager (blinatumomab) is still the right move.
 // The scene: (1) a short clonal-evolution animation in the marrow, (2) relapse dialogue,
 // (3) a switch decision (blina = correct; CD22 = soft-correct trap), then (4) launches BiteRoom.
@@ -71,7 +71,7 @@ export default class RelapseRoom extends Phaser.Scene {
     this.add.rectangle(FX, FY, FW, FH, PAL.panel, 0.5).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.fieldCaption = label(this, FX, FY + FH + 6, t('relapse.cap1'), 13, PAL.muted, 0)
 
-    // ---- t=0: remission — a few CAR-T patrol an almost-empty marrow, 2 residual CD19+ blasts ----
+    // ---- t=0: remission - a few CAR-T patrol an almost-empty marrow, 2 residual CD19+ blasts ----
     const carTPts = this.scatter(4, 96)
     for (const p of carTPts) this.spawnCarT(p.x, p.y)
     const residualPts = this.scatter(2, 84)
@@ -87,7 +87,7 @@ export default class RelapseRoom extends Phaser.Scene {
   private spawnCarT(x: number, y: number): void {
     const cont = this.add.container(x, y)
     const body = this.add.circle(0, 0, 12, PAL.nk)
-    // two CAR receptor prongs on the rim — cyan tips (targeting CD19)
+    // two CAR receptor prongs on the rim - cyan tips (targeting CD19)
     const stalkL = this.add.rectangle(-4, -13, 2, 7, PAL.cream).setOrigin(0.5)
     const tipL = this.add.circle(-4, -16, 2.5, PAL.antigen)
     const stalkR = this.add.rectangle(4, -13, 2, 7, PAL.cream).setOrigin(0.5)
@@ -101,7 +101,7 @@ export default class RelapseRoom extends Phaser.Scene {
   private spawnBlast(x: number, y: number, animateIn: boolean): void {
     const cont = this.add.container(x, y)
     const body = this.add.circle(0, 0, 11, PAL.tumor)
-    // CD19 pip on the upper-right rim (angle ≈ -45°) — the retained antigen, kept clearly visible
+    // CD19 pip on the upper-right rim (angle ≈ -45°) - the retained antigen, kept clearly visible
     const pip = this.add.circle(7.8, -7.8, 4, PAL.antigen)
     cont.add([body, pip])
     if (animateIn) {
@@ -128,7 +128,7 @@ export default class RelapseRoom extends Phaser.Scene {
   }
 
   // ============================================================= timeline beats
-  // Persistence loss — the CAR-T cells fade away.
+  // Persistence loss - the CAR-T cells fade away.
   private fadeCarT(animated: boolean): void {
     if (this.carTFaded) return
     this.carTFaded = true
@@ -154,7 +154,7 @@ export default class RelapseRoom extends Phaser.Scene {
     this.carTs = []
   }
 
-  // Regrowth — the disease comes back, and the new blasts STILL carry CD19 (antigen retained).
+  // Regrowth - the disease comes back, and the new blasts STILL carry CD19 (antigen retained).
   private regrow(animated: boolean): void {
     if (this.regrown) return
     this.regrown = true

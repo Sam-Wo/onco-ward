@@ -2,8 +2,8 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../../config'
 import type { MechPanel } from './types'
 
-// MECHANISM PANEL — RLT / theranostics (Case 5, neuroendocrine tumour).
-// Looping explainer that teaches THREE things: (1) the SAME peptide (DOTATATE) images then treats —
+// MECHANISM PANEL - RLT / theranostics (Case 5, neuroendocrine tumour).
+// Looping explainer that teaches THREE things: (1) the SAME peptide (DOTATATE) images then treats - 
 // swap Ga-68 (PET) for Lu-177 (β-therapy); (2) β-crossfire covers a heterogeneous tumour, killing a
 // receptor-poor cell that never bound a peptide; (3) renal excretion makes the kidneys dose-limiting.
 //
@@ -36,7 +36,7 @@ export default class Theranostics implements MechPanel {
   private frame?: Phaser.GameObjects.Rectangle
   private content?: Phaser.GameObjects.Container
 
-  // Owned tweens/timers/ephemeral objects — killed in destroy() and at the top of every cycle.
+  // Owned tweens/timers/ephemeral objects - killed in destroy() and at the top of every cycle.
   private tweens: Phaser.Tweens.Tween[] = []
   private timers: Phaser.Time.TimerEvent[] = []
   private cycleObjs: Phaser.GameObjects.GameObject[] = []
@@ -78,7 +78,7 @@ export default class Theranostics implements MechPanel {
     this.timers = []
     this.tweens.forEach((t) => t.remove())
     this.tweens = []
-    this.cycleObjs = [] // owned by content — destroyed with it
+    this.cycleObjs = [] // owned by content - destroyed with it
     this.content?.destroy(true)
     this.content = undefined
     this.cells = []
@@ -158,7 +158,7 @@ export default class Theranostics implements MechPanel {
     const clcy = this.y + this.h * 0.53
 
     // A small NET cluster with heterogeneous SSTR2 density. bind=false is the receptor-poor cell that
-    // never takes up peptide — it dies only by β-crossfire. It sits in the middle, ringed by avid cells.
+    // never takes up peptide - it dies only by β-crossfire. It sits in the middle, ringed by avid cells.
     const specs: Array<{ ox: number; oy: number; density: number; nubs: number; bind: boolean }> = [
       { ox: -1.35, oy: -1.05, density: 0.92, nubs: 6, bind: true }, // receptor-rich
       { ox: 0.3, oy: -1.45, density: 0.85, nubs: 6, bind: true }, // receptor-rich
@@ -173,7 +173,7 @@ export default class Theranostics implements MechPanel {
       const cy = clcy + s.oy * unit
       const node = this.scene.add.container(cx, cy)
 
-      // amber PET halo (bound cells only) — layered like the whole-body PET, glow ∝ receptor density
+      // amber PET halo (bound cells only) - layered like the whole-body PET, glow ∝ receptor density
       const glow: Phaser.GameObjects.Arc[] = []
       if (s.bind) {
         const outer = this.scene.add.circle(0, 0, r * (1.7 + 0.6 * s.density), PAL.warn, 1).setAlpha(0)
@@ -251,28 +251,28 @@ export default class Theranostics implements MechPanel {
     this.cycleObjs = []
     this.resetVisuals()
 
-    // intro — cells pop in
+    // intro - cells pop in
     this.cells.forEach((cell, i) => {
       cell.node.setScale(0.55).setAlpha(0.15)
       this.tween({ targets: cell.node, scale: 1, alpha: 1, duration: 420, delay: i * 70, ease: 'Back.out' })
     })
-    this.setCaption('Neuroendocrine tumour — SSTR2 receptor density varies from cell to cell', PAL.muted)
+    this.setCaption('Neuroendocrine tumour - SSTR2 receptor density varies from cell to cell', PAL.muted)
     this.setPhase('SSTR2 MAP', PAL.muted)
 
-    // PHASE 1 — IMAGE (Ga-68)
+    // PHASE 1 - IMAGE (Ga-68)
     this.later(1500, () => {
       this.setPhase('IMAGE · Ga-68', PAL.scrub)
-      this.setCaption('IMAGE — Ga-68-DOTATATE confirms the target on PET (glow tracks receptor density)', PAL.scrub)
+      this.setCaption('IMAGE - Ga-68-DOTATATE confirms the target on PET (glow tracks receptor density)', PAL.scrub)
       this.launchTokens('image')
     })
 
     // theranostic pivot note
     this.later(4400, () => this.transitionNote())
 
-    // PHASE 2 — TREAT (Lu-177)
+    // PHASE 2 - TREAT (Lu-177)
     this.later(5100, () => {
       this.setPhase('TREAT · Lu-177', PAL.warn)
-      this.setCaption('TREAT — Lu-177-DOTATATE docks the SAME receptors', PAL.warn)
+      this.setCaption('TREAT - Lu-177-DOTATATE docks the SAME receptors', PAL.warn)
       this.launchTokens('treat')
     })
     this.later(7000, () => this.betaKill())
@@ -282,7 +282,7 @@ export default class Theranostics implements MechPanel {
 
     // closing teaching line
     this.later(9300, () => {
-      this.setCaption('Same peptide images then treats — β-crossfire covers low-SSTR2 cells; kidneys are dose-limiting', PAL.muted)
+      this.setCaption('Same peptide images then treats - β-crossfire covers low-SSTR2 cells; kidneys are dose-limiting', PAL.muted)
       this.setPhase('DOSIMETRY', PAL.muted)
     })
   }
@@ -304,7 +304,7 @@ export default class Theranostics implements MechPanel {
       const sy = this.y + this.h * 0.26 + (bound.length > 1 ? i / (bound.length - 1) : 0.5) * this.h * 0.5
       const tnode = this.scene.add.container(sx, sy)
       const chip = this.scene.add.circle(0, 0, 5, PAL.cream, 1).setStrokeStyle(1, PAL.line) // targeting peptide (same both phases)
-      const dot = this.scene.add.circle(0, 0, 2.6, payload, 1) // radionuclide payload — the only thing that swaps
+      const dot = this.scene.add.circle(0, 0, 2.6, payload, 1) // radionuclide payload - the only thing that swaps
       tnode.add([chip, dot])
       this.track(tnode)
       tnode.setAlpha(0)
@@ -333,7 +333,7 @@ export default class Theranostics implements MechPanel {
     if (kind === 'image') {
       cell.glow.forEach((g) => this.tween({ targets: g, alpha: g.getData('peak') as number, duration: 520, ease: 'Sine.out' }))
     }
-    // the tracer/therapeutic is taken up — the token fades into the cell
+    // the tracer/therapeutic is taken up - the token fades into the cell
     this.tween({ targets: tnode, alpha: 0, scale: 0.4, duration: 260, delay: 120 })
   }
 
@@ -350,7 +350,7 @@ export default class Theranostics implements MechPanel {
       })
     })
 
-    // crossfire: the two nearest avid cells irradiate the receptor-poor centre cell — it dies anyway
+    // crossfire: the two nearest avid cells irradiate the receptor-poor centre cell - it dies anyway
     if (poor) {
       const near = bound
         .map((c) => ({ c, d: Phaser.Math.Distance.Between(c.cx, c.cy, poor.cx, poor.cy) }))
@@ -360,7 +360,7 @@ export default class Theranostics implements MechPanel {
         near.forEach((n) => this.crossbolt(n.c, poor))
         this.sparks(poor.cx, poor.cy, poor.r)
         this.hitFlash(poor.cx, poor.cy, poor.r)
-        this.floatLabel(poor.cx, poor.cy - poor.r - 6, 'no receptor — killed by crossfire', PAL.bad)
+        this.floatLabel(poor.cx, poor.cy - poor.r - 6, 'no receptor - killed by crossfire', PAL.bad)
         this.later(140, () => this.killCell(poor))
       })
     }
@@ -426,7 +426,7 @@ export default class Theranostics implements MechPanel {
   private transitionNote(): void {
     const t = this.track(
       this.scene.add
-        .text(this.x + this.w * 0.4, this.y + this.h * 0.14, 'same peptide — swap the payload', {
+        .text(this.x + this.w * 0.4, this.y + this.h * 0.14, 'same peptide - swap the payload', {
           fontFamily: FONT,
           fontSize: '11px',
           color: css(PAL.scrub),

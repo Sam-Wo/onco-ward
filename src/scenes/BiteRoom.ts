@@ -8,27 +8,27 @@ import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
 import { Audio } from '../systems/audio'
 
-const CASE2_ID = 'bcell_all' // campaign case id — the BiTE is this case's Act 2 (after CAR-T relapse)
+const CASE2_ID = 'bcell_all' // campaign case id - the BiTE is this case's Act 2 (after CAR-T relapse)
 
-// BiTE minigame (Case 2, B-ALL — second-line after CAR-T relapse). Mechanism = mechanic:
-// blinatumomab is a tiny bispecific antibody with TWO arms — one grabs CD3 on the patient's OWN
-// T-cell, the other grabs CD19 on the B-ALL blast — and it physically BRIDGES them into an immune
+// BiTE minigame (Case 2, B-ALL - second-line after CAR-T relapse). Mechanism = mechanic:
+// blinatumomab is a tiny bispecific antibody with TWO arms - one grabs CD3 on the patient's OWN
+// T-cell, the other grabs CD19 on the B-ALL blast - and it physically BRIDGES them into an immune
 // synapse, so the endogenous T-cell lyses the blast. No engineering; the drug just matchmakes.
 // So this is a CONNECT / matchmaker game: click a drifting T-cell, then a nearby CD19+ blast, and a
 // dumbbell BiTE forms the synapse; after a short engagement beat the blast lyses and the T-cell is
-// FREED to be re-bridged onto the next blast (serial killing — one T-cell can process many).
-//   * CD19 dependency: a CD19-dim/negative blast has nothing for the CD19 arm to grab — un-bridgeable
+// FREED to be re-bridged onto the next blast (serial killing - one T-cell can process many).
+//   * CD19 dependency: a CD19-dim/negative blast has nothing for the CD19 arm to grab - un-bridgeable
 //     (foreshadows antigen-escape; kept rare).
 //   * DUAL FAIL. (1) Blasts PROLIFERATE and, unchecked, overrun the marrow → disease progression.
-//     (2) Firing too MANY synapses at once (concurrency) floods cytokines — the CRS / neurotoxicity
-//     meter — and if it maxes the infusion is dose-limiting. The elegant line is that SERIAL killing
+//     (2) Firing too MANY synapses at once (concurrency) floods cytokines - the CRS / neurotoxicity
+//     meter - and if it maxes the infusion is dose-limiting. The elegant line is that SERIAL killing
 //     with one T-cell (only ever one live synapse) is cheap, while lighting up many synapses
 //     simultaneously to blitz the field is what spikes CRS. So the skill is a RHYTHM: engage fast
 //     enough to outpace regrowth, but pace how many fire together.
-// Continuous IV: the whole thing runs as a steady infusion — CRS baseline-clears over time (steady
+// Continuous IV: the whole thing runs as a steady infusion - CRS baseline-clears over time (steady
 // state), and it's the transient over-engagement that runs away.
 // INTEGRATION (main agent): scene key 'BiteRoom'; wire it as Case 2's second-line room. This file
-// does NOT write campaign completion — it's self-contained/replayable; the second-act flow owns that.
+// does NOT write campaign completion - it's self-contained/replayable; the second-act flow owns that.
 
 // ---- Field geometry (top strip = title, top-right = patient panel, bottom 60px = HUD) ----
 const HUD_H = 60
@@ -43,7 +43,7 @@ const BLAST_PICK = 26 // click tolerance
 const TCELL_PICK = 20
 
 // ---- Populations ----
-const TCELL_N = 10 // patient's endogenous T-cells (they are the effector — never consumed)
+const TCELL_N = 10 // patient's endogenous T-cells (they are the effector - never consumed)
 const BLAST_N_START = 6 // starting CD19+ blasts
 const DIM_N_START = 1 // starting CD19-dim blasts (rare; un-bridgeable)
 const DIM_MAX = 2 // hard cap on CD19-dim blasts ever on the field
@@ -64,7 +64,7 @@ const DIM_SPLIT_CHANCE = 0.08 // chance a daughter emerges CD19-dim (antigen esc
 // ---- CRS / neurotoxicity (the toxicity lose clock) ----
 const CRS_MAX = 100 // maxes out → dose-limiting → LOSE
 const CRS_DECAY = 8 // /s baseline clearance (continuous-infusion steady state)
-const CRS_SYNAPSE_K = 1.5 // continuous gain = K * activeSynapses^2 /s — quadratic in CONCURRENCY
+const CRS_SYNAPSE_K = 1.5 // continuous gain = K * activeSynapses^2 /s - quadratic in CONCURRENCY
 const CRS_LYSE_BURST = 3 // small cytokine puff per lysis
 const CRS_HINT_AT = 55 // first-spike teaching hint fires here
 const CRS_WARN = 78 // danger banner + alarm
@@ -175,16 +175,16 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM 2 — BiTE (BLINATUMOMAB · B-ALL, POST CAR-T)', 17, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Bridge a T-cell to a CD19+ blast — CD3 arm on the T-cell, CD19 arm on the blast — to form the synapse.', 11, PAL.muted)
-    label(this, GAME_W / 2, 60, 'One T-cell serially kills many. Pace how many synapses fire at once — concurrency spikes CRS / neurotoxicity.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, 'PATIENT ROOM 2 - BiTE (BLINATUMOMAB · B-ALL, POST CAR-T)', 17, PAL.scrub)
+    label(this, GAME_W / 2, 44, 'Bridge a T-cell to a CD19+ blast - CD3 arm on the T-cell, CD19 arm on the blast - to form the synapse.', 11, PAL.muted)
+    label(this, GAME_W / 2, 60, 'One T-cell serially kills many. Pace how many synapses fire at once - concurrency spikes CRS / neurotoxicity.', 11, PAL.muted)
 
     this.buildBackdrop()
     this.bridgeGfx = this.add.graphics().setDepth(7)
     this.previewGfx = this.add.graphics().setDepth(16)
     this.selRing = this.add.circle(0, 0, 16).setStrokeStyle(2, PAL.scrub, 0.9).setDepth(16).setVisible(false)
     // cytokine haze: field-wide amber flush whose intensity tracks the CRS meter (over the cells,
-    // under the HUD and patient panel) — so "too many synapses floods cytokines" is felt, not read.
+    // under the HUD and patient panel) - so "too many synapses floods cytokines" is felt, not read.
     this.haze = this.add.rectangle(0, 0, GAME_W, GAME_H - HUD_H, PAL.warn, 0).setOrigin(0).setDepth(12)
 
     this.buildPatient() // before buildHud(): its closing updateHud() drives the patient panel
@@ -201,7 +201,7 @@ export default class BiteRoom extends Phaser.Scene {
   private makeTextures(): void {
     const g = this.add.graphics()
 
-    // bite_blast — a leukaemic blast body (white base → tinted magenta / dim mauve).
+    // bite_blast - a leukaemic blast body (white base → tinted magenta / dim mauve).
     if (!this.textures.exists('bite_blast')) {
       g.clear()
       g.fillStyle(0x000000, 0.16).fillEllipse(32, 54, 44, 12)
@@ -210,7 +210,7 @@ export default class BiteRoom extends Phaser.Scene {
       g.generateTexture('bite_blast', 64, 64)
     }
 
-    // bite_tcell — a lymphocyte: round body, pseudopod ring, nucleus hint (white → tinted teal).
+    // bite_tcell - a lymphocyte: round body, pseudopod ring, nucleus hint (white → tinted teal).
     if (!this.textures.exists('bite_tcell')) {
       g.clear()
       g.fillStyle(0xffffff, 1).fillCircle(14, 14, 10)
@@ -222,7 +222,7 @@ export default class BiteRoom extends Phaser.Scene {
       g.generateTexture('bite_tcell', 28, 28)
     }
 
-    // bite_nub — a CD19 receptor knob on the blast surface (white → tinted antigen-teal).
+    // bite_nub - a CD19 receptor knob on the blast surface (white → tinted antigen-teal).
     if (!this.textures.exists('bite_nub')) {
       g.clear()
       g.fillStyle(0xffffff, 1).fillRect(4.5, 5, 3, 6)
@@ -230,14 +230,14 @@ export default class BiteRoom extends Phaser.Scene {
       g.generateTexture('bite_nub', 12, 14)
     }
 
-    // bite_glow — soft radial white for the selection aura and the synapse flash.
+    // bite_glow - soft radial white for the selection aura and the synapse flash.
     if (!this.textures.exists('bite_glow')) {
       g.clear()
       for (let i = 16; i >= 1; i--) g.fillStyle(0xffffff, 0.05).fillCircle(32, 32, i * 2)
       g.generateTexture('bite_glow', 64, 64)
     }
 
-    // bite_spark — lyse particle.
+    // bite_spark - lyse particle.
     if (!this.textures.exists('bite_spark')) {
       g.clear()
       g.fillStyle(0xffffff, 0.35).fillCircle(8, 8, 8)
@@ -253,7 +253,7 @@ export default class BiteRoom extends Phaser.Scene {
     // a soft marrow wash + a faint sinusoid tint, kept low-key so the cells read clearly
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, 0x2a1519, 0.4).setOrigin(0).setDepth(0)
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, 0x000000, 0).setOrigin(0).setStrokeStyle(1, PAL.line, 0.5).setDepth(0)
-    label(this, FIELD.x + 8, FIELD.y + FIELD.h - 14, 'marrow field — continuous blinatumomab infusion', 10, PAL.muted, 0)
+    label(this, FIELD.x + 8, FIELD.y + FIELD.h - 14, 'marrow field - continuous blinatumomab infusion', 10, PAL.muted, 0)
   }
 
   // ============================================================= patient
@@ -261,7 +261,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills', 'fatigue'])
     this.patient.setVital('Temp', '37.0°C', 'good')
 
-    // slim CRS / neurotox explainer under the panel — names the mechanism and escalates by grade
+    // slim CRS / neurotox explainer under the panel - names the mechanism and escalates by grade
     const px = GAME_W - 232
     const py = 166
     const pw = 216
@@ -296,7 +296,7 @@ export default class BiteRoom extends Phaser.Scene {
       .setAlpha(cd19 ? 1 : 0.82)
     cont.add(body)
     if (cd19) {
-      // CD19 nubs — the epitope the CD19 arm grabs
+      // CD19 nubs - the epitope the CD19 arm grabs
       for (let i = 0; i < 4; i++) {
         const a = Phaser.Math.DegToRad(i * 90 + Phaser.Math.Between(-18, 18))
         const nub = this.add.image(Math.cos(a) * BLAST_R, Math.sin(a) * BLAST_R, 'bite_nub').setDisplaySize(9, 11).setTint(PAL.antigen)
@@ -304,7 +304,7 @@ export default class BiteRoom extends Phaser.Scene {
         cont.add(nub)
       }
     } else {
-      // CD19-dim: no nubs to grab — label the escape route
+      // CD19-dim: no nubs to grab - label the escape route
       cont.add(this.add.text(0, BLAST_R + 6, 'CD19-low', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5))
     }
     this.tweens.add({ targets: body, scale: body.scale * 1.05, duration: 1400 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
@@ -459,18 +459,18 @@ export default class BiteRoom extends Phaser.Scene {
   private attemptBridge(t: TCell, b: Blast): void {
     if (this.phase !== 'playing' || t.busy || !b.alive || b.engaged) return
     if (!b.cd19) {
-      // the CD19 arm has nothing to grab — the antigen-loss escape
+      // the CD19 arm has nothing to grab - the antigen-loss escape
       Audio.sfx('back')
-      this.flashText(b.x, b.y - BLAST_R - 12, 'CD19-low — nothing for the CD19 arm to grab', PAL.warn)
+      this.flashText(b.x, b.y - BLAST_R - 12, 'CD19-low - nothing for the CD19 arm to grab', PAL.warn)
       if (!this.taughtDim) {
         this.taughtDim = true
-        this.banner('CD19-low blasts are invisible to the BiTE — antigen escape, foreshadowing further resistance.', PAL.warn)
+        this.banner('CD19-low blasts are invisible to the BiTE - antigen escape, foreshadowing further resistance.', PAL.warn)
       }
       return
     }
     if (Phaser.Math.Distance.Between(t.x, t.y, b.x, b.y) > BRIDGE_RANGE) {
       Audio.sfx('back')
-      this.flashText((t.x + b.x) / 2, (t.y + b.y) / 2, 'out of reach — bridge a nearer T-cell', PAL.muted)
+      this.flashText((t.x + b.x) / 2, (t.y + b.y) / 2, 'out of reach - bridge a nearer T-cell', PAL.muted)
       return
     }
     this.formBridge(t, b)
@@ -554,7 +554,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.proceed = () => {
       this.proceed = undefined
       this.phase = 'playing'
-      this.banner('Continuous infusion running — bridge T-cells onto the CD19+ blasts.', PAL.scrub)
+      this.banner('Continuous infusion running - bridge T-cells onto the CD19+ blasts.', PAL.scrub)
     }
     howToCard(this, 'bite', () => this.proceed?.())
   }
@@ -586,7 +586,7 @@ export default class BiteRoom extends Phaser.Scene {
         if (t.comboT <= 0) t.combo = 0
       }
       if (t.busy && t.bridge) {
-        // the synapse holds the pair together — ease the T-cell toward its blast
+        // the synapse holds the pair together - ease the T-cell toward its blast
         const b = t.bridge.blast
         t.x += (b.x - t.x) * Math.min(1, 2.2 * dt) * 0.5
         t.y += (b.y - t.y) * Math.min(1, 2.2 * dt) * 0.5
@@ -605,7 +605,7 @@ export default class BiteRoom extends Phaser.Scene {
       if (!b.alive) continue
       if (!b.engaged) this.wander(b, dt, 12)
       b.cont.setPosition(b.x, b.y)
-      // proliferation — CD19+ blasts divide; CD19-dim ones sit inert (kept rare)
+      // proliferation - CD19+ blasts divide; CD19-dim ones sit inert (kept rare)
       if (b.cd19 && this.elapsed > PROLIF_GRACE) {
         b.prolifT -= dt
         if (b.prolifT <= 0) {
@@ -662,7 +662,7 @@ export default class BiteRoom extends Phaser.Scene {
 
   private stepBridges(dt: number): void {
     const active = this.bridges.length
-    // CRS climbs with the SQUARE of concurrent synapses — one live synapse (serial killing) barely
+    // CRS climbs with the SQUARE of concurrent synapses - one live synapse (serial killing) barely
     // moves it; many at once runs away. This is the whole rhythm of the game.
     if (active > 0) this.crs = Math.min(CRS_MAX, this.crs + CRS_SYNAPSE_K * active * active * dt)
 
@@ -675,13 +675,13 @@ export default class BiteRoom extends Phaser.Scene {
     // teaching + danger cues on the CRS meter
     if (!this.taughtCrs && this.crs >= CRS_HINT_AT) {
       this.taughtCrs = true
-      this.banner('Space out the engagements — too many synapses at once spikes cytokine release / neurotoxicity.', PAL.warn)
+      this.banner('Space out the engagements - too many synapses at once spikes cytokine release / neurotoxicity.', PAL.warn)
     }
     if (this.crs >= CRS_WARN) {
       if (!this.crsWarned) {
         this.crsWarned = true
         Audio.sfx('alarm')
-        this.banner('⚠ CRS / neurotoxicity climbing — let synapses finish before opening more.', PAL.bad)
+        this.banner('⚠ CRS / neurotoxicity climbing - let synapses finish before opening more.', PAL.bad)
       }
     } else if (this.crs < CRS_WARN - 12) {
       this.crsWarned = false
@@ -775,7 +775,7 @@ export default class BiteRoom extends Phaser.Scene {
       const active = this.bridges.length
       this.info.setText(
         `CD19+ blasts ${this.blastCount}/${BLAST_CAP}     ·     lysed ${this.killCount}     ·     best serial ×${this.bestCombo}\n` +
-          `live synapses ${active}${active >= 3 ? '  — cytokines flooding, let some finish' : ''}`,
+          `live synapses ${active}${active >= 3 ? ' - cytokines flooding, let some finish' : ''}`,
       )
     }
 
@@ -783,7 +783,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.haze.setFillStyle(this.crs >= CRS_WARN ? PAL.bad : PAL.warn, 1)
     this.haze.setAlpha(c * 0.26)
 
-    // patient — fever with CRS; chips light by grade (fatigue standing in for neuro somnolence/confusion)
+    // patient - fever with CRS; chips light by grade (fatigue standing in for neuro somnolence/confusion)
     if (this.patient) {
       const temp = 37 + c * 3.2
       this.patient.setDistress(c)
@@ -802,7 +802,7 @@ export default class BiteRoom extends Phaser.Scene {
               ? 'Cytokines high → fever, and neurotoxicity (confusion/somnolence) can follow. Ease off.'
               : grade === 1
                 ? 'IL-6 climbing with the synapse load. One-at-a-time serial killing keeps it low.'
-                : 'Each synapse sheds cytokines. Low for now — Milo is stable.'
+                : 'Each synapse sheds cytokines. Low for now - Milo is stable.'
         this.neuroHint.setText(hint).setColor(css(grade >= 3 ? PAL.bad : grade === 2 ? PAL.warn : PAL.muted))
       }
     }
@@ -831,14 +831,14 @@ export default class BiteRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 680, 372, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -166, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -138, 'Remission — bridge to transplant', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const title = this.add.text(0, -138, 'Remission - bridge to transplant', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -104,
-        `You cleared the CD19+ blasts from Milo's marrow — ${this.killCount} lysed, best serial run ×${this.bestCombo} on a single T-cell — ` +
-          `while keeping cytokines survivable. ${dimLeft > 0 ? `${dimLeft} CD19-low blast${dimLeft === 1 ? '' : 's'} the BiTE could not grab remain, so this is a window, not a cure — take it to transplant.` : 'A clean marrow — take the window to transplant.'}\n\n` +
-          'Real-world grounding: blinatumomab is a CD19×CD3 bispecific T-cell engager — it recruits the patient’s OWN ' +
+        `You cleared the CD19+ blasts from Milo's marrow - ${this.killCount} lysed, best serial run ×${this.bestCombo} on a single T-cell - ` +
+          `while keeping cytokines survivable. ${dimLeft > 0 ? `${dimLeft} CD19-low blast${dimLeft === 1 ? '' : 's'} the BiTE could not grab remain, so this is a window, not a cure - take it to transplant.` : 'A clean marrow - take the window to transplant.'}\n\n` +
+          'Real-world grounding: blinatumomab is a CD19×CD3 bispecific T-cell engager - it recruits the patient’s OWN ' +
           'T-cells (no engineering) and one T-cell serially kills many blasts. Given as a continuous IV infusion because ' +
           'the molecule is tiny and short-lived. Its signature toxicities are cytokine release syndrome and neurotoxicity, ' +
           'worst when too many synapses fire at once. CD19-negative escape is why remissions are often bridged to ' +
@@ -856,7 +856,7 @@ export default class BiteRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 2 — blinatumomab cleared the marrow; remission bridged to transplant.${dimLeft > 0 ? ` ${dimLeft} CD19-low escapee${dimLeft === 1 ? '' : 's'}.` : ''} ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Case 2 - blinatumomab cleared the marrow; remission bridged to transplant.${dimLeft > 0 ? ` ${dimLeft} CD19-low escapee${dimLeft === 1 ? '' : 's'}.` : ''} ✓`),
     }).setDepth(62)
   }
 
@@ -872,7 +872,7 @@ export default class BiteRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -116, reason === 'overrun' ? 'Marrow overrun — the leukaemia outpaced you' : 'Dose-limiting CRS / neurotoxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -116, reason === 'overrun' ? 'Marrow overrun - the leukaemia outpaced you' : 'Dose-limiting CRS / neurotoxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
@@ -881,8 +881,8 @@ export default class BiteRoom extends Phaser.Scene {
         reason === 'overrun'
           ? 'CD19+ blasts proliferated faster than you could bridge and lyse them, and the burden crossed the ceiling. ' +
               'Keep the count down: one T-cell serially kills many, so re-bridge a freed T-cell straight onto the next blast, ' +
-              "and don't let dawdling let the field regrow — proliferation escalates the longer the infusion runs."
-          : 'Too many synapses fired at once — cytokine release and neurotoxicity ran away and the infusion had to be held. ' +
+              "and don't let dawdling let the field regrow - proliferation escalates the longer the infusion runs."
+          : 'Too many synapses fired at once - cytokine release and neurotoxicity ran away and the infusion had to be held. ' +
               'The load scales with how many synapses are live SIMULTANEOUSLY, not how fast one T-cell serially kills. Pace it: ' +
               'let synapses finish before opening more, and lean on serial killing (one live synapse at a time) to stay cool.',
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
@@ -899,7 +899,7 @@ export default class BiteRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, reason === 'overrun' ? 'Case 2 — marrow overrun on blinatumomab. Pace the engagements and try again.' : 'Case 2 — dose-limiting CRS on blinatumomab. Fewer synapses at once next time.'),
+      onClick: () => leaveRoom(this, this.launch, reason === 'overrun' ? 'Case 2 - marrow overrun on blinatumomab. Pace the engagements and try again.' : 'Case 2 - dose-limiting CRS on blinatumomab. Fewer synapses at once next time.'),
     }).setDepth(62)
   }
 

@@ -1,4 +1,4 @@
-// Diagnostic workups for Cases 2–5 — the scientific-education heart of the Tumor Board. Each case
+// Diagnostic workups for Cases 2–5 - the scientific-education heart of the Tumor Board. Each case
 // gets a short, navigable briefing that teaches how that cancer is actually diagnosed and
 // characterised: presentation/labs → defining diagnostic (flow, IHC, molecular, functional imaging)
 // → the target/rationale for its treatment. Content is data; the Tumor Board drives the viewers.
@@ -14,19 +14,19 @@ const bcellAll = (): Beat[] => [
     title: 'Peripheral blood smear',
     body:
       'First, a look down the microscope. Milo’s smear is a sea of small salmon-pink red cells studded with ' +
-      'LARGE leukaemic blasts — each an oversized cell almost entirely filled by a single deep-purple nucleus. ' +
+      'LARGE leukaemic blasts - each an oversized cell almost entirely filled by a single deep-purple nucleus. ' +
       'That is the leukaemia, spilling out into the blood.',
     visual: {
       kind: 'slide',
       texture: 'smear_ball',
-      caption: 'Wright–Giemsa peripheral smear — big purple-nucleated blasts among the red cells.',
+      caption: 'Wright–Giemsa peripheral smear - big purple-nucleated blasts among the red cells.',
     },
     explain: 'In plain terms: the big cells with a huge purple centre are the leukaemia cells.',
   },
   {
     title: 'Complete blood count (CBC)',
     body:
-      'Milo presents pancytopenic — anaemic, low platelets, and neutropenic — yet the white count is HIGH, ' +
+      'Milo presents pancytopenic - anaemic, low platelets, and neutropenic - yet the white count is HIGH, ' +
       'packed with blasts. Normal blood lines are being crowded out by a leukaemic population.',
     visual: {
       kind: 'labs',
@@ -47,12 +47,12 @@ const bcellAll = (): Beat[] => [
     title: 'Marrow flow cytometry',
     body:
       'Marrow shows 88% lymphoblasts. Flow cytometry reads the surface markers: CD19, CD10 and TdT are the ' +
-      'B-lymphoblast signature; myeloperoxidase (MPO) is negative, which rules out AML. This is B-ALL — and ' +
+      'B-lymphoblast signature; myeloperoxidase (MPO) is negative, which rules out AML. This is B-ALL - and ' +
       'CD19 sits on every single blast. That is our target: CD19 CAR-T. (Watch for CD19-negative escape.)',
     visual: {
       kind: 'labs',
       spec: {
-        title: 'Flow cytometry — immunophenotype',
+        title: 'Flow cytometry - immunophenotype',
         rows: [
           { name: 'Marrow blasts', value: '88%', ref: '<5', flag: 'high' },
           { name: 'CD19', value: 'positive', ref: 'B-lineage', flag: 'target' },
@@ -60,10 +60,10 @@ const bcellAll = (): Beat[] => [
           { name: 'TdT', value: 'positive', ref: 'immature', flag: 'pos' },
           { name: 'MPO (myeloid)', value: 'negative', ref: 'rules out AML', flag: 'neg' },
         ],
-        footnote: 'CD19 is on essentially all B-lineage blasts — the antigen the CAR is engineered against.',
+        footnote: 'CD19 is on essentially all B-lineage blasts - the antigen the CAR is engineered against.',
       },
     },
-    explain: 'In plain terms: the cancer cells all wear a tag called CD19 — that’s what the CAR-T is built to grab.',
+    explain: 'In plain terms: the cancer cells all wear a tag called CD19 - that’s what the CAR-T is built to grab.',
   },
 ]
 
@@ -78,18 +78,18 @@ const melanomaCheckpoint = (): Beat[] => [
       kind: 'imaging',
       spec: {
         modality: 'Dermatoscopy · schematic',
-        caption: 'Melanoma — asymmetry, an irregular border, and several colours at once (the ABCDE warning signs).',
+        caption: 'Melanoma - asymmetry, an irregular border, and several colours at once (the ABCDE warning signs).',
         findings: [],
         image: 'derm_melanoma',
         legend: [
-          'A — the two halves do not match (asymmetric)',
-          'B — ragged, notched border',
-          'C — several colours: tan, brown, black + blue-grey',
-          'D — diameter well over 6 mm',
+          'A - the two halves do not match (asymmetric)',
+          'B - ragged, notched border',
+          'C - several colours: tan, brown, black + blue-grey',
+          'D - diameter well over 6 mm',
         ],
       },
     },
-    explain: 'In plain terms: the mole is lopsided, ragged-edged and many-coloured — the classic warning signs of melanoma.',
+    explain: 'In plain terms: the mole is lopsided, ragged-edged and many-coloured - the classic warning signs of melanoma.',
   },
   {
     title: 'Biopsy & IHC',
@@ -116,15 +116,15 @@ const melanomaCheckpoint = (): Beat[] => [
     title: 'Driver mutation',
     body:
       FUTURE_ALTERATIONS.braf_v600e.headline +
-      ' Roughly half of melanomas carry BRAF V600E. It is targetable with BRAF/MEK inhibitors — but this ' +
+      ' Roughly half of melanomas carry BRAF V600E. It is targetable with BRAF/MEK inhibitors - but this ' +
       'tumour is also highly immunogenic, which points to a different first move.',
     visual: { kind: 'genes', alteration: FUTURE_ALTERATIONS.braf_v600e },
-    explain: 'In plain terms: a broken “growth switch” (BRAF) is stuck on — one of two ways we could attack it.',
+    explain: 'In plain terms: a broken “growth switch” (BRAF) is stuck on - one of two ways we could attack it.',
   },
   {
     title: 'Immunotherapy biomarkers',
     body:
-      'Melanoma is one of the most mutated cancers — a high tumour mutational burden makes it visible to the ' +
+      'Melanoma is one of the most mutated cancers - a high tumour mutational burden makes it visible to the ' +
       'immune system, and PD-L1 is expressed. That immunogenicity is why we lead with checkpoint blockade: ' +
       'release the brakes on the patient’s own T-cells rather than block BRAF first.',
     visual: {
@@ -148,13 +148,13 @@ const crcHcc = (): Beat[] => [
   {
     title: 'Colonoscopy',
     body:
-      'Colonoscopy — done for iron-deficiency anaemia — finds the culprit: a fungating, ulcerated mass bulging into ' +
+      'Colonoscopy - done for iron-deficiency anaemia - finds the culprit: a fungating, ulcerated mass bulging into ' +
       'the lumen of the sigmoid colon, friable and bleeding on contact. Biopsies are taken from its edge.',
     visual: {
       kind: 'imaging',
       spec: {
         modality: 'Colonoscopy',
-        caption: 'Fungating colorectal adenocarcinoma — an ulcerated mass narrowing the bowel lumen.',
+        caption: 'Fungating colorectal adenocarcinoma - an ulcerated mass narrowing the bowel lumen.',
         findings: [],
         image: 'endo_crc',
       },
@@ -164,7 +164,7 @@ const crcHcc = (): Beat[] => [
   {
     title: 'Biopsy & tumour marker',
     body:
-      'The biopsy confirms invasive adenocarcinoma. The tumour marker CEA is raised — not diagnostic, but a useful ' +
+      'The biopsy confirms invasive adenocarcinoma. The tumour marker CEA is raised - not diagnostic, but a useful ' +
       'baseline to track response later.',
     visual: {
       kind: 'labs',
@@ -184,7 +184,7 @@ const crcHcc = (): Beat[] => [
     title: 'Molecular profile',
     body:
       'Before we treat, we profile the tumour. It is KRAS-mutant (so anti-EGFR antibodies won’t help), BRAF ' +
-      'wild-type, and mismatch-repair proficient / microsatellite-stable — which means immunotherapy won’t work ' +
+      'wild-type, and mismatch-repair proficient / microsatellite-stable - which means immunotherapy won’t work ' +
       'either. No clean targeted or immune option: the cytotoxic backbone (e.g. FOLFOX) does the heavy lifting.',
     visual: {
       kind: 'labs',
@@ -225,7 +225,7 @@ const nenSstr = (): Beat[] => [
   {
     title: 'Functional markers',
     body:
-      'Chromogranin A in the blood is elevated, and urinary 5-HIAA is high — a functional, serotonin-secreting ' +
+      'Chromogranin A in the blood is elevated, and urinary 5-HIAA is high - a functional, serotonin-secreting ' +
       'tumour. These give us a baseline to follow, but the decisive test is imaging the receptor itself.',
     visual: {
       kind: 'labs',
@@ -244,16 +244,16 @@ const nenSstr = (): Beat[] => [
     title: 'Ga-68-DOTATATE PET',
     body:
       'The key scan: a Ga-68-DOTATATE PET. The DOTATATE peptide targets somatostatin receptor 2 (SSTR2); the ' +
-      'lesions light up intensely, proving they display the receptor. This is theranostics — we IMAGE the target ' +
+      'lesions light up intensely, proving they display the receptor. This is theranostics - we IMAGE the target ' +
       'with Ga-68, then TREAT the same target with Lu-177-DOTATATE (RLT). Image it, then irradiate it.',
     visual: {
       kind: 'imaging',
       spec: {
         image: 'pet_dotatate',
         modality: 'Ga-68-DOTATATE PET (MIP)',
-        caption: 'Intense SSTR2 uptake — the tumour is receptor-avid → an RLT candidate',
+        caption: 'Intense SSTR2 uptake - the tumour is receptor-avid → an RLT candidate',
         orient: 'coronal',
-        legend: ['Bright foci — SSTR2-avid tumour + liver mets', 'Kidneys, spleen, bladder — physiologic uptake'],
+        legend: ['Bright foci - SSTR2-avid tumour + liver mets', 'Kidneys, spleen, bladder - physiologic uptake'],
         // Fallback schematic hot-spots (only drawn if the real PET texture fails to load).
         findings: [
           { nx: 0.4, ny: 0.42, r: 0.07, label: 'SSTR-avid primary', hot: true, side: 'left' },
@@ -270,12 +270,12 @@ const sarcomaSurgery = (): Beat[] => [
     title: 'MRI of the thigh mass',
     body:
       'A deep, painless thigh mass that keeps enlarging. MRI maps the tumour and how close it sits to the femoral ' +
-      'neurovascular bundle — which decides whether a limb-sparing wide resection is possible.',
+      'neurovascular bundle - which decides whether a limb-sparing wide resection is possible.',
     visual: {
       kind: 'imaging',
       spec: {
         image: 'mri_sarcoma',
-        modality: 'MRI — T1 post-contrast',
+        modality: 'MRI - T1 post-contrast',
         caption: 'Large enhancing soft-tissue mass in the muscle, abutting (not encasing) the neurovascular bundle → limb-sparing resection is feasible.',
         findings: [],
       },
@@ -286,7 +286,7 @@ const sarcomaSurgery = (): Beat[] => [
     title: 'Core-needle biopsy & grade',
     body:
       'Core-needle biopsy shows a high-grade (FNCLCC grade 3) spindle-cell sarcoma. The cure is surgery: a wide ' +
-      'excision that takes the tumour inside a cuff of normal tissue — a clean R0 margin. A positive margin (R1) ' +
+      'excision that takes the tumour inside a cuff of normal tissue - a clean R0 margin. A positive margin (R1) ' +
       'is the biggest driver of local recurrence.',
     visual: {
       kind: 'labs',
@@ -302,7 +302,7 @@ const sarcomaSurgery = (): Beat[] => [
         footnote: 'R0 = whole tumour + a clean rim. R1 (ink on tumour) recurs locally.',
       },
     },
-    explain: 'In plain terms: cut the tumour out with a margin of healthy tissue all around — no cancer left at the edge.',
+    explain: 'In plain terms: cut the tumour out with a margin of healthy tissue all around - no cancer left at the edge.',
   },
 ]
 
@@ -311,7 +311,7 @@ const pancreaticRt = (): Beat[] => [
     title: 'CA 19-9 & EUS biopsy',
     body:
       'Painless jaundice, weight loss, and a markedly raised CA 19-9 (bilirubin high from a blocked bile duct). ' +
-      'EUS-guided biopsy confirms pancreatic ductal adenocarcinoma — the question now is whether it can be removed.',
+      'EUS-guided biopsy confirms pancreatic ductal adenocarcinoma - the question now is whether it can be removed.',
     visual: {
       kind: 'labs',
       spec: {
@@ -330,21 +330,21 @@ const pancreaticRt = (): Beat[] => [
   {
     title: 'Pancreatic-protocol CT',
     body:
-      'The CT decides everything: the tumour encases the superior mesenteric artery — locally advanced, not ' +
+      'The CT decides everything: the tumour encases the superior mesenteric artery - locally advanced, not ' +
       'resectable. So radiation leads: cross-fire beams concentrate dose on the tumour while the kidney, bowel ' +
       'and spinal cord stay under tolerance.',
     visual: {
       kind: 'imaging',
       spec: {
         image: 'ct_pancreas',
-        modality: 'CT — pancreatic protocol',
+        modality: 'CT - pancreatic protocol',
         caption: 'Hypodense pancreatic-head mass encasing the SMA >180° → locally advanced, unresectable → chemoradiation.',
         orient: 'axial',
-        legend: ['Centre — mass encasing the SMA', 'Back centre — vertebral body', 'Both flanks — kidneys (spare)', 'One side — liver'],
+        legend: ['Centre - mass encasing the SMA', 'Back centre - vertebral body', 'Both flanks - kidneys (spare)', 'One side - liver'],
         findings: [],
       },
     },
-    explain: 'In plain terms: it has wrapped a major artery, so we aim radiation instead of operating — but its low-oxygen core resists it.',
+    explain: 'In plain terms: it has wrapped a major artery, so we aim radiation instead of operating - but its low-oxygen core resists it.',
   },
 ]
 
@@ -352,23 +352,23 @@ const cmlTki = (): Beat[] => [
   {
     title: 'Peripheral blood smear',
     body:
-      'First, a look down the microscope. Ravi’s smear is crowded — a salmon-pink sea of red cells packed with ' +
+      'First, a look down the microscope. Ravi’s smear is crowded - a salmon-pink sea of red cells packed with ' +
       'FAR TOO MANY white cells of the myeloid line, caught at every stage of maturation: segmented neutrophils, ' +
-      'earlier myelocytes and metamyelocytes, and a scattering of dark-granuled BASOPHILS. Not a wall of blasts — ' +
+      'earlier myelocytes and metamyelocytes, and a scattering of dark-granuled BASOPHILS. Not a wall of blasts - ' +
       'a teeming, still-maturing myeloid population. That is chronic-phase CML spilling into the blood.',
     visual: {
       kind: 'slide',
       texture: 'smear_cml',
-      caption: 'Wright–Giemsa peripheral smear — a hypercellular, left-shifted myeloid population with basophilia.',
+      caption: 'Wright–Giemsa peripheral smear - a hypercellular, left-shifted myeloid population with basophilia.',
     },
-    explain: 'In plain terms: the blood is flooded with white cells at every stage of growing up — the classic look of chronic-phase CML.',
+    explain: 'In plain terms: the blood is flooded with white cells at every stage of growing up - the classic look of chronic-phase CML.',
   },
   {
     title: 'Complete blood count',
     body:
-      'Ravi came in tired, with a heavy fullness under the left ribs — an enlarged spleen. His white count is ' +
+      'Ravi came in tired, with a heavy fullness under the left ribs - an enlarged spleen. His white count is ' +
       'strikingly high, but packed with the FULL spectrum of maturing myeloid cells (neutrophils, myelocytes, ' +
-      'metamyelocytes) plus a basophilia — not a wall of blasts. That “left-shifted” myeloid picture with basophilia ' +
+      'metamyelocytes) plus a basophilia - not a wall of blasts. That “left-shifted” myeloid picture with basophilia ' +
       'is the fingerprint of chronic-phase CML.',
     visual: {
       kind: 'labs',
@@ -381,15 +381,15 @@ const cmlTki = (): Beat[] => [
           { name: 'Circulating blasts', value: '2%', ref: '<5 (chronic phase)', flag: 'neg' },
           { name: 'Platelets', value: '512 ×10⁹/L', ref: '150–400', flag: 'high' },
         ],
-        footnote: 'A vast, MATURING myeloid population with basophilia — myeloproliferative, not a blast crisis.',
+        footnote: 'A vast, MATURING myeloid population with basophilia - myeloproliferative, not a blast crisis.',
       },
     },
-    explain: 'In plain terms: the marrow is over-making white cells that still grow up normally — the classic look of chronic-phase CML.',
+    explain: 'In plain terms: the marrow is over-making white cells that still grow up normally - the classic look of chronic-phase CML.',
   },
   {
     title: 'The Philadelphia chromosome',
     body:
-      'Cytogenetics gives the answer: a reciprocal swap between chromosomes 9 and 22, t(9;22) — the Philadelphia ' +
+      'Cytogenetics gives the answer: a reciprocal swap between chromosomes 9 and 22, t(9;22) - the Philadelphia ' +
       'chromosome. It fuses the BCR gene to ABL1, gluing two genes into one: BCR-ABL1.',
     visual: {
       kind: 'labs',
@@ -400,22 +400,22 @@ const cmlTki = (): Beat[] => [
           { name: 'Philadelphia chromosome', value: 'present', ref: 'absent', flag: 'pos' },
           { name: 'BCR-ABL1 fusion (FISH)', value: 'positive', flag: 'target' },
         ],
-        footnote: 'One swapped pair of chromosomes fuses two genes into a single driver — BCR-ABL1.',
+        footnote: 'One swapped pair of chromosomes fuses two genes into a single driver - BCR-ABL1.',
       },
     },
     explain: 'In plain terms: two chromosomes have traded pieces, gluing two genes into one troublemaker gene.',
   },
   {
-    title: 'BCR-ABL1 — the driver, and the target',
+    title: 'BCR-ABL1 - the driver, and the target',
     body:
-      'BCR-ABL1 encodes a tyrosine kinase that is CONSTITUTIVELY ON — it never switches off, so it drives the myeloid ' +
+      'BCR-ABL1 encodes a tyrosine kinase that is CONSTITUTIVELY ON - it never switches off, so it drives the myeloid ' +
       'cells to divide relentlessly. Quantitative PCR confirms and quantifies the transcript. Because a single, defined ' +
       'kinase drives the whole disease, it is the ideal drug target: a tyrosine-kinase inhibitor (TKI) that plugs its ATP ' +
       'pocket. (Watch for the T315I gatekeeper mutation, which resists imatinib and the 2nd-generation ATP-site drugs.)',
     visual: {
       kind: 'labs',
       spec: {
-        title: 'Molecular — quantitative PCR',
+        title: 'Molecular - quantitative PCR',
         rows: [
           { name: 'BCR-ABL1 transcript (IS)', value: '82% IS', ref: 'goal <0.1%', flag: 'high' },
           { name: 'Kinase activity', value: 'constitutive', ref: 'regulated', flag: 'pos' },
@@ -424,7 +424,7 @@ const cmlTki = (): Beat[] => [
         footnote: 'One always-on kinase drives everything → jam its ATP pocket with a TKI.',
       },
     },
-    explain: 'In plain terms: one broken “on-switch” protein drives the leukaemia — so we jam that exact switch with a targeted pill.',
+    explain: 'In plain terms: one broken “on-switch” protein drives the leukaemia - so we jam that exact switch with a targeted pill.',
   },
 ]
 

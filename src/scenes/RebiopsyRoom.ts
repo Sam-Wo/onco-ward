@@ -8,7 +8,7 @@ import { type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
 
 // Case 1 narrative BRIDGE: mAb (Act 1, MabRoom) → RebiopsyRoom → ADC (Act 2, AdcRoom). Days after
-// trastuzumab cleared the HER2-high bulk, Dana's tumour regrew from HER2-LOW clones — heterogeneity
+// trastuzumab cleared the HER2-high bulk, Dana's tumour regrew from HER2-LOW clones - heterogeneity
 // and target loss, not total escape. The target's still there, just too sparse for a bare antibody;
 // the answer is the SAME HER2 homing with a payload that splashes onto the low-HER2 neighbours (an
 // ADC, T-DXd). Structure mirrors RelapseRoom: (1) a clonal-evolution animation in the tumour field,
@@ -74,7 +74,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
     this.add.rectangle(FX, FY, FW, FH, PAL.panel, 0.5).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.fieldCaption = label(this, FX, FY + FH + 6, t('rebiopsy.cap1'), 13, PAL.muted, 0)
 
-    // ---- t=0: post-antibody — mostly HER2-high bulk (bright), a couple of HER2-low clones (dim) ----
+    // ---- t=0: post-antibody - mostly HER2-high bulk (bright), a couple of HER2-low clones (dim) ----
     for (const p of this.scatter(6, 84)) this.spawnCell(p.x, p.y, 'high', false)
     for (const p of this.scatter(2, 80)) this.spawnCell(p.x, p.y, 'low', false)
 
@@ -122,7 +122,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
   }
 
   // ============================================================= timeline beats
-  // Trastuzumab clears the HER2-high bulk (the cells it can grip) — they fade away.
+  // Trastuzumab clears the HER2-high bulk (the cells it can grip) - they fade away.
   private clearHigh(animated: boolean): void {
     if (this.cleared) return
     this.cleared = true
@@ -148,7 +148,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
     this.highCells = []
   }
 
-  // Regrowth — the tumour comes back from the HER2-LOW clones (dim). Same tumour, far less target.
+  // Regrowth - the tumour comes back from the HER2-LOW clones (dim). Same tumour, far less target.
   private regrow(animated: boolean): void {
     if (this.regrown) return
     this.regrown = true
@@ -166,7 +166,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
   private runDialogue(): void {
     new Dialog(this).run(
       [
-        { text: t('rebiopsy.dayslater') }, // name the time-skip — the relapse matured on a later day
+        { text: t('rebiopsy.dayslater') }, // name the time-skip - the relapse matured on a later day
         { name: 'Dana R.', text: t('rebiopsy.dana1') },
         { name: 'Dana R.', text: t('rebiopsy.dana1b') },
         { text: t('rebiopsy.clin1') },
@@ -228,7 +228,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
   }
 
   // Correct move: switch to the ADC and bridge into AdcRoom (skipping its own intro). Unlock the
-  // heterogeneity card here — the narration that earned it lives in this scene now.
+  // heterogeneity card here - the narration that earned it lives in this scene now.
   private chooseAdc(): void {
     if (this.proceeding) return
     this.proceeding = true

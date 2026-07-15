@@ -1,7 +1,7 @@
-// Checkpoint-inhibitor minigame — design doc §4/§5. Mechanism = mechanic: slash the PD-1/PD-L1 & CTLA-4 "brake" links to free T-cells, which become autonomous boids you can only steer INDIRECTLY (drop a chemokine) — pace the release or immune-related adverse events spike.
-// v2 — MULTI-SITE. Melanoma is metastatic and checkpoint inhibitors act SYSTEMICALLY, so the case is now
+// Checkpoint-inhibitor minigame - design doc §4/§5. Mechanism = mechanic: slash the PD-1/PD-L1 & CTLA-4 "brake" links to free T-cells, which become autonomous boids you can only steer INDIRECTLY (drop a chemokine) - pace the release or immune-related adverse events spike.
+// v2 - MULTI-SITE. Melanoma is metastatic and checkpoint inhibitors act SYSTEMICALLY, so the case is now
 // a run of sequential metastatic SITES (skin → lymph node → visceral met). Each site reuses the core
-// mechanic. Two things escalate across sites: (1) CUMULATIVE irAE toxicity carries over — the immune
+// mechanic. Two things escalate across sites: (1) CUMULATIVE irAE toxicity carries over - the immune
 // system stays revved, so releasing a brake costs more and cools slower each site, and a flare adds to a
 // running toxicity burden that never resets (the dose-limiting lose clock); (2) more clones lose MHC-I in
 // the later sites (resistance grows). WIN when every site is cleared; LOSE if cumulative toxicity maxes.
@@ -17,7 +17,7 @@ import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/pr
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
-// Melanoma checkpoint case id — State.case() creates it lazily, so no data file is required here.
+// Melanoma checkpoint case id - State.case() creates it lazily, so no data file is required here.
 const CASE_ID = 'melanoma_checkpoint'
 
 // ---- Field geometry (bottom 60px reserved for the HUD strip) ----
@@ -30,26 +30,26 @@ const MARGIN_R = 158 // radius at which excluded (cold) T-cells sit
 // ---- Metastatic sites / rounds --------------------------------------------------------------------
 // Each site is one round of the core mechanic. Escalation is baked into the ORDER: the visceral met is
 // larger, colder and carries more MHC-I-loss clones than the skin primary. "temp" is a real melanoma
-// concept — hot (brisk TILs) tumours respond fast; cold/immune-excluded ones need more herding.
+// concept - hot (brisk TILs) tumours respond fast; cold/immune-excluded ones need more herding.
 type SiteTemp = 'hot' | 'warm' | 'cold'
 interface SiteSpec {
   name: string
   descr: string
   temp: SiteTemp
   visible: number // MHC-I+ tumour cells (killable)
-  resist: number // MHC-I / B2M-loss cells (invisible to T-cells → resistance) — grows over sites
+  resist: number // MHC-I / B2M-loss cells (invisible to T-cells → resistance) - grows over sites
   tcells: number
 }
 const SITES: SiteSpec[] = [
-  { name: 'Primary skin lesion', descr: 'cutaneous melanoma — brisk TILs', temp: 'hot', visible: 4, resist: 0, tcells: 8 },
-  { name: 'Regional lymph node', descr: 'nodal metastasis — partial infiltrate', temp: 'warm', visible: 5, resist: 1, tcells: 9 },
-  { name: 'Visceral met — lung', descr: 'immune-excluded parenchyma', temp: 'cold', visible: 6, resist: 1, tcells: 11 },
-  { name: 'Visceral met — liver', descr: 'bulky immune-excluded deposit', temp: 'cold', visible: 7, resist: 2, tcells: 12 },
+  { name: 'Primary skin lesion', descr: 'cutaneous melanoma - brisk TILs', temp: 'hot', visible: 4, resist: 0, tcells: 8 },
+  { name: 'Regional lymph node', descr: 'nodal metastasis - partial infiltrate', temp: 'warm', visible: 5, resist: 1, tcells: 9 },
+  { name: 'Visceral met - lung', descr: 'immune-excluded parenchyma', temp: 'cold', visible: 6, resist: 1, tcells: 11 },
+  { name: 'Visceral met - liver', descr: 'bulky immune-excluded deposit', temp: 'cold', visible: 7, resist: 2, tcells: 12 },
 ]
 
 // ---- Tumour tuning ----
 const TUM_R = 24
-const HP_MAX = 5 // tougher: a lone T-cell can't solo the bed — you must mass the swarm on a target
+const HP_MAX = 5 // tougher: a lone T-cell can't solo the bed - you must mass the swarm on a target
 const TUM_REGEN = 0.75 // hp/s a tumour recovers when the swarm ISN'T actively on it (forces sustained herding)
 const REGEN_DELAY = 1.2 // s after the last hit before a tumour starts recovering
 
@@ -71,7 +71,7 @@ const BURDEN_MAX = 100 // colitis / pneumonitis / hepatitis reach dose-limiting 
 
 // ---- Chemokine attractant (the primary, active handle on the swarm) ----
 const ATTRACT_LIFE = 3.4
-const ATTRACT_CD = 0.45 // drop chemokines often — right-drag paints a trail to herd the swarm
+const ATTRACT_CD = 0.45 // drop chemokines often - right-drag paints a trail to herd the swarm
 
 // ---- Boids ----
 // Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
@@ -85,7 +85,7 @@ const NEI_R = 66
 const W_SEP = 1.6
 const W_ALI = 0.5
 const W_COH = 0.45
-const W_SEEK = 0.06 // cold-site baseline: freed T-cells barely drift on their own — you MUST herd them
+const W_SEEK = 0.06 // cold-site baseline: freed T-cells barely drift on their own - you MUST herd them
 const W_ATTRACT = 3.8
 const ATK_CD = 0.5
 
@@ -234,9 +234,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 24, 'PATIENT ROOM 3 — CHECKPOINT INHIBITOR (MELANOMA)', 18, PAL.scrub)
+    label(this, GAME_W / 2, 24, 'PATIENT ROOM 3 - CHECKPOINT INHIBITOR (MELANOMA)', 18, PAL.scrub)
     label(this, GAME_W / 2, 44, 'Cut the PD-1 / CTLA-4 brakes to free T-cells; herd the swarm with chemokines.', 12, PAL.muted)
-    label(this, GAME_W / 2, 62, 'Multiple metastatic sites — pace releases; immune toxicity accumulates across them.', 11, PAL.muted)
+    label(this, GAME_W / 2, 62, 'Multiple metastatic sites - pace releases; immune toxicity accumulates across them.', 11, PAL.muted)
 
     this.buildBackdrop()
     this.linkGfx = this.add.graphics().setDepth(3)
@@ -275,7 +275,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       g.generateTexture('spark', 16, 16)
     }
 
-    // cp_tcell — a lymphocyte: round body, nucleus hint, ring of pseudopods. White → tinted.
+    // cp_tcell - a lymphocyte: round body, nucleus hint, ring of pseudopods. White → tinted.
     if (!this.textures.exists('cp_tcell')) {
       g.clear()
       g.fillStyle(0xffffff, 1).fillCircle(14, 14, 10)
@@ -287,14 +287,14 @@ export default class CheckpointRoom extends Phaser.Scene {
       g.generateTexture('cp_tcell', 28, 28)
     }
 
-    // cp_glow — soft radial white for freed-cell aura and the chemokine cloud.
+    // cp_glow - soft radial white for freed-cell aura and the chemokine cloud.
     if (!this.textures.exists('cp_glow')) {
       g.clear()
       for (let i = 16; i >= 1; i--) g.fillStyle(0xffffff, 0.05).fillCircle(32, 32, i * 2)
       g.generateTexture('cp_glow', 64, 64)
     }
 
-    // cp_attract — chemokine beacon: concentric rings.
+    // cp_attract - chemokine beacon: concentric rings.
     if (!this.textures.exists('cp_attract')) {
       g.clear()
       g.lineStyle(2, 0xffffff, 0.9).strokeCircle(18, 18, 15).strokeCircle(18, 18, 9)
@@ -302,7 +302,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       g.generateTexture('cp_attract', 36, 36)
     }
 
-    // cp_mhcloss — "no MHC-I" mark: a ringed slash (Ø). White → tinted muted.
+    // cp_mhcloss - "no MHC-I" mark: a ringed slash (Ø). White → tinted muted.
     if (!this.textures.exists('cp_mhcloss')) {
       g.clear()
       g.lineStyle(2, 0xffffff, 0.95).strokeCircle(11, 11, 8)
@@ -336,7 +336,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.spec = SITES[idx]
     this.clearSite()
 
-    // per-site escalation — the immune system is more revved (and slower to cool) at later sites
+    // per-site escalation - the immune system is more revved (and slower to cool) at later sites
     this.cutCost = CUT_IRAE_BASE + CUT_IRAE_STEP * idx
     this.iraeDecay = IRAE_DECAY_BASE - IRAE_DECAY_STEP * idx
     this.flareBurden = FLARE_BURDEN_BASE + FLARE_BURDEN_STEP * idx
@@ -364,7 +364,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private updateSiteLabels(): void {
-    this.bedLabel.setText(`${this.spec.name} — ${this.spec.descr}`)
+    this.bedLabel.setText(`${this.spec.name} - ${this.spec.descr}`)
     const marginText =
       this.spec.temp === 'hot'
         ? 'hot: T-cells poised at the margin'
@@ -426,10 +426,10 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     let marker: Phaser.GameObjects.Image
     if (mhcLoss) {
-      // MHC-I / B2M loss — invisible to T-cells. The Ø mark teaches the escape.
+      // MHC-I / B2M loss - invisible to T-cells. The Ø mark teaches the escape.
       marker = this.add.image(x, y - TUM_R - 6, 'cp_mhcloss').setDisplaySize(18, 18).setTint(PAL.muted).setDepth(4)
     } else {
-      // PD-L1 ligand — the checkpoint the tumour uses to press T-cell brakes.
+      // PD-L1 ligand - the checkpoint the tumour uses to press T-cell brakes.
       const ang = Phaser.Math.DegToRad(Phaser.Math.Between(0, 360))
       marker = this.add
         .image(x + Math.cos(ang) * TUM_R, y + Math.sin(ang) * TUM_R, 'pip')
@@ -455,7 +455,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (out.every((q) => Phaser.Math.Distance.Between(p.x, p.y, q.x, q.y) >= sep)) out.push(p)
       if (guard++ > 600) {
         guard = 0
-        sep *= 0.85 // couldn't place at this spacing — loosen and keep going
+        sep *= 0.85 // couldn't place at this spacing - loosen and keep going
       }
     }
     return out
@@ -506,7 +506,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(16, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.iraeFill = this.add.rectangle(16, top + 28, 0, 12, PAL.warn).setOrigin(0).setDepth(32)
 
-    // cumulative irAE toxicity — the run-long lose clock (never resets between sites)
+    // cumulative irAE toxicity - the run-long lose clock (never resets between sites)
     label(this, 182, top + 8, 'cumulative toxicity', 11, PAL.muted, 0)
     this.add.rectangle(182, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(182, top + 28, 0, 12, PAL.bad).setOrigin(0).setDepth(32)
@@ -604,7 +604,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.dropAttractant(x, y)
     if (!this.taughtDirect) {
       this.taughtDirect = true
-      this.flashText(x, y - 16, 'chemokine — the swarm drifts toward it', PAL.scrub)
+      this.flashText(x, y - 16, 'chemokine - the swarm drifts toward it', PAL.scrub)
     }
   }
 
@@ -664,14 +664,14 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.iraeEvents++
     this.cutLocked = true
     this.cutLockT = IRAE_LOCK
-    this.irae = 55 // vents, but not to zero — over-activation lingers
+    this.irae = 55 // vents, but not to zero - over-activation lingers
 
     // a flare deposits PERMANENT toxicity into the cumulative burden (grows each site)
     this.addBurden(this.flareBurden)
 
     this.cameras.main.flash(180, 224, 103, 79) // PAL.bad-ish
     const banner = this.add
-      .text(GAME_W / 2, 150, 'IMMUNE-RELATED ADVERSE EVENT — pace the release', {
+      .text(GAME_W / 2, 150, 'IMMUNE-RELATED ADVERSE EVENT - pace the release', {
         fontFamily: FONT,
         fontSize: '17px',
         color: css(PAL.bad),
@@ -682,7 +682,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       .setDepth(46)
     this.tweens.add({ targets: banner, alpha: 0, y: 132, delay: 1200, duration: 500, onComplete: () => banner.destroy() })
 
-    // over-activation exhausts a freed T-cell — but never strand the swarm while tumour remains
+    // over-activation exhausts a freed T-cell - but never strand the swarm while tumour remains
     const boids = this.tcells.filter((t) => t.freed && t.alive)
     const tumoursLeft = this.tumours.some((t) => t.alive && !t.mhcLoss)
     if (boids.length > (tumoursLeft ? 3 : 0)) {
@@ -703,7 +703,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     }
   }
 
-  // Cumulative toxicity climbs (and only climbs) — reaching the ceiling is dose-limiting → lose.
+  // Cumulative toxicity climbs (and only climbs) - reaching the ceiling is dose-limiting → lose.
   private addBurden(amt: number): void {
     if (this.done) return
     this.burden = Math.min(BURDEN_MAX, this.burden + amt)
@@ -740,7 +740,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.proceed = () => {
       this.proceed = undefined
       this.playing = true
-      this.banner(`SITE 1/${SITES.length} — ${SITES[0].name}`, PAL.scrub)
+      this.banner(`SITE 1/${SITES.length} - ${SITES[0].name}`, PAL.scrub)
     }
     howToCard(this, 'checkpoint', () => this.proceed?.())
   }
@@ -813,13 +813,13 @@ export default class CheckpointRoom extends Phaser.Scene {
     }
   }
 
-  // Tumours recover HP when the swarm isn't actively on them — so you must keep herding, not fire-and-forget.
+  // Tumours recover HP when the swarm isn't actively on them - so you must keep herding, not fire-and-forget.
   private stepTumours(dt: number): void {
     for (const t of this.tumours) {
       if (!t.alive || t.mhcLoss) continue
       t.hitT += dt
       if (t.hitT > REGEN_DELAY && t.hp < HP_MAX) t.hp = Math.min(HP_MAX, t.hp + TUM_REGEN * dt)
-      // a faint ring warns when a tumour is un-pressured and recovering — go back to it
+      // a faint ring warns when a tumour is un-pressured and recovering - go back to it
       const recovering = t.hitT > REGEN_DELAY && t.hp < HP_MAX
       t.ring.setStrokeStyle(3, PAL.tumorLo, recovering ? 0.55 : 0)
     }
@@ -870,7 +870,7 @@ export default class CheckpointRoom extends Phaser.Scene {
         fx += Math.cos(a) * this.seekW
         fy += Math.sin(a) * this.seekW
       } else {
-        // no visible prey left — mill about the bed
+        // no visible prey left - mill about the bed
         const a = Phaser.Math.Angle.Between(b.x, b.y, CX, CY)
         fx += Math.cos(a) * 0.2
         fy += Math.sin(a) * 0.2
@@ -961,11 +961,11 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (d > TUM_R + 12) continue
 
       if (t.mhcLoss) {
-        // resistance made visible: the swarm literally passes over — cannot engage
+        // resistance made visible: the swarm literally passes over - cannot engage
         if (!t.taught && !this.taughtInvisible) {
           this.taughtInvisible = true
           t.taught = true
-          this.flashText(t.x, t.y - TUM_R - 18, 'no MHC-I — invisible to T-cells', PAL.muted)
+          this.flashText(t.x, t.y - TUM_R - 18, 'no MHC-I - invisible to T-cells', PAL.muted)
         }
         continue
       }
@@ -1038,7 +1038,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     // systemic-response beat: clearing one site tracks with regression elsewhere
     this.cameras.main.flash(240, 111, 207, 127) // PAL.good-ish
-    this.flashText(GAME_W - 124, 176, 'systemic response — distant lesions regressing', PAL.good)
+    this.flashText(GAME_W - 124, 176, 'systemic response - distant lesions regressing', PAL.good)
 
     if (this.siteIdx >= SITES.length - 1) this.time.delayedCall(750, () => this.win())
     else this.time.delayedCall(750, () => this.showIntermission())
@@ -1052,13 +1052,13 @@ export default class CheckpointRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 640, 300, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -118, 'SITE CLEARED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -90, `${this.spec.name} — response`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const title = this.add.text(0, -90, `${this.spec.name} - response`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -56,
         `Checkpoint blockade is SYSTEMIC: as the swarm cleared this site, Sofia's other deposits began regressing too.\n\n` +
-          `But the immune system stays revved — cumulative irAE toxicity is now ${Math.round(this.burden)}% and carries ` +
+          `But the immune system stays revved - cumulative irAE toxicity is now ${Math.round(this.burden)}% and carries ` +
           `into the next site, where releases cost more and cool slower. More clones there have lost MHC-I. Pace it.`,
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
@@ -1084,7 +1084,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       btn.destroy()
       this.startSite(nextIdx)
       this.playing = true
-      this.banner(`SITE ${nextIdx + 1}/${SITES.length} — ${next.name}`, PAL.scrub)
+      this.banner(`SITE ${nextIdx + 1}/${SITES.length} - ${next.name}`, PAL.scrub)
     }
   }
 
@@ -1120,9 +1120,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     const iraeT = Phaser.Math.Clamp(this.irae / 100, 0, 1)
     this.iraeFill.width = 150 * iraeT
     this.iraeFill.setFillStyle(this.lerp(PAL.warn, PAL.bad, iraeT))
-    if (this.lockBadge) this.lockBadge.setText(this.cutLocked ? 'BRAKES LOCKED — immune system cooling' : '').setVisible(this.cutLocked)
+    if (this.lockBadge) this.lockBadge.setText(this.cutLocked ? 'BRAKES LOCKED - immune system cooling' : '').setVisible(this.cutLocked)
 
-    // cumulative toxicity — the lose clock
+    // cumulative toxicity - the lose clock
     const burdenT = Phaser.Math.Clamp(this.burden / BURDEN_MAX, 0, 1)
     if (this.burdenFill) {
       this.burdenFill.width = 150 * burdenT
@@ -1141,12 +1141,12 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     if (this.counter) {
       this.counter.setText(
-        `SITE ${this.siteIdx + 1}/${SITES.length} — ${this.spec.name}\n` +
+        `SITE ${this.siteIdx + 1}/${SITES.length} - ${this.spec.name}\n` +
           `Cleared ${this.cleared}/${this.visibleTotal}   ·   T-cells freed ${this.freedCount}/${this.tcells.length}   ·   MHC-loss escape here: ${this.spec.resist}`,
       )
     }
 
-    // patient panel — distress tracks live risk, but cumulative toxicity sets the floor & the chips
+    // patient panel - distress tracks live risk, but cumulative toxicity sets the floor & the chips
     if (this.patient) {
       const tox = this.burden / BURDEN_MAX
       this.patient.setDistress(Math.min(1, Math.max(tox, iraeT * 0.7)))
@@ -1199,19 +1199,19 @@ export default class CheckpointRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 690, 388, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -174, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -148, 'Checkpoint blockade — systemic response', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const title = this.add.text(0, -148, 'Checkpoint blockade - systemic response', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -116,
-        `You worked all ${SITES.length} metastatic sites — cutting the PD-1/PD-L1 and CTLA-4 brakes so freed T-cells ` +
+        `You worked all ${SITES.length} metastatic sites - cutting the PD-1/PD-L1 and CTLA-4 brakes so freed T-cells ` +
           `warmed each lesion and swarmed it: ${this.totalKilled} deposits cleared over ${this.iraeEvents} irAE flare${this.iraeEvents === 1 ? '' : 's'}, ` +
-          `Sofia's cumulative toxicity ending at ${Math.round(this.burden)}%. ${this.resistTotal} clone${this.resistTotal === 1 ? '' : 's'} that lost MHC-I/B2M stayed invisible and survived — mostly at the later sites.\n\n` +
+          `Sofia's cumulative toxicity ending at ${Math.round(this.burden)}%. ${this.resistTotal} clone${this.resistTotal === 1 ? '' : 's'} that lost MHC-I/B2M stayed invisible and survived - mostly at the later sites.\n\n` +
           `Key ideas: a checkpoint inhibitor RELEASES the immune brakes rather than attacking; blockade acts SYSTEMICALLY ` +
           `across every metastatic site at once; you steer the swarm only INDIRECTLY (chemokine), unlike CAR-T; and ` +
           `immune toxicity ACCUMULATES the longer you treat, so pacing matters more with each site.\n\n` +
           `Real-world grounding: anti-PD-1 (pembrolizumab/nivolumab) and anti-CTLA-4 (ipilimumab) transformed metastatic ` +
-          `melanoma survival. irAEs — colitis, pneumonitis, hepatitis, endocrinopathies — are the dose-limiting toxicity ` +
+          `melanoma survival. irAEs - colitis, pneumonitis, hepatitis, endocrinopathies - are the dose-limiting toxicity ` +
           `and build up over a course. 'Cold' immune-excluded lesions and MHC-I/B2M loss remain major routes of resistance.`,
         { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), align: 'center', wordWrap: { width: 628 }, lineSpacing: 4 },
       )
@@ -1226,7 +1226,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Checkpoint blockade cleared ${SITES.length} melanoma sites — ${this.resistTotal} MHC-I-loss clone${this.resistTotal === 1 ? '' : 's'} escaped. ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Checkpoint blockade cleared ${SITES.length} melanoma sites - ${this.resistTotal} MHC-I-loss clone${this.resistTotal === 1 ? '' : 's'} escaped. ✓`),
     }).setDepth(62)
   }
 
@@ -1247,10 +1247,10 @@ export default class CheckpointRoom extends Phaser.Scene {
       .text(
         0,
         -78,
-        `Sofia's cumulative irAEs — colitis, pneumonitis, hepatitis — crossed the ceiling on site ${this.siteIdx + 1} of ${SITES.length}, ` +
+        `Sofia's cumulative irAEs - colitis, pneumonitis, hepatitis - crossed the ceiling on site ${this.siteIdx + 1} of ${SITES.length}, ` +
           `and checkpoint blockade had to be stopped.\n\n` +
           `Immune toxicity ACCUMULATES the more and longer you treat: the immune system stays revved across sites, so ` +
-          `each release costs more and cools slower. Pace the cuts — free a few brakes, let the flare risk cool, herd ` +
+          `each release costs more and cools slower. Pace the cuts - free a few brakes, let the flare risk cool, herd ` +
           `the swarm, and only then release more. CTLA-4 blockade in particular drives irAEs harder.`,
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
@@ -1266,7 +1266,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Case 3 — dose-limiting irAEs stopped therapy. Pace the releases and try again.'),
+      onClick: () => leaveRoom(this, this.launch, 'Case 3 - dose-limiting irAEs stopped therapy. Pace the releases and try again.'),
     }).setDepth(62)
   }
 
@@ -1276,7 +1276,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.proceed?.()
   }
 
-  // Instantly lyse every killable tumour at the current site — drives siteCleared() → transition / win.
+  // Instantly lyse every killable tumour at the current site - drives siteCleared() → transition / win.
   public clearVisibleForTest(): void {
     for (const t of this.tumours) if (t.alive && !t.mhcLoss) this.killTumour(t)
   }

@@ -1,12 +1,12 @@
 import Phaser from 'phaser'
 import { PAL } from '../config'
 
-// Asteroids-style keyboard pilot, shared by the treatment minigames. You fly a small vessel —
+// Asteroids-style keyboard pilot, shared by the treatment minigames. You fly a small vessel - 
 // ◄ ► rotate, ▲ thrust (with inertia + drag + screen-wrap). Two modes:
-//   'shoot' — Space fires an antibody projectile in the facing direction (a projectile that strikes
+//   'shoot' - Space fires an antibody projectile in the facing direction (a projectile that strikes
 //             a receptor calls back to the scene, which decides bind vs. bounce).
-//   'dock'  — no projectiles; you nose the antibody GENTLY onto a receptor to bind it (lunar-lander
-//             docking). Approach too fast and you bounce off — an antibody binds, it doesn't ram.
+//   'dock' - no projectiles; you nose the antibody GENTLY onto a receptor to bind it (lunar-lander
+//             docking). Approach too fast and you bounce off - an antibody binds, it doesn't ram.
 // Either way the scene's onHit(pip) decides bind vs. no-fit (specificity). The mouse works in parallel.
 
 export interface PilotTarget {
@@ -65,7 +65,7 @@ export class AsteroidsPilot {
     this.x = bounds.x + bounds.w / 2
     this.y = bounds.y + bounds.h / 2
 
-    // ship: the antibody itself — a Y whose two Fab paratopes lead (+x), Fc stem trailing
+    // ship: the antibody itself - a Y whose two Fab paratopes lead (+x), Fc stem trailing
     this.ship = scene.add.container(this.x, this.y).setDepth(38)
     const hull = scene.add.graphics()
     hull.lineStyle(4, color, 1)
@@ -159,12 +159,12 @@ export class AsteroidsPilot {
         this.dockFlash(nx, ny, PAL.good)
         this.respawn() // this antibody is deposited on the cell → a fresh one appears to pilot
       } else {
-        this.vx *= -0.4 // no fit — soft recoil, keep piloting the same antibody
+        this.vx *= -0.4 // no fit - soft recoil, keep piloting the same antibody
         this.vy *= -0.4
         this.dockFlash(nx, ny, PAL.warn)
       }
     } else {
-      // rammed too hard — bounce away, no bind
+      // rammed too hard - bounce away, no bind
       const a = Phaser.Math.Angle.Between(hit.x, hit.y, this.x, this.y)
       this.vx = Math.cos(a) * speed * 0.6
       this.vy = Math.sin(a) * speed * 0.6

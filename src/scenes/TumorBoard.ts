@@ -15,8 +15,8 @@ import { t } from '../i18n'
 const RELAPSE_BRIDGE: Record<string, string> = { her2_breast: 'RebiopsyRoom', bcell_all: 'RelapseRoom' }
 const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', bcell_all: '2' }
 const RELAPSE_HOOK: Record<string, string> = {
-  her2_breast: 'Six weeks on, a new nodule — the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
-  bcell_all: 'Counts crept up at home — relapsed, but the blasts still carry CD19. Re-present for the next move.',
+  her2_breast: 'Six weeks on, a new nodule - the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
+  bcell_all: 'Counts crept up at home - relapsed, but the blasts still carry CD19. Re-present for the next move.',
 }
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
@@ -25,10 +25,10 @@ import { LabsPanel } from '../systems/LabsPanel'
 import { ImagingViewer } from '../systems/ImagingViewer'
 import { caseDx } from '../data/casesDx'
 
-// Tumor Board — the campaign spine (design doc §6, ward-round model). Entering presents the DAY's
-// admittable patients as a selectable list (freer order — admit several in one visit); picking one
+// Tumor Board - the campaign spine (design doc §6, ward-round model). Entering presents the DAY's
+// admittable patients as a selectable list (freer order - admit several in one visit); picking one
 // opens its briefing and admits them (marks briefed → unlocks their bed). A case's second act
-// (Dana's ADC, Milo's relapse) is NOT reviewed here — it matures overnight and is met at the bedside.
+// (Dana's ADC, Milo's relapse) is NOT reviewed here - it matures overnight and is met at the bedside.
 // Case 1 gets the full histology → genetics → binding briefing; the diagnostic cases get a workup;
 // the rest a case-file card that hands off to the room (which carries its own mechanism briefing).
 
@@ -112,12 +112,12 @@ export default class TumorBoard extends Phaser.Scene {
       const cx = GAME_W / 2
       const cy = GAME_H / 2
       const card = panel(this, cx, cy, 560, 178)
-      const t1 = label(this, cx, cy - 56, `Day ${State.day} — everyone's seen`, 20, PAL.cream)
+      const t1 = label(this, cx, cy - 56, `Day ${State.day} - everyone's seen`, 20, PAL.cream)
       const t2 = paragraph(
         this,
         cx - 248,
         cy - 24,
-        "You've seen every patient the board sent up today. Treat your admitted patients at the bedside in the Patient Wing — then rest, and we'll see who the morning brings.",
+        "You've seen every patient the board sent up today. Treat your admitted patients at the bedside in the Patient Wing - then rest, and we'll see who the morning brings.",
         496,
         14,
         PAL.muted,
@@ -127,7 +127,7 @@ export default class TumorBoard extends Phaser.Scene {
       return
     }
 
-    const sub = relapses.length ? 'Some are back on the board — re-present the relapses first' : items.length > 1 ? 'New admissions — choose who to see first' : 'A new admission — read the case, then admit'
+    const sub = relapses.length ? 'Some are back on the board - re-present the relapses first' : items.length > 1 ? 'New admissions - choose who to see first' : 'A new admission - read the case, then admit'
     this.entryObjs.push(label(this, GAME_W / 2, 62, `Day ${State.day} · morning rounds`, 16, PAL.scrub))
     this.entryObjs.push(label(this, GAME_W / 2, 84, sub, 12, PAL.muted))
 
@@ -170,7 +170,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.push(bg)
     this.entryObjs.push(this.add.rectangle(left + 5, cy, 6, h - 22, accent).setDepth(3))
 
-    // Portrait bust (guarded — falls back to text-only if a patient's portrait texture isn't loaded).
+    // Portrait bust (guarded - falls back to text-only if a patient's portrait texture isn't loaded).
     let textX = left + 24
     const talk = PATIENT_TALK[def.id]
     if (talk && this.textures.exists(talk.portrait)) {
@@ -185,7 +185,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.push(label(this, textX, cy - 30, def.patient, 18, PAL.cream, 0).setDepth(4))
     if (relapse) {
       this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  RELAPSE`, 12, PAL.bad, 0).setDepth(4))
-      this.entryObjs.push(paragraph(this, textX, cy + 12, RELAPSE_HOOK[def.id] ?? 'Readmitted overnight — re-present the case.', cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
+      this.entryObjs.push(paragraph(this, textX, cy + 12, RELAPSE_HOOK[def.id] ?? 'Readmitted overnight - re-present the case.', cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
       this.entryObjs.push(label(this, cx + w / 2 - 18, cy + h / 2 - 14, '⚠ Re-present  ▶', 12, PAL.bad, 1).setDepth(4))
     } else {
       this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  ${def.modality}`, 12, PAL.muted, 0).setDepth(4))
@@ -268,9 +268,9 @@ export default class TumorBoard extends Phaser.Scene {
     this.imaging = new ImagingViewer(this, VX, VY, VW, VH)
   }
 
-  // Case 1 — the full beat-driven briefing (histology → genetics → binding → choose the mAb).
+  // Case 1 - the full beat-driven briefing (histology → genetics → binding → choose the mAb).
   private buildCase1Briefing(): void {
-    label(this, GAME_W / 2, 54, 'Case 1 — reading the slides before we choose a weapon', 13, PAL.muted)
+    label(this, GAME_W / 2, 54, 'Case 1 - reading the slides before we choose a weapon', 13, PAL.muted)
     this.briefingDef = caseById(CASE1_ID)
     this.beats = briefing(State.difficulty)
     this.setupViewers()
@@ -279,9 +279,9 @@ export default class TumorBoard extends Phaser.Scene {
     this.renderStep()
   }
 
-  // Cases 2–5 — a navigable diagnostic workup (labs / flow / genetics / imaging → admit).
+  // Cases 2–5 - a navigable diagnostic workup (labs / flow / genetics / imaging → admit).
   private buildCaseBriefing(def: CaseDef): void {
-    label(this, GAME_W / 2, 54, `Case ${def.n} — ${def.title}: the diagnostic workup`, 13, PAL.muted)
+    label(this, GAME_W / 2, 54, `Case ${def.n} - ${def.title}: the diagnostic workup`, 13, PAL.muted)
     this.briefingDef = def
     this.beats = caseDx[def.id](State.difficulty)
     this.setupViewers()
@@ -297,9 +297,9 @@ export default class TumorBoard extends Phaser.Scene {
     paragraph(this, RX + 150, VY + 12, def.blurb, RW - 168, 12, PAL.muted)
   }
 
-  // Cases 2–5 — a case-file card that hands off to the treatment room (which briefs the mechanism).
+  // Cases 2–5 - a case-file card that hands off to the treatment room (which briefs the mechanism).
   private buildCaseCard(def: CaseDef): void {
-    label(this, GAME_W / 2, 54, `Case ${def.n} — ${def.title}`, 13, PAL.muted)
+    label(this, GAME_W / 2, 54, `Case ${def.n} - ${def.title}`, 13, PAL.muted)
     const w = 640
     const h = 300
     const cx = GAME_W / 2
@@ -341,7 +341,7 @@ export default class TumorBoard extends Phaser.Scene {
     const cy = 274
     panel(this, cx, cy, w, h)
     label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
-    label(this, cx, cy - 120, 'You’ve treated every patient on the ward — eight cancers, nine treatment modalities.', 13, PAL.cream)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - eight cancers, nine treatment modalities.', 13, PAL.cream)
     label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
 
     const items = [
@@ -367,13 +367,13 @@ export default class TumorBoard extends Phaser.Scene {
       this,
       cx - w / 2 + 30,
       cy + 34,
-      'The through-line: every tumour evolved, so no single therapy held forever — you matched the mechanism to the biology and stayed ahead of the resistance. Revisit any mechanism in the Library, replay any game from there, or hit New Game on the ward to run the whole board again.',
+      'The through-line: every tumour evolved, so no single therapy held forever - you matched the mechanism to the biology and stayed ahead of the resistance. Revisit any mechanism in the Library, replay any game from there, or hit New Game on the ward to run the whole board again.',
       w - 60,
       13,
       PAL.muted,
     )
 
-    // The natural moment to invite a donation — routes to the Support view and comes back here.
+    // The natural moment to invite a donation - routes to the Support view and comes back here.
     new Button(this, {
       x: cx,
       y: cy + h / 2 + 26,
@@ -392,11 +392,11 @@ export default class TumorBoard extends Phaser.Scene {
   private mechanismNote(id: string): string {
     switch (id) {
       case 'bcell_all':
-        return 'Engineer a CD19 CAR-T — pick the costimulatory domain (4-1BB vs CD28), deploy on the pads and defend the marrow. Mind cytokine release and CD19-negative escape.'
+        return 'Engineer a CD19 CAR-T - pick the costimulatory domain (4-1BB vs CD28), deploy on the pads and defend the marrow. Mind cytokine release and CD19-negative escape.'
       case 'melanoma_checkpoint':
-        return 'Cut the PD-1 / CTLA-4 “brakes” to free T-cells, then drop chemokines to steer the swarm onto tumours. Pace the immune-related adverse-event risk — MHC-I-loss clones stay hidden.'
+        return 'Cut the PD-1 / CTLA-4 “brakes” to free T-cells, then drop chemokines to steer the swarm onto tumours. Pace the immune-related adverse-event risk - MHC-I-loss clones stay hidden.'
       case 'crc_hcc':
-        return 'Pulse the drug when tumour cells glow in S-phase — you hit everything dividing, so time it to spare marrow, gut and hair. Efflux pumps blunt the drug as you go.'
+        return 'Pulse the drug when tumour cells glow in S-phase - you hit everything dividing, so time it to spare marrow, gut and hair. Efflux pumps blunt the drug as you go.'
       case 'nen_sstr':
         return 'Time Lu-177-DOTATATE to the isotope decay window to dose SSTR+ cells while sparing the kidneys. SSTR downregulates cycle over cycle.'
       default:
@@ -474,7 +474,7 @@ export default class TumorBoard extends Phaser.Scene {
       d.setVisible(!last)
     })
 
-    // drive the viewport — hide all, show exactly one
+    // drive the viewport - hide all, show exactly one
     this.slide.hide()
     this.genes.hide()
     this.binding.hide()
@@ -514,7 +514,7 @@ export default class TumorBoard extends Phaser.Scene {
     }
   }
 
-  // Cases 2–5 — the diagnostic briefing ends by admitting the patient. The full diagnostic body stays;
+  // Cases 2–5 - the diagnostic briefing ends by admitting the patient. The full diagnostic body stays;
   // the admit button takes the bottom-right "Next" slot so nothing overlaps.
   private showAdmit(def: CaseDef): void {
     this.dots.forEach((d) => d.setVisible(false))
@@ -523,7 +523,7 @@ export default class TumorBoard extends Phaser.Scene {
       y: 180 + 276 - 30,
       w: 200,
       h: 42,
-      label: `Admit — Room ${def.n} ▶`,
+      label: `Admit - Room ${def.n} ▶`,
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.startCase(def),
@@ -565,11 +565,11 @@ export default class TumorBoard extends Phaser.Scene {
       y: 436,
       w: RW - 40,
       h: 32,
-      label: 'Broad chemo — why not here?',
+      label: 'Broad chemo - why not here?',
       color: PAL.panel,
       onClick: () =>
         this.hint(
-          'Chemo hits every dividing cell, healthy ones included. HER2 3+ gives us a precise target — lead with the antibody.',
+          'Chemo hits every dividing cell, healthy ones included. HER2 3+ gives us a precise target - lead with the antibody.',
         ),
     })
     this.choiceGroup.push(heading, go, foil)
@@ -625,7 +625,7 @@ export default class TumorBoard extends Phaser.Scene {
   private leaveToWard(): void {
     // If any admitted patient is still waiting for treatment, nudge the player to the bedside.
     if (CAMPAIGN.some((cd) => caseState(cd.id) === 'act1')) {
-      this.registry.set('hubFlash', 'Patients admitted — head to the Patient Wing to treat them.')
+      this.registry.set('hubFlash', 'Patients admitted - head to the Patient Wing to treat them.')
     }
     this.cameras.main.fadeOut(180, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))

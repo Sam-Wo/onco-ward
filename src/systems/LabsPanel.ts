@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
 // Reusable labs / biomarker viewer for the Tumor Board diagnostics. Renders a titled table of
-// results — tumour markers (CEA, CgA, LDH), a flow-cytometry immunophenotype (CD19+, TdT+…), a
+// results - tumour markers (CEA, CgA, LDH), a flow-cytometry immunophenotype (CD19+, TdT+…), a
 // molecular panel (RAS/BRAF, MSI). Each row carries a flag that colours it, so "what's abnormal /
 // what's the target" reads at a glance. Any case supplies the rows as data; this draws them.
 

@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
-// Reusable patient panel — puts a face on the treatment so toxicity reads as human cost, not a bare
+// Reusable patient panel - puts a face on the treatment so toxicity reads as human cost, not a bare
 // meter (design direction: patient-centered toxicity). Each minigame drives it:
 //   setDistress(0..1) flushes/sweats the face and bends the mouth toward a grimace,
 //   setVital(label,value,tone) is the headline number (temp for CRS, ANC for myelosuppression, …),

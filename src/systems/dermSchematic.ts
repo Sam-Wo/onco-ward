@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 
 // A drawn dermatoscopy SCHEMATIC of a melanoma, generated once into a texture ('derm_melanoma') and
 // shown in the melanoma briefing via the ImagingViewer image path (with an ABCDE legend). A schematic
-// (vs. a real photo) is cleaner, teaching-oriented, non-graphic, and fully under our control — it makes
+// (vs. a real photo) is cleaner, teaching-oriented, non-graphic, and fully under our control - it makes
 // the ABCDE warning signs legible: an ASYMMETRIC lesion, an irregular/notched BORDER, several COLOURS
 // at once (tan → brown → black + a blue-grey regression patch), over a circular dermatoscope field.
 
@@ -31,7 +31,7 @@ export function drawMelanomaSchematic(scene: Phaser.Scene, key = 'derm_melanoma'
   g.lineStyle(1, 0xd8b48c, 0.35)
   for (let i = -4; i <= 4; i++) g.lineBetween(cx - R, cy + i * 22, cx + R, cy + i * 22 + 8)
 
-  // Lesion centre is OFFSET from the field centre — that off-centredness is the asymmetry (A).
+  // Lesion centre is OFFSET from the field centre - that off-centredness is the asymmetry (A).
   const lc = { x: cx - 26, y: cy + 14 }
   const baseR = R * 0.56
 
@@ -56,7 +56,7 @@ export function drawMelanomaSchematic(scene: Phaser.Scene, key = 'derm_melanoma'
   g.fillStyle(BLACK, 1).fillEllipse(lc.x - 18, lc.y - 6, baseR * 0.62, baseR * 0.5) // eccentric near-black blotch
   g.fillStyle(BLUEGREY, 0.85).fillEllipse(lc.x + baseR * 0.42, lc.y + baseR * 0.24, baseR * 0.5, baseR * 0.42) // blue-grey regression
 
-  // Pigment speckle — small dots scattered across the lesion for texture (atypical network hint).
+  // Pigment speckle - small dots scattered across the lesion for texture (atypical network hint).
   for (let i = 0; i < 140; i++) {
     const a = Phaser.Math.FloatBetween(0, Math.PI * 2)
     const rr = Math.sqrt(Phaser.Math.FloatBetween(0, 1)) * baseR * 0.92

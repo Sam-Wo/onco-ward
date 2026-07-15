@@ -3,9 +3,9 @@ import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { Button, label, panel } from '../ui/widgets'
 import { CONTACT, MAKER, THANKS, CHARITIES, DONATE_MESSAGE, DONATE_NOTE, type Charity } from '../data/about'
 
-// About / Credits / Feedback / Support — one quiet screen, reachable from the title (and, in fiction,
+// About / Credits / Feedback / Support - one quiet screen, reachable from the title (and, in fiction,
 // the natural place the campaign-complete screen sends you). Two views: "About" (who made it + how to
-// give feedback) and "Support cancer research" (the donation links). No backend — buttons open links or
+// give feedback) and "Support cancer research" (the donation links). No backend - buttons open links or
 // a mail client. All swappable specifics live in src/data/about.ts.
 
 interface AboutData {
@@ -60,7 +60,7 @@ export default class AboutRoom extends Phaser.Scene {
     this.content.push(this.add.rectangle(cx, 92, 300, 3, PAL.antigen, 0.8).setDepth(2))
 
     this.content.push(label(this, cx, 138, MAKER.role, 19, PAL.cream).setDepth(2))
-    if (MAKER.by) this.content.push(label(this, cx, 164, `— ${MAKER.by}`, 15, PAL.antigen).setDepth(2))
+    if (MAKER.by) this.content.push(label(this, cx, 164, ` - ${MAKER.by}`, 15, PAL.antigen).setDepth(2))
     this.content.push(
       this.add
         .text(cx, 192, MAKER.note, { fontFamily: FONT, fontSize: '14px', color: css(PAL.muted), align: 'center', wordWrap: { width: 640 }, lineSpacing: 5 })
@@ -69,7 +69,7 @@ export default class AboutRoom extends Phaser.Scene {
     )
 
     if (THANKS.length) {
-      this.content.push(label(this, cx, 272, 'With thanks to —', 12, PAL.muted).setDepth(2))
+      this.content.push(label(this, cx, 272, 'With thanks to - ', 12, PAL.muted).setDepth(2))
       this.content.push(label(this, cx, 292, THANKS.join('  ·  '), 15, PAL.cream).setDepth(2))
     }
 

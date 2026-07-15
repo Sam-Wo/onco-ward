@@ -9,17 +9,17 @@ import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/pr
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
-// Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind — the
-// prototype) or 'shoot' (fly + fire antibody projectiles — the original). Flip to revert.
+// Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind - the
+// prototype) or 'shoot' (fly + fire antibody projectiles - the original). Flip to revert.
 const PILOT_MODE: 'shoot' | 'dock' = 'dock'
 
-// Treatment Room 1 — the mAb minigame (design doc §6 Beat 2). Mechanism = mechanic:
-//   • Each HER2+ cell displays THREE surface receptors — one true HER2 (cyan) + two decoys.
+// Treatment Room 1 - the mAb minigame (design doc §6 Beat 2). Mechanism = mechanic:
+//   • Each HER2+ cell displays THREE surface receptors - one true HER2 (cyan) + two decoys.
 //     Drag trastuzumab onto the HER2 receptor. Drop it on a decoy and it won't bind: that IS
 //     antibody specificity, felt rather than told.
-//   • Binding HER2 opsonises (flags) the cell. Then "call in support" — NK cells arrive and
+//   • Binding HER2 opsonises (flags) the cell. Then "call in support" - NK cells arrive and
 //     lyse the flagged cells (ADCC). That two-stage bind→ADCC loop is the whole modality.
-//   • Clear the durable-response threshold and a few clones still survive — the seed of the
+//   • Clear the durable-response threshold and a few clones still survive - the seed of the
 //     resistance beat that follows.
 
 type PipType = 'her2' | 'decoyA' | 'decoyB'
@@ -88,7 +88,7 @@ export default class MabRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 — ANTIBODY THERAPY', 18, PAL.scrub)
+    label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 - ANTIBODY THERAPY', 18, PAL.scrub)
     label(this, GAME_W / 2, 48, 'Trastuzumab: bind the HER2 receptor (cyan), then call in the NK cells.', 13, PAL.muted)
 
     this.ending = false
@@ -282,7 +282,7 @@ export default class MabRoom extends Phaser.Scene {
     } else if (pip.bound) {
       this.flashText(pip.x, pip.y - 24, 'already bound', PAL.muted)
     } else {
-      // decoy — teach specificity
+      // decoy - teach specificity
       this.flashText(pip.x, pip.y - 24, '✗ not HER2', PAL.warn)
       this.tweens.add({ targets: pip.sprite, x: pip.x + 4, duration: 40, yoyo: true, repeat: 3 })
     }
@@ -349,7 +349,7 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   private lyse(cell: Cell, nk: Phaser.GameObjects.Image): void {
-    // Once the durable-response threshold is hit the round is over — any NK cells still in
+    // Once the durable-response threshold is hit the round is over - any NK cells still in
     // flight stand down, so the cells they were headed for survive (design doc §6: ~70–80%
     // cleared, remainder persists → resistance).
     if (this.ending || !cell.alive) {
@@ -400,7 +400,7 @@ export default class MabRoom extends Phaser.Scene {
   private revealResistance(then: () => void): void {
     const survivors = this.cells.filter((c) => c.alive)
     const banner = this.add
-      .text(GAME_W / 2, 118, '⚠ Resistance emerging — HER2-low clones survived', {
+      .text(GAME_W / 2, 118, '⚠ Resistance emerging - HER2-low clones survived', {
         fontFamily: FONT,
         fontSize: '18px',
         color: css(PAL.warn),
@@ -454,7 +454,7 @@ export default class MabRoom extends Phaser.Scene {
         0,
         -78,
         `Trastuzumab flagged the HER2+ cells and NK-cell ADCC cleared ${this.killed} of ${this.total}.\n` +
-          `${survivors} clone${survivors === 1 ? '' : 's'} survived — and they're the ones expressing less HER2.\n\n` +
+          `${survivors} clone${survivors === 1 ? '' : 's'} survived - and they're the ones expressing less HER2.\n\n` +
           `That heterogeneity is exactly what drives resistance. (Next build: the resistance beat + ADC room.)`,
         {
           fontFamily: FONT,

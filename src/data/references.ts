@@ -1,6 +1,6 @@
 // Verified landmark publications for the Library "Key Papers" station + the per-mechanism card
 // footers. Every citation below was cross-checked against the PubMed record (DOI → PMID → structured
-// bibliographic summary) — do NOT edit a field without re-verifying it against PubMed. Topic keys map
+// bibliographic summary) - do NOT edit a field without re-verifying it against PubMed. Topic keys map
 // to campaign cases / mechanisms (see TOPIC_META for grouping + labels).
 
 export interface Citation {
@@ -62,12 +62,12 @@ export const REFERENCES: Record<string, Citation[]> = {
 // lists which REFERENCES keys belong under each case; `card` is the LibraryRoom codex-card id whose
 // footer should surface the top paper(s).
 export const REF_SECTIONS: Array<{ caseId: string; label: string; topics: string[] }> = [
-  { caseId: 'her2_breast', label: 'HER2+ breast — antibody & ADC', topics: ['trastuzumab_adcc', 'adc_tdxd'] },
-  { caseId: 'bcell_all', label: 'B-ALL — CAR-T & BiTE', topics: ['cart_cd19', 'bite_blinatumomab'] },
-  { caseId: 'melanoma_checkpoint', label: 'Melanoma — checkpoint blockade', topics: ['checkpoint_melanoma'] },
-  { caseId: 'crc_hcc', label: 'Colorectal — cytotoxic chemotherapy', topics: ['chemo_crc'] },
-  { caseId: 'nen_sstr', label: 'Neuroendocrine — radioligand therapy', topics: ['rlt_dotatate'] },
-  { caseId: 'sarcoma_surgery', label: 'Sarcoma — surgery & adjuvant RT', topics: ['surgery_sarcoma'] },
-  { caseId: 'pancreatic_rt', label: 'Pancreatic — radiotherapy', topics: ['radiation_pancreas'] },
-  { caseId: 'cml_tki', label: 'CML — tyrosine-kinase inhibitors', topics: ['tki_cml'] },
+  { caseId: 'her2_breast', label: 'HER2+ breast - antibody & ADC', topics: ['trastuzumab_adcc', 'adc_tdxd'] },
+  { caseId: 'bcell_all', label: 'B-ALL - CAR-T & BiTE', topics: ['cart_cd19', 'bite_blinatumomab'] },
+  { caseId: 'melanoma_checkpoint', label: 'Melanoma - checkpoint blockade', topics: ['checkpoint_melanoma'] },
+  { caseId: 'crc_hcc', label: 'Colorectal - cytotoxic chemotherapy', topics: ['chemo_crc'] },
+  { caseId: 'nen_sstr', label: 'Neuroendocrine - radioligand therapy', topics: ['rlt_dotatate'] },
+  { caseId: 'sarcoma_surgery', label: 'Sarcoma - surgery & adjuvant RT', topics: ['surgery_sarcoma'] },
+  { caseId: 'pancreatic_rt', label: 'Pancreatic - radiotherapy', topics: ['radiation_pancreas'] },
+  { caseId: 'cml_tki', label: 'CML - tyrosine-kinase inhibitors', topics: ['tki_cml'] },
 ]

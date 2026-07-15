@@ -9,7 +9,7 @@ import Phaser from 'phaser'
 // Conventions every panel MUST follow (so the VizLab harness and the Library can treat them alike):
 //   • default export a class implementing MechPanel with EXACTLY this constructor signature.
 //   • draw only within the [x, y, x+w, y+h] rect (x,y = top-left, like GeneScape/SlideViewer).
-//   • pull all colours from PAL and all text from FONT/css (../config) — no hard-coded palette.
+//   • pull all colours from PAL and all text from FONT/css (../config) - no hard-coded palette.
 //   • play() (re)starts the animation from the top; it may loop. destroy() removes EVERYTHING and
 //     stops every tween/timer (no leaks when the host swaps panels).
 export interface MechPanel {

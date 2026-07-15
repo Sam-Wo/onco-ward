@@ -6,12 +6,12 @@ import { Audio } from '../systems/audio'
 import { t } from '../i18n'
 
 // Day-1 cold-open. Two beats:
-//   1. THE RIDE — a side-scrolling dawn valley: drifting clouds + birds, layered snow-capped mountains
+//   1. THE RIDE - a side-scrolling dawn valley: drifting clouds + birds, layered snow-capped mountains
 //      and rolling hills, a textured grass verge with a passing lake, a roadside line of varied houses
 //      / a bakery / trees / lamps / benches (each grounded with a shadow), a textured asphalt road with
-//      oncoming cars in the far lane, and hedges + flowers in the near foreground — all in parallax,
+//      oncoming cars in the far lane, and hedges + flowers in the near foreground - all in parallax,
 //      while the doctor pedals the near lane and four lines of narration read in a top caption.
-//   2. ARRIVAL — narration done, cut to the painted hospital (bg_commute) and pan slowly up it, then
+//   2. ARRIVAL - narration done, cut to the painted hospital (bg_commute) and pan slowly up it, then
 //      fade into the lobby where the charge nurse meets you.
 // Fires ONCE (Intro routes here only when 'day1_open' is unplayed). Practice mode (#Commute) skips the
 // save write and returns to the launcher.
@@ -19,7 +19,7 @@ import { t } from '../i18n'
 const HORIZON = 296
 const ROAD_Y = 360
 const ROAD_H = 150
-const DIV_Y = 406 // lane divider — ABOVE the doctor
+const DIV_Y = 406 // lane divider - ABOVE the doctor
 const CAR_Y = 384 // far (oncoming) lane
 const CYCLIST_Y = 436 // near lane
 const CYCLIST_SCALE = 1.15
@@ -91,7 +91,7 @@ export default class Commute extends Phaser.Scene {
     this.makeBirds()
 
     // Backdrop: two SEAMLESS, tileable snow-capped mountain ranges drawn column-by-column from periodic
-    // ridgelines — because they tile perfectly there is no vertical seam/clip anywhere, at any height, so
+    // ridgelines - because they tile perfectly there is no vertical seam/clip anywhere, at any height, so
     // we can sit them nice and high. A far hazy range behind a taller, darker, snowier near range, with a
     // faint warm haze melting their feet into the morning horizon. Then two textured rolling-hill layers.
     this.makeRangeTex('cx_range_far', 480, 96, { body: 0x8f86ad, lit: 0xb3aacb, snow: 0xe9ecf5, waves: [[1, 40], [2, 22], [3, 12], [4, 7]], snowline: 38, seed: 0.7 })
@@ -106,7 +106,7 @@ export default class Commute extends Phaser.Scene {
     this.scrollers.push({ ts: this.add.tileSprite(0, HORIZON + 20, GAME_W, 64, 'cx_hills_near').setOrigin(0, 1).setDepth(3.4), speed: 0.46 })
 
     // Grass ground plane (drawn in FRONT of the distant hills so they read as sitting on the horizon),
-    // then a scrolling grass-fleck layer over it — blades, faint patches and the occasional wildflower.
+    // then a scrolling grass-fleck layer over it - blades, faint patches and the occasional wildflower.
     this.add.rectangle(0, HORIZON, GAME_W, GAME_H - HORIZON, 0x789e7f).setOrigin(0).setDepth(4)
     this.add.rectangle(0, ROAD_Y - 24, GAME_W, 24, 0x8bb187).setOrigin(0).setDepth(4) // mown strip by the road
     this.add.rectangle(0, ROAD_Y + ROAD_H, GAME_W, GAME_H - (ROAD_Y + ROAD_H), 0x6f9576).setOrigin(0).setDepth(4)
@@ -114,7 +114,7 @@ export default class Commute extends Phaser.Scene {
     this.scrollers.push({ ts: this.add.tileSprite(0, HORIZON, GAME_W, ROAD_Y - HORIZON, 'cx_grass').setOrigin(0, 0).setDepth(4.2), speed: 0.9 })
     this.makeTuftTex('cx_tuft', 0x5f8465)
 
-    // A lake sits out in the mid-distance now and then — up near the horizon and BEHIND the roadside
+    // A lake sits out in the mid-distance now and then - up near the horizon and BEHIND the roadside
     // houses (depth 5 < 6), so a house always occludes the water instead of floating over it.
     this.makeLakeTex('cx_lake')
     this.addField(['cx_lake'], HORIZON + 34, 5, 0.5, 0.5, 0.66, 1050, 1750, 0, {})
@@ -139,7 +139,7 @@ export default class Commute extends Phaser.Scene {
     this.cyclist = this.add.image(340, CYCLIST_Y, 'cyclist').setDepth(16).setScale(CYCLIST_SCALE)
 
     // Near foreground: hedges and dense grass tufts along the bottom verge (fast parallax), plus proper
-    // little pixel wildflowers — stems, petals and a bright centre — scattered sparsely so no two clumps
+    // little pixel wildflowers - stems, petals and a bright centre - scattered sparsely so no two clumps
     // look alike (four colourways + never-repeat picking).
     this.addField(['cx_bush', 'cx_bush', 'cx_tuft'], GAME_H + 4, 18, 2.7, 0.6, 0.95, 120, 250, 0, { flip: true })
     this.addField(['cx_tuft'], GAME_H + 2, 17, 2.7, 0.9, 1.5, 26, 58, 0, { flip: true })
@@ -204,7 +204,7 @@ export default class Commute extends Phaser.Scene {
   }
 
   // Epilogue ending: the doctor pedals on into the dusk (phase stays 'ride', so the world keeps
-  // scrolling) while the camera fades down, then we hand off to the campaign summary. No hospital pan —
+  // scrolling) while the camera fades down, then we hand off to the campaign summary. No hospital pan - 
   // this ride is heading the other way.
   private rideOff(): void {
     if (this.phase !== 'ride') return
@@ -330,7 +330,7 @@ export default class Commute extends Phaser.Scene {
     if (this.phase === 'done') return
     this.phase = 'done'
     if (this.home) {
-      // rideOff() already faded us to black — cut to the campaign summary (TumorBoard shows it when
+      // rideOff() already faded us to black - cut to the campaign summary (TumorBoard shows it when
       // every case is closed). Mark 'epilogue' only now, so an interrupted ride replays next ward visit.
       if (!isPractice(this.launch)) State.markBeat('epilogue')
       if (isPractice(this.launch)) return void this.scene.start(this.launch.returnScene ?? 'DevMenu', this.launch.returnData)
@@ -410,7 +410,7 @@ export default class Commute extends Phaser.Scene {
     g.destroy()
   }
 
-  // A soft vertical haze band — opaque-ish at the bottom, fading to nothing upward — laid over the
+  // A soft vertical haze band - opaque-ish at the bottom, fading to nothing upward - laid over the
   // mountain bases so they dissolve into the warm morning horizon instead of ending on a hard edge.
   private makeHazeTex(key: string, h: number, color: number, maxA: number): void {
     if (this.textures.exists(key)) return

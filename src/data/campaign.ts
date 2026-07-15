@@ -1,4 +1,4 @@
-// Campaign registry — the source of truth for the ward's case doors (design doc §5). Each case
+// Campaign registry - the source of truth for the ward's case doors (design doc §5). Each case
 // maps to the treatment scene(s) that play it. `ready` flips to true once a case's minigame scene
 // is integrated (registered in main.ts + routed from the Hub); un-ready cases show as "coming
 // soon" doors so the ward can display the whole campaign before every room is built.
@@ -45,7 +45,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'B-ALL / Lymphoma',
     patient: 'Milo T.',
     modality: 'CAR-T',
-    blurb: 'Engineer CAR-T cells against CD19 — manage cytokine storm and exhaustion; watch for CD19-negative escape.',
+    blurb: 'Engineer CAR-T cells against CD19 - manage cytokine storm and exhaustion; watch for CD19-negative escape.',
     entryScene: 'CarTRoom',
     color: 0x7ed957,
     ready: true,
@@ -59,7 +59,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'Melanoma',
     patient: 'Sofia L.',
     modality: 'Checkpoint inhibitor',
-    blurb: 'Cut the immune brakes and let the T-cell swarm clean up — pace the irAE risk; MHC-I-loss clones hide.',
+    blurb: 'Cut the immune brakes and let the T-cell swarm clean up - pace the irAE risk; MHC-I-loss clones hide.',
     entryScene: 'CheckpointRoom',
     color: 0x8bb6dd,
     ready: true,
@@ -95,7 +95,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'Soft-tissue Sarcoma',
     patient: 'Mara T.',
     modality: 'Surgery',
-    blurb: 'A localized limb sarcoma — resect it with a clean (R0) margin, sparing the neurovascular bundle.',
+    blurb: 'A localized limb sarcoma - resect it with a clean (R0) margin, sparing the neurovascular bundle.',
     entryScene: 'SurgeryRoom',
     color: 0x6fcf7f,
     ready: true,
@@ -107,7 +107,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'Pancreatic Cancer',
     patient: 'Tomas K.',
     modality: 'Radiotherapy',
-    blurb: 'Locally advanced disease — cross-fire beams onto the tumour while sparing the kidney, bowel and cord.',
+    blurb: 'Locally advanced disease - cross-fire beams onto the tumour while sparing the kidney, bowel and cord.',
     entryScene: 'RadiationRoom',
     color: 0x5bb3c9,
     ready: true,
@@ -119,7 +119,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'Chronic Myeloid Leukaemia',
     patient: 'Ravi S.',
     modality: 'TKI',
-    blurb: 'BCR-ABL is a fusion kinase stuck ON — plug its ATP pocket with a TKI, then switch drugs when the T315I gatekeeper mutation resists.',
+    blurb: 'BCR-ABL is a fusion kinase stuck ON - plug its ATP pocket with a TKI, then switch drugs when the T315I gatekeeper mutation resists.',
     entryScene: 'TkiRoom',
     color: 0xa77bd6,
     ready: true,

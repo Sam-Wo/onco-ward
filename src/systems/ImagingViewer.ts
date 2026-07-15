@@ -1,8 +1,8 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
-// Reusable imaging viewer for the Tumor Board diagnostics. Draws a schematic medical scan — a body
-// cross-section (CT/MRI) or a functional scan (Ga-68-DOTATATE PET, FDG-PET) — with marked lesions.
+// Reusable imaging viewer for the Tumor Board diagnostics. Draws a schematic medical scan - a body
+// cross-section (CT/MRI) or a functional scan (Ga-68-DOTATATE PET, FDG-PET) - with marked lesions.
 // "hot" findings glow (tracer/receptor avidity), plain findings are outlined (an anatomical mass).
 // Data-driven so any case can show its key scan; the theranostic Ga-68 PET for the NEN case is the
 // headline use (image the SSTR target → treat it with the same target = RLT).
@@ -58,7 +58,7 @@ export class ImagingViewer {
     const hot = spec.tint ?? PAL.warn
 
     // Real scan (Imagen MRI/CT): fit the image into the scan window, contain-scaled, on the black
-    // field. The caption carries the teaching point (as with the histology slides) — cleaner and more
+    // field. The caption carries the teaching point (as with the histology slides) - cleaner and more
     // honest than pinning synthetic arrows onto a generated image whose exact anatomy we don't control.
     if (spec.image && s.textures.exists(spec.image)) {
       const src = s.textures.get(spec.image).getSourceImage() as HTMLImageElement
@@ -90,7 +90,7 @@ export class ImagingViewer {
       const fy = r.y + f.ny * r.h
       const rad = f.r * r.w
       if (f.hot) {
-        // functional hot-spot — layered glow
+        // functional hot-spot - layered glow
         const glow = s.add.graphics().setDepth(3)
         glow.fillStyle(hot, 0.18).fillCircle(fx, fy, rad * 1.9)
         glow.fillStyle(hot, 0.4).fillCircle(fx, fy, rad * 1.3)

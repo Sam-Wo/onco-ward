@@ -1,4 +1,4 @@
-// Tiny i18n engine. No files to fetch, no async — the locale tables are plain TS modules bundled by
+// Tiny i18n engine. No files to fetch, no async - the locale tables are plain TS modules bundled by
 // Vite. t(key) returns the active locale's string, falling back to English, then to the key itself
 // (so a missing string is visible in-game, never a crash). The chosen locale persists to
 // localStorage and is detected from the browser on first run.

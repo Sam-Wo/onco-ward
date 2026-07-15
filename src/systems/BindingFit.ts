@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
 // A lock-and-key schematic that makes antibody↔antigen SPECIFICITY visible: the antibody's paratope
-// (a pocket) is complementary to the HER2 epitope (a matching knob), so it seats perfectly — while
+// (a pocket) is complementary to the HER2 epitope (a matching knob), so it seats perfectly - while
 // the same antibody cannot seat on a differently-shaped look-alike antigen. The two parts are named
 // ONCE in a top legend (colour-coded) so the columns stay uncluttered; each column just shows the
 // shapes interlocking (or not) plus a verdict. Reusable across mAb/ADC cases.
@@ -33,14 +33,14 @@ export class BindingFit {
 
     c.add(
       s.add
-        .text(cx0, this.y + 14, 'Specificity — a lock-and-key fit', { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) })
+        .text(cx0, this.y + 14, 'Specificity - a lock-and-key fit', { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) })
         .setOrigin(0.5, 0)
         .setDepth(3),
     )
 
     // Legend: name each part exactly once, colour-coded to the shapes below (no per-column labels).
-    this.legend(c, this.x + 22, this.y + 44, 'knob', PAL.antigen, 'epitope — the target patch on the antigen (HER2)')
-    this.legend(c, this.x + 22, this.y + 66, 'pocket', PAL.antibody, 'paratope — the antibody’s own binding tip (on a Fab arm)')
+    this.legend(c, this.x + 22, this.y + 44, 'knob', PAL.antigen, 'epitope - the target patch on the antigen (HER2)')
+    this.legend(c, this.x + 22, this.y + 66, 'pocket', PAL.antibody, 'paratope - the antibody’s own binding tip (on a Fab arm)')
 
     const memY = this.y + this.h - 100
     this.column(c, this.x + this.w * 0.28, memY, { epitope: 'knob', fits: true, title: 'HER2 (the target)' })
@@ -48,7 +48,7 @@ export class BindingFit {
 
     c.add(
       s.add
-        .text(cx0, this.y + this.h - 12, 'The pocket seats only on the matching antigen — that is specificity.', {
+        .text(cx0, this.y + this.h - 12, 'The pocket seats only on the matching antigen - that is specificity.', {
           fontFamily: FONT,
           fontSize: '12px',
           color: css(PAL.muted),
@@ -87,7 +87,7 @@ export class BindingFit {
     const epiY = memY - 58 // where the epitope sits on top of the receptor stalk
 
     // The receptor sits under the antibody's LEFT Fab arm (off-centre) so that arm can grip it while
-    // the right arm stays free — a real IgG is bivalent, with two separate Fab tips.
+    // the right arm stays free - a real IgG is bivalent, with two separate Fab tips.
     const rx = cx - 22
 
     // cell membrane + receptor stalk
@@ -115,7 +115,7 @@ export class BindingFit {
     ab.lineBetween(cx, hingeY, rtx, tipY) // right Fab arm → free (splayed)
     ab.lineBetween(cx, hingeY, cx, hingeY - 26) // Fc tail, up from the hinge
     ab.fillStyle(PAL.antibody, 1)
-    ab.fillCircle(cx, hingeY, 6) // the hinge joint — connects Fc + both arms
+    ab.fillCircle(cx, hingeY, 6) // the hinge joint - connects Fc + both arms
     ab.fillCircle(cx, hingeY - 26, 5) // Fc tip
     ab.fillCircle(rtx, tipY, 6) // free Fab tip
     ab.fillCircle(rx, tipY, 11) // binding Fab tip = the paratope head

@@ -3,7 +3,7 @@ import { PAL, css, FONT } from '../config'
 import type { GeneAlteration } from '../data/genetics'
 
 // Reusable genetics visualiser. Give it any GeneAlteration and it renders an intuitive, animated
-// schematic — built once, reused per case (HER2 amplification wired; TP53 loss, KRAS activation,
+// schematic - built once, reused per case (HER2 amplification wired; TP53 loss, KRAS activation,
 // CD19 antigen-loss supported so later cases just pass a spec). Shared visual vocabulary: a gene
 // locus (ticks), mRNA squiggles, and receptors on a membrane, so the same shapes recur everywhere.
 
@@ -99,7 +99,7 @@ export class GeneScape {
   }
 
   // A receptor spanning the membrane. dir='down' makes the binding domain protrude to the OUTSIDE
-  // (below the membrane) — used by the cell cross-section so receptors read as extracellular.
+  // (below the membrane) - used by the cell cross-section so receptors read as extracellular.
   private receptor(c: Phaser.GameObjects.Container, x: number, y: number, color: number, delay = 0, dir: 'up' | 'down' = 'up'): void {
     const s = dir === 'up' ? -1 : 1
     const stalk = this.scene.add.rectangle(x, y, 3, 14, color).setOrigin(0.5, dir === 'up' ? 1 : 0).setDepth(3).setScale(1, 0)
@@ -173,7 +173,7 @@ export class GeneScape {
     const startX = cx - (copies * 11) / 2 + 5
     for (let i = 0; i < copies; i++) this.geneTick(c, startX + i * 11, nucCy - 2, accent, 300 + i * 70)
     const dnaLbl = this.scene.add
-      .text(cx, nucCy + 15, `${alt.gene} × ${copies} — amplified DNA  (normal = 2)`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) })
+      .text(cx, nucCy + 15, `${alt.gene} × ${copies} - amplified DNA  (normal = 2)`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) })
       .setOrigin(0.5, 0)
       .setDepth(3)
     c.add(dnaLbl)
@@ -195,13 +195,13 @@ export class GeneScape {
     // --- Cell membrane; receptors protrude to the OUTSIDE (downward) ---
     this.membraneBand(c, memY)
     const memLbl = this.scene.add
-      .text(this.x + 24, memY - 6, 'CELL MEMBRANE — cell surface', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) })
+      .text(this.x + 24, memY - 6, 'CELL MEMBRANE - cell surface', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) })
       .setOrigin(0, 1)
       .setDepth(3)
     const n = 12
     for (let i = 0; i < n; i++) this.receptor(c, this.x + 34 + i * ((this.w - 68) / (n - 1)), memY + 7, accent, 900 + i * 60, 'down')
     const recLbl = this.scene.add
-      .text(cx, memY + 34, `${alt.protein ?? 'receptors'} on the outside (extracellular) — IHC 3+`, {
+      .text(cx, memY + 34, `${alt.protein ?? 'receptors'} on the outside (extracellular) - IHC 3+`, {
         fontFamily: FONT,
         fontSize: '11px',
         color: css(accent),
@@ -248,13 +248,13 @@ export class GeneScape {
     const colL = this.x + this.w * 0.3 // signalling cascade column
     const colR = this.x + this.w * 0.72 // proliferation column
 
-    // idle surface receptor (no growth factor bound) — the point is BRAF fires without it
+    // idle surface receptor (no growth factor bound) - the point is BRAF fires without it
     this.membraneBand(c, this.y + 44)
-    c.add(s.add.text(this.x + 24, this.y + 38, 'CELL SURFACE — no growth signal', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0, 1).setDepth(3))
+    c.add(s.add.text(this.x + 24, this.y + 38, 'CELL SURFACE - no growth signal', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0, 1).setDepth(3))
     const recStalk = s.add.rectangle(colL, this.y + 51, 3, 12, PAL.muted).setOrigin(0.5, 0).setDepth(3)
     const recHead = s.add.circle(colL, this.y + 63, 4, PAL.muted).setDepth(3)
     c.add([recStalk, recHead])
-    c.add(s.add.text(colL + 12, this.y + 58, 'receptor — idle', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0, 0.5).setDepth(3))
+    c.add(s.add.text(colL + 12, this.y + 58, 'receptor - idle', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0, 0.5).setDepth(3))
 
     // the cascade nodes down the left column
     const yRAS = this.y + 96
@@ -302,12 +302,12 @@ export class GeneScape {
     if (highlight) s.tweens.add({ targets: box, alpha: { from: 0.5, to: 0.2 }, duration: 700, yoyo: true, repeat: -1 })
   }
 
-  // A cell that doubles again and again — 1 → 2 → 4 → 8 — so exponential proliferation is felt, not
+  // A cell that doubles again and again - 1 → 2 → 4 → 8 - so exponential proliferation is felt, not
   // just stated. Each generation is a row that buds from the one above it (cells shrink so the whole
   // cascade fits the column), then the tree resets and grows again.
   private divisionLoop(c: Phaser.GameObjects.Container, cx: number, cy: number, accent: number): void {
     const s = this.scene
-    const GENS = 4 // 1, 2, 4, 8 — three rounds of doubling
+    const GENS = 4 // 1, 2, 4, 8 - three rounds of doubling
     const rowY = [cy - 64, cy - 26, cy + 14, cy + 56]
     const rowR = [15, 11, 8, 6]
     const rowSpread = [0, 34, 80, 122]

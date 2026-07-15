@@ -1,12 +1,12 @@
 // Shared "How to play" card shown before every minigame. Playtesters asked not to be dropped cold
-// into the mechanics, so each room states — in the player's language — why the therapy works
+// into the mechanics, so each room states - in the player's language - why the therapy works
 // (mechanism), what you actually do (action), and the win (goal), then a Begin button.
 //
 // It's an in-scene overlay (high depth, click-blocking scrim) that each room's intro delegates to,
 // so the field is already built underneath and the room's own start logic runs from onBegin. Content
 // comes from i18n keys howto.<id>.{title,why,action,goal}.
 //
-// Usage — replace a room's bespoke intro with:
+// Usage - replace a room's bespoke intro with:
 //   private showIntro(): void { howToCard(this, 'chemo', () => { this.playing = true }) }
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -58,7 +58,7 @@ export function howToCard(
   )
   keep(scene.add.rectangle(x0, top + pad + 58, 120, 2, accent).setOrigin(0))
 
-  // Why / Do / Goal — accent label column + wrapped body, stacked by measured height
+  // Why / Do / Goal - accent label column + wrapped body, stacked by measured height
   const rows: Array<[I18nKey, I18nKey]> = [
     ['howto.labelWhy', k('why')],
     ['howto.labelDo', k('action')],

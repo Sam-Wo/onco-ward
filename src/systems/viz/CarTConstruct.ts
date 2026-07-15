@@ -2,14 +2,14 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../../config'
 import type { MechPanel } from './types'
 
-// MECHANISM PANEL — the CAR-T receptor construct (Case 2, anti-CD19 for B-ALL).
+// MECHANISM PANEL - the CAR-T receptor construct (Case 2, anti-CD19 for B-ALL).
 // A self-contained, looping explainer built in the GeneScape mould (membrane band + receptors +
 // labels). The loop runs four teaching beats over ~11.8 s:
-//   1 BUILD    — assemble the CAR outside-in on a T-cell surface: scFv → hinge → TM → 4-1BB → CD3ζ.
-//   2 CONTRAST — a native TCR needs antigen presented on MHC; the CAR scFv grips CD19 DIRECTLY.
-//   3 ENGAGE   — a CD19+ blast binds the scFv → CD3ζ activation (green flash) → in-vivo expansion
+//   1 BUILD - assemble the CAR outside-in on a T-cell surface: scFv → hinge → TM → 4-1BB → CD3ζ.
+//   2 CONTRAST - a native TCR needs antigen presented on MHC; the CAR scFv grips CD19 DIRECTLY.
+//   3 ENGAGE - a CD19+ blast binds the scFv → CD3ζ activation (green flash) → in-vivo expansion
 //                (1 → several) + a cytokine haze (CRS; IL-6 → tocilizumab aside) → blast is lysed.
-//   4 ESCAPE   — a CD19-NEGATIVE blast drifts by; the CAR reaches but cannot grip it → it survives.
+//   4 ESCAPE - a CD19-NEGATIVE blast drifts by; the CAR reaches but cannot grip it → it survives.
 //
 // Owns every object/tween/timer and tears them all down in destroy(); the frame + CAR live for the
 // whole loop, transient beat elements sit in sub-containers that are cleared each time round.
@@ -21,7 +21,7 @@ export default class CarTConstruct implements MechPanel {
   private h: number
 
   private border?: Phaser.GameObjects.Rectangle
-  private content?: Phaser.GameObjects.Container // title/frame/caption — persists across the inner loop
+  private content?: Phaser.GameObjects.Container // title/frame/caption - persists across the inner loop
   private beat?: Phaser.GameObjects.Container // CAR + all per-loop animation; wiped every loop
   private caption?: Phaser.GameObjects.Text
   private phaseTag?: Phaser.GameObjects.Text
@@ -180,7 +180,7 @@ export default class CarTConstruct implements MechPanel {
     this.phaseTag = this.mkText(x + w - 14, y + 12, 'BUILD', 12, PAL.scrub, 1, 0)
     c.add(this.phaseTag)
 
-    // T-cell cytoplasm — a soft scrub-teal body below the membrane
+    // T-cell cytoplasm - a soft scrub-teal body below the membrane
     const cyto = this.scene.add.graphics().setDepth(2)
     cyto.fillStyle(PAL.scrub, 0.08).fillRoundedRect(x + 14, this.mY, w - 28, y + h - 22 - this.mY, 14)
     cyto.fillStyle(PAL.scrub, 0.06).fillRoundedRect(x + 14, this.mY, w - 28, Math.round(h * 0.12), 10)
@@ -242,7 +242,7 @@ export default class CarTConstruct implements MechPanel {
     const s = this.scene
     const labX = carX + Math.round(this.w * 0.09) // labels sit to the right of the stalk
 
-    // scFv paratope — two variable domains (VH·VL) in antigen-teal, tips up to grip CD19
+    // scFv paratope - two variable domains (VH·VL) in antigen-teal, tips up to grip CD19
     this.scFvBaseXL = carX - 7
     this.scFvBaseXR = carX + 7
     const scFvL = s.add.ellipse(this.scFvBaseXL, this.scFvY, 13, 18, PAL.antigen).setStrokeStyle(1.5, PAL.ink).setAngle(-18).setDepth(4)
@@ -254,26 +254,26 @@ export default class CarTConstruct implements MechPanel {
     this.pop(scFvR, 60)
     beat.add(this.mkText(labX, this.scFvY, 'scFv (anti-CD19)', 10, PAL.antigen, 0, 0.5))
 
-    // hinge — a slim spacer stalk from the scFv down to the membrane
+    // hinge - a slim spacer stalk from the scFv down to the membrane
     const hinge = s.add.rectangle(carX, this.hingeTopY, 3, this.mY - 3 - this.hingeTopY, PAL.muted).setOrigin(0.5, 0).setDepth(3)
     beat.add(hinge)
     this.pop(hinge, 500)
     beat.add(this.mkText(labX, (this.hingeTopY + this.mY) / 2, 'hinge', 10, PAL.muted, 0, 0.5))
 
-    // transmembrane domain — a scrub bar spanning the lipid bilayer
+    // transmembrane domain - a scrub bar spanning the lipid bilayer
     const tm = s.add.rectangle(carX, this.mY + 3.5, 10, 18, PAL.scrub).setStrokeStyle(1, PAL.ink).setDepth(4)
     beat.add(tm)
     this.pop(tm, 1000)
     beat.add(this.mkText(labX, this.mY + Math.round(this.h * 0.045), 'transmembrane', 10, PAL.scrub, 0, 0.5))
 
-    // 4-1BB costimulatory domain — intracellular, outlined in green (drives activation/persistence)
+    // 4-1BB costimulatory domain - intracellular, outlined in green (drives activation/persistence)
     const costim = s.add.rectangle(carX, this.costimY, 46, 18, PAL.panelHi).setStrokeStyle(2, PAL.good).setDepth(4)
     this.costimBox = costim
     beat.add(costim)
     this.pop(costim, 1500)
     beat.add(this.mkText(labX, this.costimY, '4-1BB costim', 10, PAL.good, 0, 0.5))
 
-    // CD3ζ signalling tail — box with three ITAM ticks that will phosphorylate (flash) on engagement
+    // CD3ζ signalling tail - box with three ITAM ticks that will phosphorylate (flash) on engagement
     const cd3z = s.add.rectangle(carX, this.cd3zY, 46, 30, PAL.panelHi).setStrokeStyle(2, PAL.scrub).setDepth(4)
     this.cd3zBox = cd3z
     beat.add(cd3z)
@@ -287,12 +287,12 @@ export default class CarTConstruct implements MechPanel {
     beat.add(this.mkText(labX, this.cd3zY, 'CD3ζ (ITAMs)', 10, PAL.scrub, 0, 0.5))
   }
 
-  // ---- Beat 2: contrast — native TCR needs peptide on MHC; the CAR grips CD19 directly ----
+  // ---- Beat 2: contrast - native TCR needs peptide on MHC; the CAR grips CD19 directly ----
   private beatContrast(): void {
     const beat = this.beat
     if (!beat) return
     this.setPhase('MHC-INDEPENDENT')
-    this.setCaption('The CAR sees CD19 directly — no MHC needed')
+    this.setCaption('The CAR sees CD19 directly - no MHC needed')
 
     const g = this.scene.add.container(0, 0)
     this.contrastGroup = g
@@ -311,18 +311,18 @@ export default class CarTConstruct implements MechPanel {
     g.add([mhc, peptide])
     g.add(this.mkText(tcrX + 22, apcY + 6, 'peptide–MHC', 10, PAL.muted, 0, 0.5))
 
-    // the TCR itself — two chains rising from the membrane to read the peptide-MHC
+    // the TCR itself - two chains rising from the membrane to read the peptide-MHC
     const tcr = s.add.graphics().setDepth(3)
     tcr.lineStyle(3, PAL.scrub, 1)
     tcr.lineBetween(tcrX - 8, this.mY, tcrX, apcY + 16)
     tcr.lineBetween(tcrX + 8, this.mY, tcrX, apcY + 16)
     g.add(tcr)
-    g.add(this.mkText(tcrX, this.mY + 10, 'native TCR — needs MHC', 10, PAL.scrub, 0.5, 0))
+    g.add(this.mkText(tcrX, this.mY + 10, 'native TCR - needs MHC', 10, PAL.scrub, 0.5, 0))
 
     // the CAR side (left): a free CD19 molecule the scFv grabs with no presentation at all
     const cd19 = s.add.circle(this.carX, this.scFvY - Math.round(this.h * 0.055), 5, PAL.antigen).setStrokeStyle(1, PAL.ink).setDepth(6)
     g.add(cd19)
-    g.add(this.mkText(this.carX, this.scFvY - Math.round(this.h * 0.11), 'CD19 — grabbed directly', 10, PAL.antigen, 0.5, 1))
+    g.add(this.mkText(this.carX, this.scFvY - Math.round(this.h * 0.11), 'CD19 - grabbed directly', 10, PAL.antigen, 0.5, 1))
 
     g.setAlpha(0)
     this.tw({ targets: g, alpha: 1, duration: 300 })
@@ -330,12 +330,12 @@ export default class CarTConstruct implements MechPanel {
     this.tw({ targets: [mhc, peptide], y: '+=2', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
   }
 
-  // ---- Beat 3: engage — CD19+ blast binds → activation → expansion + CRS → lysis ----
+  // ---- Beat 3: engage - CD19+ blast binds → activation → expansion + CRS → lysis ----
   private beatEngage(): void {
     const beat = this.beat
     if (!beat) return
     this.setPhase('ENGAGE · CRS')
-    this.setCaption('CD19+ blast binds the scFv — the CAR-T cell activates')
+    this.setCaption('CD19+ blast binds the scFv - the CAR-T cell activates')
 
     // clear the contrast comparison
     if (this.contrastGroup) this.tw({ targets: this.contrastGroup, alpha: 0, duration: 350 })
@@ -363,7 +363,7 @@ export default class CarTConstruct implements MechPanel {
     this.tw({ targets: label, y: this.blastBindY - blastR - 4, duration: 1200, delay: 200, ease: 'Sine.inOut' })
     this.tw({ targets: nubs, y: this.blastBindY - this.blastStartY, duration: 1200, delay: 200, ease: 'Sine.inOut' })
 
-    // BIND — scFv clamps shut on CD19, then fire CD3ζ
+    // BIND - scFv clamps shut on CD19, then fire CD3ζ
     this.at(1400, () => {
       if (this.scFvL && this.scFvR) {
         this.beat?.bringToTop(this.scFvL)
@@ -396,13 +396,13 @@ export default class CarTConstruct implements MechPanel {
       this.setCaption('CD3ζ fires → the CAR-T expands in vivo, releasing cytokines (CRS)')
     })
 
-    // in-vivo expansion inset (1 → 2 → 4) — a "living drug"
+    // in-vivo expansion inset (1 → 2 → 4) - a "living drug"
     this.expansionInset(g)
 
     // cytokine haze (CRS) + an IL-6 → tocilizumab aside
     this.at(2200, () => this.crsHaze(g))
 
-    // the bound CD19+ blast is lysed — shrinks and fades
+    // the bound CD19+ blast is lysed - shrinks and fades
     this.at(2700, () => {
       this.tw({ targets: blast, alpha: 0, scale: 0.3, duration: 700, ease: 'Cubic.in' }) // scales about its own centre
       this.tw({ targets: [nubs, label], alpha: 0, duration: 500 })
@@ -482,12 +482,12 @@ export default class CarTConstruct implements MechPanel {
     }
   }
 
-  // ---- Beat 4: escape — a CD19-negative blast the CAR cannot grip ----
+  // ---- Beat 4: escape - a CD19-negative blast the CAR cannot grip ----
   private beatEscape(): void {
     const beat = this.beat
     if (!beat) return
     this.setPhase('ANTIGEN ESCAPE')
-    this.setCaption('A CD19-negative blast drifts in — no antigen for the scFv to grab')
+    this.setCaption('A CD19-negative blast drifts in - no antigen for the scFv to grab')
 
     // wind down the engagement (haze, motes, expansion) so escape reads cleanly
     if (this.engageGroup) this.tw({ targets: this.engageGroup, alpha: 0, duration: 500 })
@@ -503,7 +503,7 @@ export default class CarTConstruct implements MechPanel {
     const s = this.scene
     const { carX, blastR } = this
 
-    // dim-magenta blast, NO antigen nubs — it enters from the upper right
+    // dim-magenta blast, NO antigen nubs - it enters from the upper right
     const startX = carX + Math.round(this.w * 0.24)
     const blast = s.add.circle(startX, this.blastStartY, blastR, PAL.tumorLo, 0.95).setStrokeStyle(2, PAL.cream, 0.3).setDepth(6)
     g.add(blast)

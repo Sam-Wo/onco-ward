@@ -1,4 +1,4 @@
-// TKI minigame (new CML case — BCR-ABL+ chronic myeloid leukemia, patient Ravi S., 58).
+// TKI minigame (new CML case - BCR-ABL+ chronic myeloid leukemia, patient Ravi S., 58).
 // MECHANISM = MECHANIC: the Philadelphia-chromosome BCR-ABL fusion is a tyrosine kinase stuck ON. It
 // binds ATP in a cleft between its two lobes and burns it to phosphorylate targets → relentless
 // proliferation. A TKI (imatinib) is a small molecule that OCCUPIES that ATP pocket, starving the
@@ -8,9 +8,9 @@
 //     and the blast-burden meter climbs.
 //   • Click the pocket to seat your TKI. While plugged, ATP bounces off and proliferation is suppressed,
 //     so the burden falls (a deepening molecular response). The plug DISSOCIATES on a timer (drug
-//     competition) — the pocket re-opens, so you must keep re-seating it while ATP pressure ramps.
+//     competition) - the pocket re-opens, so you must keep re-seating it while ATP pressure ramps.
 //   PHASE 1 goal: hold proliferation down long enough to reach a DEEP molecular response on imatinib.
-//   RESISTANCE TWIST: then a T315I "gatekeeper" mutation fills the pocket entrance — imatinib no longer
+//   RESISTANCE TWIST: then a T315I "gatekeeper" mutation fills the pocket entrance - imatinib no longer
 //     seats (bounces), ATP docks again, burden climbs, and a "MUTATION ANALYSIS: T315I" readout appears.
 //   SWITCH DECISION: nilotinib / dasatinib are TRAPS (still shaped for the ATP pocket → blocked by
 //     T315I); PONATINIB reaches past the gatekeeper (ATP pocket) and ASCIMINIB binds a different,
@@ -18,7 +18,7 @@
 //     clone keeps proliferating (real cost). A correct pick re-arms the plug → PHASE 2 → drive the
 //     burden back to durable remission = WIN. If the blast burden maxes out → LOSE (blast crisis).
 // INTEGRATION (main agent): scene key 'TkiRoom'; the CML case + its second-act flow are wired
-// separately — this scene only implements win/lose + leaveRoom, self-contained and replayable.
+// separately - this scene only implements win/lose + leaveRoom, self-contained and replayable.
 
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -79,11 +79,11 @@ interface DrugDef {
 
 // The five TKIs. imatinib is phase 1; the other four are the switch choices at T315I.
 const DRUGS: Record<string, DrugDef> = {
-  imatinib: { name: 'Imatinib', color: PAL.antigen, site: 'atp', fitsNormal: true, fitsT315I: false, teach: 'Imatinib no longer seats — the T315I gatekeeper fills the pocket entrance.' },
-  nilotinib: { name: 'Nilotinib', color: PAL.decoyA, site: 'atp', fitsNormal: true, fitsT315I: false, teach: 'Nilotinib still targets the ATP pocket — the T315I gatekeeper blocks it too.' },
-  dasatinib: { name: 'Dasatinib', color: PAL.decoyB, site: 'atp', fitsNormal: true, fitsT315I: false, teach: "Dasatinib is also ATP-competitive — T315I's bulky isoleucine won't let it seat." },
-  ponatinib: { name: 'Ponatinib', color: PAL.good, site: 'atp', fitsNormal: true, fitsT315I: true, teach: 'Ponatinib reaches past the T315I gatekeeper into the ATP pocket — seated.' },
-  asciminib: { name: 'Asciminib', color: PAL.scrub, site: 'myr', fitsNormal: false, fitsT315I: true, teach: 'Asciminib binds the myristoyl pocket (STAMP) — it bypasses the ATP site entirely.' },
+  imatinib: { name: 'Imatinib', color: PAL.antigen, site: 'atp', fitsNormal: true, fitsT315I: false, teach: 'Imatinib no longer seats - the T315I gatekeeper fills the pocket entrance.' },
+  nilotinib: { name: 'Nilotinib', color: PAL.decoyA, site: 'atp', fitsNormal: true, fitsT315I: false, teach: 'Nilotinib still targets the ATP pocket - the T315I gatekeeper blocks it too.' },
+  dasatinib: { name: 'Dasatinib', color: PAL.decoyB, site: 'atp', fitsNormal: true, fitsT315I: false, teach: "Dasatinib is also ATP-competitive - T315I's bulky isoleucine won't let it seat." },
+  ponatinib: { name: 'Ponatinib', color: PAL.good, site: 'atp', fitsNormal: true, fitsT315I: true, teach: 'Ponatinib reaches past the T315I gatekeeper into the ATP pocket - seated.' },
+  asciminib: { name: 'Asciminib', color: PAL.scrub, site: 'myr', fitsNormal: false, fitsT315I: true, teach: 'Asciminib binds the myristoyl pocket (STAMP) - it bypasses the ATP site entirely.' },
 }
 
 interface Atp {
@@ -189,13 +189,13 @@ export default class TkiRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 20, 'PATIENT ROOM — TYROSINE KINASE INHIBITOR (CML)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 42, 'BCR-ABL is a kinase stuck ON. Plug its ATP pocket with a TKI to silence it — block ATP, drive the clone down.', 10.5, PAL.muted)
+    label(this, GAME_W / 2, 20, 'PATIENT ROOM - TYROSINE KINASE INHIBITOR (CML)', 18, PAL.scrub)
+    label(this, GAME_W / 2, 42, 'BCR-ABL is a kinase stuck ON. Plug its ATP pocket with a TKI to silence it - block ATP, drive the clone down.', 10.5, PAL.muted)
 
     this.buildKinase()
     this.buildRightColumn()
     this.patient = new PatientVitals(this, COLX, 60, COLW, 'Ravi S., 58', ['fatigue', 'nausea'])
-    this.patient.setVital('Blasts', '—', 'good')
+    this.patient.setVital('Blasts', ' - ', 'good')
     this.buildTray()
     this.setupInput()
     this.updateHud()
@@ -206,7 +206,7 @@ export default class TkiRoom extends Phaser.Scene {
   private makeTextures(): void {
     const g = this.add.graphics()
 
-    // ATP molecule — an adenosine head + a three-phosphate tail. White → tinted amber (the "fuel").
+    // ATP molecule - an adenosine head + a three-phosphate tail. White → tinted amber (the "fuel").
     if (!this.textures.exists('tki_atp')) {
       g.clear()
       g.fillStyle(0xffffff, 1)
@@ -217,7 +217,7 @@ export default class TkiRoom extends Phaser.Scene {
       g.generateTexture('tki_atp', 44, 26)
     }
 
-    // TKI small-molecule token — a rounded hexagon (drug). White → tinted per drug.
+    // TKI small-molecule token - a rounded hexagon (drug). White → tinted per drug.
     if (!this.textures.exists('tki_drug')) {
       g.clear()
       const cx = 17
@@ -241,7 +241,7 @@ export default class TkiRoom extends Phaser.Scene {
       g.generateTexture('tki_glow', 64, 64)
     }
 
-    // leukemic blast cell — round body + nucleus. White → tinted magenta.
+    // leukemic blast cell - round body + nucleus. White → tinted magenta.
     if (!this.textures.exists('tki_blast')) {
       g.clear()
       g.fillStyle(0xffffff, 1).fillCircle(9, 9, 8)
@@ -259,7 +259,7 @@ export default class TkiRoom extends Phaser.Scene {
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, PAL.panel, 0.16).setOrigin(0).setStrokeStyle(1, PAL.line, 0.4).setDepth(0)
 
     // peripheral-blast cloud label (the BCR-ABL+ clone the meter tracks)
-    label(this, 150, 372, 'PERIPHERAL BLASTS — BCR-ABL+ clone', 10, PAL.muted).setDepth(2)
+    label(this, 150, 372, 'PERIPHERAL BLASTS - BCR-ABL+ clone', 10, PAL.muted).setDepth(2)
 
     // the two-lobed kinase
     this.kinaseG = this.add.graphics().setDepth(3)
@@ -324,7 +324,7 @@ export default class TkiRoom extends Phaser.Scene {
       g.lineStyle(2, PAL.antigen, 0.4)
       g.strokeCircle(POCKET.x, POCKET.y, POCKET_R - 8)
     }
-    // T315I gatekeeper — a bulky residue crowding the pocket entrance
+    // T315I gatekeeper - a bulky residue crowding the pocket entrance
     if (this.gatekeeper) {
       g.fillStyle(PAL.bad, 0.95).fillCircle(POCKET.x - 6, POCKET.y - POCKET_R + 6, 12)
       g.fillStyle(PAL.decoyB, 0.9).fillCircle(POCKET.x + 8, POCKET.y - POCKET_R + 10, 9)
@@ -384,11 +384,11 @@ export default class TkiRoom extends Phaser.Scene {
     // legend
     const ly = 448
     this.add.image(COLX + 6, ly + 6, 'tki_atp').setDisplaySize(22, 13).setTint(PAL.warn)
-    label(this, COLX + 22, ly, 'ATP (fuel) — blocks when plugged', 10, PAL.muted, 0)
+    label(this, COLX + 22, ly, 'ATP (fuel) - blocks when plugged', 10, PAL.muted, 0)
     this.add.circle(COLX + 6, ly + 22, 6, PAL.bad)
     label(this, COLX + 22, ly + 16, 'T315I gatekeeper (resistance)', 10, PAL.muted, 0)
     this.add.image(COLX + 6, ly + 40, 'tki_drug').setDisplaySize(16, 14).setTint(PAL.good)
-    label(this, COLX + 22, ly + 32, 'TKI inhibitor — plug the pocket', 10, PAL.muted, 0)
+    label(this, COLX + 22, ly + 32, 'TKI inhibitor - plug the pocket', 10, PAL.muted, 0)
   }
 
   // ============================================================= drug tray (bottom)
@@ -473,7 +473,7 @@ export default class TkiRoom extends Phaser.Scene {
   // ============================================================= seating a TKI
   private attemptSeat(): void {
     if (!this.playing || this.done) return
-    if (this.inhibited) return // already plugged solid — wait for it to dissociate
+    if (this.inhibited) return // already plugged solid - wait for it to dissociate
     const d = DRUGS[this.currentDrug]
     const fits = this.mutated ? d.fitsT315I : d.fitsNormal
     if (!fits) {
@@ -529,10 +529,10 @@ export default class TkiRoom extends Phaser.Scene {
       this.myrVisible = true
       this.redrawMyr()
     }
-    this.mutTxt.setText(`On ${d.name} — clone controlled again`).setColor(css(PAL.good))
+    this.mutTxt.setText(`On ${d.name} - clone controlled again`).setColor(css(PAL.good))
     this.trayLabel.setText('ACTIVE TKI ▸')
     Audio.sfx('confirm')
-    this.banner(`PHASE 2 — ${d.name}`, PAL.good)
+    this.banner(`PHASE 2 - ${d.name}`, PAL.good)
     this.updateHud()
   }
 
@@ -541,7 +541,7 @@ export default class TkiRoom extends Phaser.Scene {
     this.mutated = true
     this.gatekeeper = true
     this.phase = 'switch'
-    // the imatinib plug is ejected — the pocket re-opens, now gatekept
+    // the imatinib plug is ejected - the pocket re-opens, now gatekept
     this.inhibited = false
     this.plugTimer = 0
     this.holdTimer = 0
@@ -550,8 +550,8 @@ export default class TkiRoom extends Phaser.Scene {
     Audio.sfx('alarm')
     this.cameras.main.flash(200, 224, 103, 79)
     this.redrawPocket()
-    this.mutTxt.setText('MUTATION ANALYSIS: T315I — gatekeeper mutation').setColor(css(PAL.bad)).setVisible(true)
-    this.banner('RESISTANCE — T315I gatekeeper mutation', PAL.bad)
+    this.mutTxt.setText('MUTATION ANALYSIS: T315I - gatekeeper mutation').setColor(css(PAL.bad)).setVisible(true)
+    this.banner('RESISTANCE - T315I gatekeeper mutation', PAL.bad)
     this.showSwitchChips()
     this.updateHud()
   }
@@ -560,7 +560,7 @@ export default class TkiRoom extends Phaser.Scene {
     if (this.deepAchievedP1) return
     this.deepAchievedP1 = true
     Audio.sfx('unlock')
-    this.banner('MAJOR MOLECULAR RESPONSE — imatinib', PAL.good)
+    this.banner('MAJOR MOLECULAR RESPONSE - imatinib', PAL.good)
     // …then the resistant subclone emerges (as it clinically can)
     this.time.delayedCall(1500, () => this.triggerMutation())
   }
@@ -574,7 +574,7 @@ export default class TkiRoom extends Phaser.Scene {
       this.proceed = undefined
       this.phase = 'p1'
       this.playing = true
-      this.banner('PHASE 1 — plug the ATP pocket', PAL.antigen)
+      this.banner('PHASE 1 - plug the ATP pocket', PAL.antigen)
     }
     howToCard(this, 'tki', () => this.proceed?.())
   }
@@ -632,7 +632,7 @@ export default class TkiRoom extends Phaser.Scene {
 
   // ============================================================= ATP
   private stepAtp(dt: number): void {
-    // spawn — pressure ramps a little across the phase
+    // spawn - pressure ramps a little across the phase
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0 && this.atps.length < ATP_CAP) {
       this.spawnTimer = Math.max(0.95, 1.65 - this.phaseElapsed * 0.03)
@@ -715,7 +715,7 @@ export default class TkiRoom extends Phaser.Scene {
     this.tweens.add({ targets: ring, radius: 90, alpha: 0, duration: 520, onComplete: () => ring.destroy() })
     this.tweens.add({ targets: this.kinaseG, alpha: { from: 0.6, to: 1 }, duration: 120 })
     this.cameras.main.flash(90, 181, 71, 155)
-    this.flashText(POCKET.x, POCKET.y - 40, 'kinase fires — clone divides', PAL.tumor)
+    this.flashText(POCKET.x, POCKET.y - 40, 'kinase fires - clone divides', PAL.tumor)
     // a fresh blast buds into the cloud
     this.spawnBlast(true)
   }
@@ -788,7 +788,7 @@ export default class TkiRoom extends Phaser.Scene {
     // molecular response tag
     const tag = this.burden > 40 ? 'no response' : this.burden > 10 ? 'CHR / partial' : this.burden > 3 ? 'MMR (MR3)' : 'deep (MR4.5)'
     const tagCol = this.burden > 40 ? PAL.bad : this.burden > 10 ? PAL.warn : PAL.good
-    this.respTxt.setText(`BCR-ABL ${this.burden.toFixed(1)}% — ${tag}`).setColor(css(tagCol))
+    this.respTxt.setText(`BCR-ABL ${this.burden.toFixed(1)}% - ${tag}`).setColor(css(tagCol))
 
     // phase card
     if (this.phase === 'p1') this.phaseTxt.setText('Phase 1 · Imatinib')
@@ -807,7 +807,7 @@ export default class TkiRoom extends Phaser.Scene {
       goal = `Goal: drive BCR-ABL below ${DEEP1}% and hold for deep response.`
       holdFrac = this.burden <= DEEP1 ? this.holdTimer / HOLD1 : 0
     } else if (this.phase === 'switch') {
-      goal = 'Imatinib is blocked. Pick a TKI that beats T315I — ponatinib or asciminib.'
+      goal = 'Imatinib is blocked. Pick a TKI that beats T315I - ponatinib or asciminib.'
     } else if (this.phase === 'p2') {
       goal = `Goal: hold BCR-ABL below ${DEEP2}% for durable remission.`
       holdFrac = this.burden <= DEEP2 ? this.holdTimer / HOLD2 : 0
@@ -816,7 +816,7 @@ export default class TkiRoom extends Phaser.Scene {
     this.holdFill.width = COLW * Phaser.Math.Clamp(holdFrac, 0, 1)
 
     // prompt
-    if (this.phase === 'p1') this.promptTxt.setText('Click the ATP pocket to seat imatinib — keep it plugged')
+    if (this.phase === 'p1') this.promptTxt.setText('Click the ATP pocket to seat imatinib - keep it plugged')
     else if (this.phase === 'switch') this.promptTxt.setText('Choose a next-gen TKI below, then click the pocket to seat it')
     else if (this.phase === 'p2') this.promptTxt.setText(`Keep the pocket plugged with ${DRUGS[this.currentDrug].name}`)
     else this.promptTxt.setText('')
@@ -865,13 +865,13 @@ export default class TkiRoom extends Phaser.Scene {
       .text(
         0,
         -102,
-        `You silenced BCR-ABL by occupying its ATP pocket with imatinib — starving the kinase of ATP drove Ravi's clone ` +
+        `You silenced BCR-ABL by occupying its ATP pocket with imatinib - starving the kinase of ATP drove Ravi's clone ` +
           `to a deep molecular response. When a T315I gatekeeper mutation refilled the pocket entrance and imatinib (and ` +
           `nilotinib/dasatinib) could no longer seat, you switched to ${d.name} and regained control.\n\n` +
           `Key ideas: BCR-ABL is a constitutively active tyrosine kinase; TKIs are ATP-competitive plugs; T315I is the ` +
           `classic gatekeeper mutation that resists imatinib and the 2nd-gen ATP-site drugs. PONATINIB is engineered to ` +
           `reach past the gatekeeper in the ATP pocket; ASCIMINIB (a STAMP inhibitor) binds the allosteric MYRISTOYL ` +
-          `pocket, bypassing the ATP site entirely — so both remain options at T315I.`,
+          `pocket, bypassing the ATP site entirely - so both remain options at T315I.`,
         { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), align: 'center', wordWrap: { width: 628 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
@@ -885,7 +885,7 @@ export default class TkiRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Ravi S. — CML in deep remission; switched past T315I to ${d.name}. ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Ravi S. - CML in deep remission; switched past T315I to ${d.name}. ✓`),
     }).setDepth(62)
   }
 
@@ -902,7 +902,7 @@ export default class TkiRoom extends Phaser.Scene {
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -116, 'Progression to blast crisis', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const why = this.mutated
-      ? 'The T315I clone kept firing while the pocket sat open — imatinib, nilotinib and dasatinib are all blocked by the gatekeeper. Switch quickly to ponatinib or asciminib and re-plug the pocket.'
+      ? 'The T315I clone kept firing while the pocket sat open - imatinib, nilotinib and dasatinib are all blocked by the gatekeeper. Switch quickly to ponatinib or asciminib and re-plug the pocket.'
       : 'The ATP pocket sat open too long, so ATP kept docking and the kinase fired unchecked. Keep re-seating the TKI the moment the pocket re-opens.'
     const body = this.add
       .text(0, -78, `Ravi's blast burden hit 100% and CML transformed to blast phase.\n\n${why}`, { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 })
@@ -918,7 +918,7 @@ export default class TkiRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'CML progressed to blast crisis — keep the ATP pocket plugged and switch TKIs at T315I.'),
+      onClick: () => leaveRoom(this, this.launch, 'CML progressed to blast crisis - keep the ATP pocket plugged and switch TKIs at T315I.'),
     }).setDepth(62)
   }
 

@@ -2,13 +2,13 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../../config'
 import type { MechPanel } from './types'
 
-// MECHANISM PANEL — cytotoxic chemotherapy / the cell cycle (Case 4, colorectal / FOLFOX).
+// MECHANISM PANEL - cytotoxic chemotherapy / the cell cycle (Case 4, colorectal / FOLFOX).
 // Looping animation of an S-phase-specific antimetabolite (5-FU):
 //   • a circular G1 → S → G2 → M wheel (S-phase amber & most prominent), with arc labels;
 //   • small cells (tumour = magenta, healthy marrow/gut = green) orbiting clockwise at slightly
-//     different speeds — each GLOWS amber while crossing the S arc (synthesising DNA = vulnerable);
+//     different speeds - each GLOWS amber while crossing the S arc (synthesising DNA = vulnerable);
 //   • a periodic DRUG PULSE sweeps the wheel: cells that are in S at that instant are killed
-//     (flash amber → shrink/fade), cells in other phases survive — and a healthy cell caught in S
+//     (flash amber → shrink/fade), cells in other phases survive - and a healthy cell caught in S
 //     dies too (dose-limiting collateral: myelosuppression / mucositis);
 //   • over later pulses a surviving tumour cell grows P-glycoprotein efflux pumps that visibly
 //     EJECT the drug, so it survives the next pulse = acquired resistance.
@@ -39,7 +39,7 @@ const DEATH_MS = 340 // shrink/fade duration for a killed cell
 const DEAD_MS = 1500 // pause before the tissue repopulates (a fresh, drug-sensitive cell returns)
 const MAX_RESISTANT = 2
 
-// Pump glyph offsets around a cell (local angle in degrees) — reused for the eject direction.
+// Pump glyph offsets around a cell (local angle in degrees) - reused for the eject direction.
 const PUMP_ANGLES = [-58, 62, 178]
 
 export default class CellCycle implements MechPanel {
@@ -169,7 +169,7 @@ export default class CellCycle implements MechPanel {
     track.lineStyle(1, PAL.line, 0.5).strokeCircle(cx, cy, ringR + band / 2).strokeCircle(cx, cy, ringR - band / 2)
     c.add(track)
 
-    // S-phase glow (behind the S band, pulsed in onUpdate) — makes S the most prominent arc.
+    // S-phase glow (behind the S band, pulsed in onUpdate) - makes S the most prominent arc.
     const sStart = this.bounds[this.sIdx]
     const sEnd = this.bounds[this.sIdx + 1]
     const glow = s.add.graphics().setDepth(2)
@@ -195,7 +195,7 @@ export default class CellCycle implements MechPanel {
 
     // arc labels just outside the ring, each with a small sub-note stacked cleanly under the letter.
     // The letter sits at the radial anchor; the note is then offset so it never lands on the letter:
-    //   • side (left/right) labels stack the note straight DOWN in screen-space — a radial push there
+    //   • side (left/right) labels stack the note straight DOWN in screen-space - a radial push there
     //     would be horizontal and slide the note onto the letter (the G1/G2 overlap bug);
     //   • top/bottom labels push the note a little further out along the radius (clean vertical stack).
     phases.forEach((p, i) => {
@@ -246,7 +246,7 @@ export default class CellCycle implements MechPanel {
   private drawChrome(c: Phaser.GameObjects.Container): void {
     const s = this.scene
     // title (left) + drug tag (right), GeneScape header style.
-    c.add(s.add.text(this.x + 14, this.y + 12, 'CELL CYCLE — cytotoxic chemotherapy', { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(4))
+    c.add(s.add.text(this.x + 14, this.y + 12, 'CELL CYCLE - cytotoxic chemotherapy', { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(4))
     c.add(
       s.add
         .text(this.x + this.w - 14, this.y + 12, '5-FU · S-phase antimetabolite', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) })
@@ -254,7 +254,7 @@ export default class CellCycle implements MechPanel {
         .setDepth(4),
     )
 
-    // teaching caption (bottom, centred) — updated on each beat.
+    // teaching caption (bottom, centred) - updated on each beat.
     this.caption = s.add
       .text(this.x + this.w / 2, this.y + this.h - 16, '', {
         fontFamily: FONT,
@@ -266,7 +266,7 @@ export default class CellCycle implements MechPanel {
       .setOrigin(0.5, 1)
       .setDepth(4)
     c.add(this.caption)
-    this.setCaption('Cells cycle G1 → S → G2 → M — DNA is copied only in S-phase')
+    this.setCaption('Cells cycle G1 → S → G2 → M - DNA is copied only in S-phase')
 
     // side legend (only if there is room beside the wheel).
     const leftRoom = this.cx - (this.ringR + this.band / 2) - this.x
@@ -406,7 +406,7 @@ export default class CellCycle implements MechPanel {
     const { cx, cy, ringR, band } = this
 
     // caption for this beat.
-    if (this.pulseCount <= 2) this.setCaption('Antimetabolite kills S-phase cells — tumour AND fast-turnover marrow / gut')
+    if (this.pulseCount <= 2) this.setCaption('Antimetabolite kills S-phase cells - tumour AND fast-turnover marrow / gut')
     else this.setCaption('Efflux pumps (P-gp) expel the drug → acquired resistance')
 
     // expanding drug wave washing over the wheel.
@@ -444,7 +444,7 @@ export default class CellCycle implements MechPanel {
       if (cell.state !== 'alive') continue
       if (this.phaseIndex(cell.u) !== this.sIdx) continue // only S-phase cells are exposed
       if (cell.resistant) {
-        this.ejectDrug(cell) // pump expels the drug — cell survives
+        this.ejectDrug(cell) // pump expels the drug - cell survives
       } else {
         cell.state = 'dying'
         cell.deathT = 0

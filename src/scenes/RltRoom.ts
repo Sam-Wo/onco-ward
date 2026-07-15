@@ -1,16 +1,16 @@
-// Radioligand therapy (RLT) minigame (Case 5, NEN) — v4, a WAVE-BASED BUBBLE-SHOOTER. The therapy runs
+// Radioligand therapy (RLT) minigame (Case 5, NEN) - v4, a WAVE-BASED BUBBLE-SHOOTER. The therapy runs
 // as three treatment CYCLES, each a fresh lesion that's bigger, more resistant and descends harder than
 // the last (rising tumour burden + dedifferentiation over cycles). Mechanism = mechanic:
 //   • AIM the Lu-177-DOTATATE launcher (mouse / ◄ ►) and FIRE. The ligand bank-shoots up the field and
 //     BINDS the first SSTR-expressing cell it touches, delivering dose; enough dose ABLATES the cell.
-//   • SSTR-negative clones carry no receptor — the ligand is invisible to them and flies straight
+//   • SSTR-negative clones carry no receptor - the ligand is invisible to them and flies straight
 //     through. They are radioresistant: the ONLY way to clear them is BETA-CROSSFIRE.
 //   • BETA-CROSSFIRE / CHAINS: an ablated cell's beta particles irradiate its neighbours (SSTR-negative
-//     ones too), which can ablate and chain onward — big chains score a COMBO. Chaining is how you
+//     ones too), which can ablate and chain onward - big chains score a COMBO. Chaining is how you
 //     reach the receptor-negative clones.
-//   • PRESSURE: within each cycle the lesion PROGRESSES — the cluster creeps toward a progression line
+//   • PRESSURE: within each cycle the lesion PROGRESSES - the cluster creeps toward a progression line
 //     and buds new clones. If a cell reaches the line (or growth runs away) it's disease progression → LOSE.
-//   • KIDNEY: a shot that binds nothing spills to the kidneys — the renal dose-limiting organ. Max it
+//   • KIDNEY: a shot that binds nothing spills to the kidneys - the renal dose-limiting organ. Max it
 //     out and you LOSE. So aimed shots are rewarded and spraying is punished.
 //   • WIN when all three cycles are cleared; SSTR-negative survivors are tallied across cycles as the
 //     resistance beat.
@@ -31,7 +31,7 @@ const KILL_DOSE = 100
 const DOSE_HIGH = 58 // dose per bind on an SSTR-high cell (2 binds ablate)
 const DOSE_LOW = 34 // dose per bind on an SSTR-low cell (3 binds ablate)
 const CROSSFIRE_DOSE = 44 // beta dose to each neighbour when a cell ablates. Below the 58 a one-hit
-// SSTR-high cell already carries, so a single crossfire alone can't detonate a once-dosed cell —
+// SSTR-high cell already carries, so a single crossfire alone can't detonate a once-dosed cell - 
 // chains need setup and don't cascade the whole board.
 const CROSSFIRE_DECAY = 0.5 // crossfire weakens each hop from the seed, so cascades burn out fast
 const CROSSFIRE_R = 58 // range of the beta crossfire (reaches immediate neighbours only)
@@ -42,7 +42,7 @@ const KIDNEY_MISS = 8 // renal spill from a shot that binds nothing
 const KIDNEY_LOWSPILL = 2.5 // partial spill from an incomplete SSTR-low bind
 const KIDNEY_CLEAR = 1.8 // /s renal clearance (the amino-acid nephroprotection)
 const KIDNEY_CYCLE_RECOVERY = 0.5 // fraction of renal dose that clears in the gap BEFORE each new cycle
-// (PRRT cycles are ~8 weeks apart so the kidneys recover — but only partly, so dose still carries over)
+// (PRRT cycles are ~8 weeks apart so the kidneys recover - but only partly, so dose still carries over)
 
 // ---- pressure (shared caps) ----
 const DESCENT_MAX = 24 // px/s ceiling on any cycle's creep
@@ -55,18 +55,18 @@ interface WaveSpec {
   low: number
   neg: number
   cols: number
-  headStart: number // initial descent offset — later lesions present nearer the progression line
+  headStart: number // initial descent offset - later lesions present nearer the progression line
   descentBase: number
   descentAccel: number
   budInterval: number
   budNegChance: number
 }
 const WAVES: WaveSpec[] = [
-  // Cycle 1 — small, gentle: teaches the loop.
+  // Cycle 1 - small, gentle: teaches the loop.
   { label: 'Primary lesion', high: 8, low: 3, neg: 2, cols: 5, headStart: 0, descentBase: 4, descentAccel: 0.14, budInterval: 6.5, budNegChance: 0.18 },
-  // Cycle 2 — bigger, more resistant, faster.
+  // Cycle 2 - bigger, more resistant, faster.
   { label: 'Nodal spread', high: 11, low: 5, neg: 3, cols: 6, headStart: 14, descentBase: 5.5, descentAccel: 0.18, budInterval: 5.5, budNegChance: 0.26 },
-  // Cycle 3 — largest, dedifferentiated, presses from the start.
+  // Cycle 3 - largest, dedifferentiated, presses from the start.
   { label: 'Dedifferentiated relapse', high: 13, low: 6, neg: 5, cols: 6, headStart: 24, descentBase: 7, descentAccel: 0.22, budInterval: 4.5, budNegChance: 0.36 },
 ]
 
@@ -187,7 +187,7 @@ export default class RltRoom extends Phaser.Scene {
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM 5 — RADIOLIGAND THERAPY', 18, PAL.scrub)
+    label(this, GAME_W / 2, 22, 'PATIENT ROOM 5 - RADIOLIGAND THERAPY', 18, PAL.scrub)
     label(this, GAME_W / 2, 44, 'Three treatment cycles, each a bigger, more resistant lesion. Bank Lu-177 into SSTR+ cells; spare the kidneys.', 11, PAL.muted)
 
     this.buildFieldChrome()
@@ -287,7 +287,7 @@ export default class RltRoom extends Phaser.Scene {
     this.kidFill = rowBar(260, 'Kidney', 'renal dose limit', PAL.decoyB)
     this.add.rectangle(COLX + COLW - 2, 275, 3, 14, PAL.bad).setOrigin(0) // renal danger cap
     this.progFill = rowBar(300, 'Progression', 'toward the line', PAL.warn)
-    this.comboTxt = this.add.text(COLX, 342, 'Best β-chain: —', { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0, 0)
+    this.comboTxt = this.add.text(COLX, 342, 'Best β-chain: - ', { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0, 0)
   }
 
   private buildHud(): void {
@@ -511,7 +511,7 @@ export default class RltRoom extends Phaser.Scene {
       this.doAblate(c)
       combo++
       const cf = CROSSFIRE_DOSE * Math.pow(CROSSFIRE_DECAY, depth)
-      if (cf < 4) continue // negligibly weak this deep — stop propagating
+      if (cf < 4) continue // negligibly weak this deep - stop propagating
       for (const o of this.cells) {
         if (!o.alive || o === c) continue
         if (Phaser.Math.Distance.Between(c.cont.x, c.cont.y, o.cont.x, o.cont.y) <= CROSSFIRE_R) {
@@ -603,7 +603,7 @@ export default class RltRoom extends Phaser.Scene {
     this.resolving = false
     this.buildCluster()
     this.playing = true
-    this.banner(`CYCLE ${n + 1} / ${WAVES.length} — ${this.spec.label}`, PAL.scrub)
+    this.banner(`CYCLE ${n + 1} / ${WAVES.length} - ${this.spec.label}`, PAL.scrub)
     this.updateMeters()
   }
 
@@ -635,16 +635,16 @@ export default class RltRoom extends Phaser.Scene {
     const next = this.waveIdx + 2
     const nextSpec = WAVES[this.waveIdx + 1]
     const cont = this.add.container(GAME_W / 2, 214).setDepth(40).setAlpha(0)
-    const t1 = this.add.text(0, -30, `CYCLE ${next} — NEXT LESION`, { fontFamily: FONT, fontSize: '24px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const t1 = this.add.text(0, -30, `CYCLE ${next} - NEXT LESION`, { fontFamily: FONT, fontSize: '24px', color: css(PAL.scrub) }).setOrigin(0.5)
     const t2 = this.add.text(0, 2, nextSpec.label, { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setOrigin(0.5)
     const t3 = this.add
-      .text(0, 30, escaped > 0 ? `${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped this cycle` : 'lesion cleared — no clones escaped', {
+      .text(0, 30, escaped > 0 ? `${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped this cycle` : 'lesion cleared - no clones escaped', {
         fontFamily: FONT,
         fontSize: '12px',
         color: css(escaped > 0 ? PAL.warn : PAL.good),
       })
       .setOrigin(0.5)
-    const t4 = this.add.text(0, 50, '~8-week gap — kidneys partly recover', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const t4 = this.add.text(0, 50, '~8-week gap - kidneys partly recover', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setOrigin(0.5)
     cont.add([t1, t2, t3, t4])
     this.tweens.add({ targets: cont, alpha: 1, duration: 300 })
     this.time.delayedCall(1600, () => this.tweens.add({ targets: cont, alpha: 0, duration: 300, onComplete: () => { cont.destroy(); then() } }))
@@ -670,7 +670,7 @@ export default class RltRoom extends Phaser.Scene {
     const cleared = this.clearedTargets
     const remaining = this.liveTargets()
     const denom = Math.max(1, cleared + remaining)
-    this.waveTxt.setText(this.waveIdx < 0 ? '' : `CYCLE ${this.waveIdx + 1} / ${WAVES.length} — ${this.spec.label}`)
+    this.waveTxt.setText(this.waveIdx < 0 ? '' : `CYCLE ${this.waveIdx + 1} / ${WAVES.length} - ${this.spec.label}`)
     this.clearedTxt.setText(`${cleared} · ${remaining} left`)
     this.clearFill.width = (cleared / denom) * COLW
 
@@ -681,7 +681,7 @@ export default class RltRoom extends Phaser.Scene {
     this.progFill.setFillStyle(this.progression >= 0.8 ? PAL.bad : this.progression >= 0.55 ? PAL.warn : PAL.good)
     this.progLine.setFillStyle(PAL.bad, 0.35 + this.progression * 0.5)
 
-    this.comboTxt.setText(this.bestCombo >= 2 ? `Best β-chain: ×${this.bestCombo}` : 'Best β-chain: —')
+    this.comboTxt.setText(this.bestCombo >= 2 ? `Best β-chain: ×${this.bestCombo}` : 'Best β-chain: - ')
 
     this.patient.setDistress(this.kidney / 100)
     this.patient.setVital('Renal dose', `${Math.round(this.kidney)}%`, this.kidney >= 85 ? 'bad' : this.kidney >= 55 ? 'warn' : 'good')
@@ -697,7 +697,7 @@ export default class RltRoom extends Phaser.Scene {
       return
     }
     const banner = this.add
-      .text(GAME_W / 2, 108, '⚠ SSTR-negative clones escaped — the ligand never bound them', { fontFamily: FONT, fontSize: '16px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
+      .text(GAME_W / 2, 108, '⚠ SSTR-negative clones escaped - the ligand never bound them', { fontFamily: FONT, fontSize: '16px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
       .setOrigin(0.5)
       .setPadding(9, 5, 9, 5)
       .setDepth(46)
@@ -733,19 +733,19 @@ export default class RltRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 664, 372, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -158, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -130, 'Partial response — kidneys spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const title = this.add.text(0, -130, 'Partial response - kidneys spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -96,
         `Over ${WAVES.length} treatment cycles you ablated the SSTR-expressing tumour with a renal dose of ${Math.round(this.kidney)}/${KIDNEY_LIMIT}` +
-          `${escaped > 0 ? `; ${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped the crossfire across the cycles.` : ' — and beta-crossfire cleared the SSTR-negative clones too.'}` +
+          `${escaped > 0 ? `; ${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped the crossfire across the cycles.` : ' - and beta-crossfire cleared the SSTR-negative clones too.'}` +
           `${this.bestCombo >= 3 ? ` Best beta-chain: ×${this.bestCombo}.` : ''}\n\n` +
           'Real-world grounding: Lu-177-DOTATATE binds somatostatin receptor 2 (SSTR2) on neuroendocrine tumours; its ' +
-          'beta particles have a short tissue range, so an ablated cell cross-fires its neighbours — including receptor-negative ' +
+          'beta particles have a short tissue range, so an ablated cell cross-fires its neighbours - including receptor-negative ' +
           'clones the ligand cannot target. PRRT is given as a fixed course of cycles (~4, eight weeks apart); the kidneys are ' +
           'the dose-limiting organ, protected in the clinic by a co-infused amino-acid solution (lysine/arginine) that blocks ' +
-          'tubular reabsorption. Loss of SSTR expression (downregulation / dedifferentiation) is a real route to resistance — ' +
+          'tubular reabsorption. Loss of SSTR expression (downregulation / dedifferentiation) is a real route to resistance - ' +
           'later cycles harbour more receptor-negative clones.',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
@@ -759,7 +759,7 @@ export default class RltRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 5: RLT partial response over ${WAVES.length} cycles — kidneys spared (renal ${Math.round(this.kidney)}%). ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Case 5: RLT partial response over ${WAVES.length} cycles - kidneys spared (renal ${Math.round(this.kidney)}%). ✓`),
     }).setDepth(52)
   }
 
@@ -775,19 +775,19 @@ export default class RltRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 604, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -108, renal ? 'Renal dose limit exceeded' : `Tumour progression — cycle ${cycle}`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -108, renal ? 'Renal dose limit exceeded' : `Tumour progression - cycle ${cycle}`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -70,
         renal
-          ? 'Too much unbound activity reached the kidneys — the dose-limiting organ in RLT. They recover only partly between ' +
+          ? 'Too much unbound activity reached the kidneys - the dose-limiting organ in RLT. They recover only partly between ' +
               'cycles, so dose carries over. Aim your shots so the ligand binds SSTR+ cells (misses spill renally, and each ' +
               'weak SSTR-low bind spills a little), bank off the walls to reach cover, and lean on crossfire to spend fewer shots.'
           : `The lesion in cycle ${cycle} crossed the progression line before you cleared it. Later cycles are bigger and descend ` +
               'sooner, so clear cells faster: chain your ablations so one shot triggers a beta-crossfire cascade, cut down misses, ' +
-              'and prioritise the lowest cells — they reach the line first.',
+              'and prioritise the lowest cells - they reach the line first.',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 544 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -801,7 +801,7 @@ export default class RltRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, renal ? 'Case 5: RLT — renal dose limit exceeded. Spare the kidneys and try again.' : `Case 5: RLT — tumour progressed in cycle ${cycle}. Clear faster and try again.`),
+      onClick: () => leaveRoom(this, this.launch, renal ? 'Case 5: RLT - renal dose limit exceeded. Spare the kidneys and try again.' : `Case 5: RLT - tumour progressed in cycle ${cycle}. Clear faster and try again.`),
     }).setDepth(52)
   }
 
@@ -826,7 +826,7 @@ export default class RltRoom extends Phaser.Scene {
     this.fire()
   }
 
-  // live SSTR-expressing cell positions — lets a headless driver aim and win
+  // live SSTR-expressing cell positions - lets a headless driver aim and win
   public targetPoints(): { x: number; y: number }[] {
     return this.cells.filter((c) => c.alive && c.kind !== 'neg').map((c) => ({ x: c.cont.x, y: c.cont.y }))
   }

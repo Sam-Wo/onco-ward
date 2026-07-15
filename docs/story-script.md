@@ -252,19 +252,19 @@ _On cure:_
 **Dana R.:** “Two kids at home, doctor. Whatever gives me the best shot. Let’s do it.”
 
 
-## 8. End of day: the break room, then dawn
+## 8. End of day: the charge nurse walks you to the break room
 
-> That’s the round done. Come and sit for a minute before you head off. Kettle’s just boiled, and there’s a clean mug going spare.
+_On the ward, as she comes to collect you:_
 
-> Finish your tea and get yourself home, doctor. Sleep. The charts will keep till morning. I’ll page you if they don’t.
+> That’s them all settled for the night, doctor. Leave the notes where they are. Come on through to the break room with me.
 
-_Next morning:_
+_Over tea in the break room:_
 
-> Kettle’s on, sun barely up. Fresh names on the board, and one or two from yesterday I’d look in on. Ready when you are.
+> Sit yourself down. Kettle’s just boiled and I saved you the good chair. Ten minutes, doctor’s orders. Well. Nurse’s.
 
-_On the final morning instead:_
+> You did right by that lot today. When you’ve had your tea, get yourself home. The night team have the ward, and I’ll ring you if it comes to it.
 
-> Last morning, doctor. One name left on the board. Let’s finish what we started.
+_The next morning begins back in the lobby, with the charge nurse’s returning-day greeting (see section 2, story.day1.back)._
 
 
 ## 9. The ride home: the ending

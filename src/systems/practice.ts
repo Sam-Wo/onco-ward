@@ -2,8 +2,8 @@ import Phaser from 'phaser'
 
 // Replayability. A minigame scene runs in one of two modes, chosen by the data passed to its
 // create():
-//   • CAMPAIGN (default) — advances progress (writes to the save) and returns to the ward Hub.
-//   • PRACTICE — launched from the Library "simulator" or a completed ward bed; it must NOT touch
+//   • CAMPAIGN (default) - advances progress (writes to the save) and returns to the ward Hub.
+//   • PRACTICE - launched from the Library "simulator" or a completed ward bed; it must NOT touch
 //     the save, and on exit returns to whatever launched it.
 // Each scene stores its LaunchData, guards every State mutation with `!practice`, and calls
 // leaveRoom() from its exit buttons instead of hard-coding a return to the Hub.

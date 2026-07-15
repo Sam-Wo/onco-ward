@@ -1,5 +1,5 @@
 // The day turning over on the ward (ward-round sequencing model, design doc §5). When the day's work
-// is done, the ward dims into the end-of-day STAFF BREAK ROOM — a painted, lamp-lit backdrop — a
+// is done, the ward dims into the end-of-day STAFF BREAK ROOM - a painted, lamp-lit backdrop - a
 // "Progress saved" cue confirms the save, the charge nurse says goodnight over a mug of tea, then the
 // room gives way to a gold dawn and the next day's card. The all-clear epilogue is handled elsewhere
 // now (the bike ride home, see Hub.maybeAdvanceDay); the 'epilogue' kind here stays as a safe fallback.
@@ -35,7 +35,7 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
   const cx = GAME_W / 2
   const cy = GAME_H / 2
 
-  // Full-screen washes (object alpha, fill at full — unambiguous vs. a 0 fillAlpha).
+  // Full-screen washes (object alpha, fill at full - unambiguous vs. a 0 fillAlpha).
   const night = scene.add.rectangle(0, 0, GAME_W, GAME_H, NIGHT).setOrigin(0).setAlpha(0).setDepth(D_VEIL).setInteractive()
   const glow = scene.add.rectangle(0, GAME_H * 0.58, GAME_W, GAME_H * 0.42, GLOW).setOrigin(0).setAlpha(0).setDepth(D_GLOW).setBlendMode(Phaser.BlendModes.ADD)
   const dawn = scene.add.rectangle(0, 0, GAME_W, GAME_H, DAWN).setOrigin(0).setAlpha(0).setDepth(D_DAWN)
@@ -87,8 +87,12 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
     return
   }
 
-  // Rollover: the ward fades into the break room → save cue → Bea's goodnight → dawn rises over the room
-  // → the next day's card → a morning word → lift. If the painted room is missing, a night veil stands in.
+  // Rollover: the ward (already emptied by the walk to the break room) gives way to the painted room →
+  // save cue → Bea's goodnight over tea → dawn rises over the room → the next day's card → lift. The
+  // spoken morning line is NOT here: the new day begins in the lobby, where the charge nurse greets you,
+  // so a dawn line would just double it. If the painted room is missing, a night veil stands in.
+  // `last` is kept in the signature for callers but no longer drives a line here.
+  void last
   const backdrop = room ?? night
   scene.tweens.add({ targets: backdrop, alpha: room ? 1 : 0.85, duration: 1000, ease: 'Sine.inOut' })
   if (!room) scene.tweens.add({ targets: glow, alpha: 0.34, duration: 1250 })
@@ -101,12 +105,8 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
           scene.tweens.add({ targets: dawn, alpha: 0.5, duration: 950, ease: 'Sine.inOut' })
           scene.tweens.add({ targets: room ?? glow, alpha: room ? 0 : 0.12, duration: 950 })
           scene.time.delayedCall(1000, () =>
-            showCard('MORNING', t('story.dawn.title', { n: String(toDay ?? '') }), 720, () =>
-              hideCard(() =>
-                say([{ name: nurse, text: t(last ? 'story.dawn.last' : 'story.dawn.l1') }], () =>
-                  scene.tweens.add({ targets: [night, dawn, glow], alpha: 0, duration: 600, onComplete: () => { cleanup(); onDone() } }),
-                ),
-              ),
+            showCard('MORNING', t('story.dawn.title', { n: String(toDay ?? '') }), 1100, () =>
+              hideCard(() => scene.tweens.add({ targets: [night, dawn, glow], alpha: 0, duration: 600, onComplete: () => { cleanup(); onDone() } })),
             ),
           )
         }),

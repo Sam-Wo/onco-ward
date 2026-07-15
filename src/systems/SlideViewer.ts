@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
 // Reusable annotated-slide viewer. Shows a histology image (real photomicrograph or a swapped-in
-// reference plate — the annotations don't care which) inside a bezel, with labelled pins pointing
+// reference plate - the annotations don't care which) inside a bezel, with labelled pins pointing
 // at features, and an optional small comparator inset. Used by the Tumor Board; any case can drive
 // it. Annotation positions are normalised (0..1) within the image so they survive image swaps.
 
@@ -90,7 +90,7 @@ export class SlideViewer {
     img.setMask(maskG.createGeometryMask())
     c.add(img)
 
-    // annotation pins — label chips sit INSIDE the image next to each pin (the viewport is flush
+    // annotation pins - label chips sit INSIDE the image next to each pin (the viewport is flush
     // against both the screen edge and the narration panel, so there's no room for edge labels).
     for (const a of spec.annotations ?? []) {
       const px = r.x + a.nx * r.w

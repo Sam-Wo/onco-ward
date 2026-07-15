@@ -23,7 +23,7 @@ import RelapseRoom from './scenes/RelapseRoom'
 import RebiopsyRoom from './scenes/RebiopsyRoom'
 import AboutRoom from './scenes/AboutRoom'
 
-// Tumor Board — entry point. Fixed design resolution, FIT-scaled to the window with crisp
+// Tumor Board - entry point. Fixed design resolution, FIT-scaled to the window with crisp
 // integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
 // tween/particle-driven and ignore it.
 const game = new Phaser.Game({

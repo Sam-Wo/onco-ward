@@ -1,8 +1,8 @@
-// Pharmacy (Case-agnostic side room) — no game loop, no win/lose. Two jobs:
-//   1) AUDIENCE MODE toggle — the game's one accessibility/difficulty knob. It flips every drug
+// Pharmacy (Case-agnostic side room) - no game loop, no win/lose. Two jobs:
+//   1) AUDIENCE MODE toggle - the game's one accessibility/difficulty knob. It flips every drug
 //      label in the game between its drug CLASS (general audience) and the actual MOLECULE
 //      (attending mode). Persists through State.difficulty (localStorage-backed).
-//   2) SUPPORTIVE-CARE SHELF — read-only info cards for the agents that manage treatment
+//   2) SUPPORTIVE-CARE SHELF - read-only info cards for the agents that manage treatment
 //      toxicity (anti-emetics, G-CSF, anti-cytokine, anti-motility, renal protection). They teach
 //      the second half of oncology: treating the CANCER also means managing the TOXICITY.
 import Phaser from 'phaser'
@@ -28,7 +28,7 @@ const MODES: { mode: Mode; title: string; tagline: string; example: string }[] =
   },
 ]
 
-// supportive-care agents — flavour + light education, no effect on gameplay. One accurate line each.
+// supportive-care agents - flavour + light education, no effect on gameplay. One accurate line each.
 const SHELF: { name: string; tag: string; body: string; tint: number }[] = [
   {
     name: 'Ondansetron',
@@ -85,7 +85,7 @@ export default class PharmacyRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.5).setOrigin(0) // dim the painted room so the shelf UI stays legible
 
     label(this, GAME_W / 2, 30, 'PHARMACY', 20, PAL.scrub)
-    label(this, GAME_W / 2, 52, 'Set how the game names its drugs — and browse the supportive-care shelf.', 11, PAL.muted)
+    label(this, GAME_W / 2, 52, 'Set how the game names its drugs - and browse the supportive-care shelf.', 11, PAL.muted)
 
     this.buildAudienceMode()
     this.buildShelf()
@@ -97,7 +97,7 @@ export default class PharmacyRoom extends Phaser.Scene {
   // ---- 1) audience-mode toggle ---------------------------------------------
   private buildAudienceMode(): void {
     label(this, 24, 74, 'AUDIENCE MODE', 12, PAL.cream, 0)
-    label(this, GAME_W - 24, 74, 'Switch any time — every drug label in the game updates instantly.', 10, PAL.muted, 1)
+    label(this, GAME_W - 24, 74, 'Switch any time - every drug label in the game updates instantly.', 10, PAL.muted, 1)
 
     const top = 90
     const h = 92
@@ -157,15 +157,15 @@ export default class PharmacyRoom extends Phaser.Scene {
     }
     this.indicator.setText(
       active === 'attending'
-        ? 'Active: Attending Mode — drugs shown by molecule.'
-        : 'Active: General Audience — drugs shown by class.',
+        ? 'Active: Attending Mode - drugs shown by molecule.'
+        : 'Active: General Audience - drugs shown by class.',
     )
   }
 
   // ---- 2) supportive-care shelf --------------------------------------------
   private buildShelf(): void {
     label(this, 24, 222, 'SUPPORTIVE-CARE SHELF', 12, PAL.cream, 0)
-    label(this, GAME_W - 24, 222, 'Read-only — these don’t change the game.', 10, PAL.muted, 1)
+    label(this, GAME_W - 24, 222, 'Read-only - these don’t change the game.', 10, PAL.muted, 1)
 
     // backing plank behind the cards
     this.add.rectangle(16, 242, GAME_W - 32, 200, PAL.ink, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)

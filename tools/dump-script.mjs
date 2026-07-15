@@ -79,9 +79,10 @@ scripted(['relapse.overnight', 'relapse.milo1', 'relapse.milo1b', 'relapse.clin1
 H(2, '7. Relapse cutscene: Dana (HER2-low escape → ADC)')
 scripted(['rebiopsy.dayslater', 'rebiopsy.dana1', 'rebiopsy.dana1b', 'rebiopsy.clin1', 'rebiopsy.clin1b', 'rebiopsy.dana2', 'rebiopsy.clin2', 'rebiopsy.dana2b'])
 
-H(2, '8. End of day: the break room, then dawn')
-;['story.dusk.l1', 'story.dusk.l2'].forEach(key)
-out.push('_Next morning:_\n'); key('story.dawn.l1'); out.push('_On the final morning instead:_\n'); key('story.dawn.last')
+H(2, '8. End of day: the charge nurse walks you to the break room')
+out.push('_On the ward, as she comes to collect you:_\n'); key('story.dusk.fetch')
+out.push('_Over tea in the break room:_\n'); ['story.dusk.l1', 'story.dusk.l2'].forEach(key)
+out.push('_The next morning begins back in the lobby, with the charge nurse’s returning-day greeting (see section 2, story.day1.back)._\n')
 
 H(2, '9. The ride home: the ending')
 ;['story.home.l1', 'story.home.l2', 'story.home.l3', 'story.home.l4'].forEach(key)

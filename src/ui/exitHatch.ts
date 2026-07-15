@@ -5,7 +5,7 @@ import { leaveRoom, isPractice, type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
 
 // A universal "leave this minigame early" hatch, wired into every room's create(). A small unobtrusive
-// corner button (and the Esc key) pops a confirm; on confirm it exits WITHOUT completing — back to the
+// corner button (and the Esc key) pops a confirm; on confirm it exits WITHOUT completing - back to the
 // ward (campaign) or the launcher (practice). Nothing is saved, so an abandoned case can be picked up
 // again from the ward. Sits at a high depth so it's reachable even over the "How to play" card.
 export function addExitHatch(scene: Phaser.Scene, launch: LaunchData): void {

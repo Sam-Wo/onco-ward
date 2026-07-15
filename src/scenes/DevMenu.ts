@@ -6,7 +6,7 @@ import { Button, label } from '../ui/widgets'
 
 // Dev-only scene launcher. Jump straight into any minigame/room without playing the campaign, and
 // poke the save. Reached with the backtick key (`) from anywhere, or by loading with #dev in the URL
-// — both wired only when import.meta.env.DEV (dev server), so it never appears in the shipped build.
+// - both wired only when import.meta.env.DEV (dev server), so it never appears in the shipped build.
 // Minigames launch in PRACTICE mode (returnScene: 'DevMenu') so testing never mutates the real save.
 
 const MINIGAMES: [string, string][] = [
@@ -38,7 +38,7 @@ const UTILS: [string, string][] = [
   ['▶ Title screen', 'intro'],
 ]
 
-// The last ward day any case is admitted on — used to fast-forward the day when unlocking/completing,
+// The last ward day any case is admitted on - used to fast-forward the day when unlocking/completing,
 // so day-gated beds (nen/sarcoma/panc admit Day 3, cml Day 4) aren't left computing as 'locked'.
 const MAX_ADMIT_DAY = Math.max(...CAMPAIGN.map((c) => c.admitDay))
 

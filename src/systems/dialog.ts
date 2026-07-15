@@ -85,7 +85,7 @@ export class Dialog {
       .setDepth(DEPTH + 1)
     const rail = s.add.rectangle(CX, TOP + 3, BOX_W, 3, PAL.scrub, 0.9).setDepth(DEPTH + 2)
 
-    // portrait (hidden until a line supplies one) — a framed bust on the left
+    // portrait (hidden until a line supplies one) - a framed bust on the left
     this.portraitFrame = s.add
       .rectangle(PORT_CX, PORT_CY, 86, 96, PAL.ink, 0.6)
       .setStrokeStyle(2, PAL.scrub, 0.8)

@@ -1,11 +1,11 @@
-// Library / Codex — a reference room reached from the ward, now organised as three walk-up STATIONS
+// Library / Codex - a reference room reached from the ward, now organised as three walk-up STATIONS
 // that map onto the painted furniture:
 //   📚 Bookshelf  → "Mechanisms": the text mechanism cards (the reading codex).
 //   🖥️ Workstation → "Simulator": launch any minigame in practice mode (the future home of the
 //                     animated mechanism panels).
 //   🩻 Imaging desk → "Scans & Slides": the real histology + radiology we generate, plus a schematic
 //                     Ga-68-DOTATATE PET for the theranostics teaching moment.
-// Everything unlocks as its case is completed. No game loop — a quiet reference room; only ever
+// Everything unlocks as its case is completed. No game loop - a quiet reference room; only ever
 // returns to the Hub.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -34,10 +34,10 @@ const CARDS: Card[] = [
     title: 'Monoclonal antibodies & ADCC',
     subtitle: 'Flagging a cell for immune killing',
     body:
-      'A monoclonal antibody is engineered to bind one specific surface antigen — for example HER2, ' +
+      'A monoclonal antibody is engineered to bind one specific surface antigen - for example HER2, ' +
       'overexpressed on some breast and gastric cancers. Its variable (Fab) end grips the antigen while ' +
       'its constant (Fc) tail projects outward like a flag. Natural killer (NK) cells read that Fc flag ' +
-      'through their CD16 receptor and lyse the tagged cell — antibody-dependent cellular cytotoxicity ' +
+      'through their CD16 receptor and lyse the tagged cell - antibody-dependent cellular cytotoxicity ' +
       '(ADCC). Specificity is everything: the antibody only helps where the antigen is genuinely present, ' +
       'so target selection defines the whole therapy.',
   },
@@ -48,7 +48,7 @@ const CARDS: Card[] = [
     body:
       'A tumour is rarely one uniform clone; it is a mosaic of subpopulations expressing the target ' +
       'antigen at different levels. When an antibody applies selective pressure, high-expressing cells are ' +
-      'cleared but antigen-low or antigen-negative clones survive and repopulate — acquired resistance by ' +
+      'cleared but antigen-low or antigen-negative clones survive and repopulate - acquired resistance by ' +
       'target loss. This is why an early response can be followed by relapse with a phenotypically ' +
       '"colder" tumour. Antibody-drug conjugates partly rescue this, since a diffusible payload can still ' +
       'reach low-expressers that a naked antibody would miss.',
@@ -62,7 +62,7 @@ const CARDS: Card[] = [
       'toxic to give systemically on its own. The antibody binds its antigen (e.g. HER2-high cells), the ' +
       'complex is internalised, and the linker is cleaved inside the cell to release the payload and kill ' +
       'it. With a membrane-permeable payload the drug can also diffuse out and kill neighbouring HER2-low ' +
-      'cells — the bystander effect — broadening coverage across a heterogeneous tumour. Linker stability ' +
+      'cells - the bystander effect - broadening coverage across a heterogeneous tumour. Linker stability ' +
       'and payload potency set both the efficacy and the off-target toxicity.',
   },
   {
@@ -71,8 +71,8 @@ const CARDS: Card[] = [
     subtitle: 'A living, engineered drug',
     body:
       "Chimeric antigen receptor T-cells are the patient's own T-cells re-engineered to express a " +
-      'synthetic receptor — an extracellular scFv (e.g. anti-CD19) fused to a costimulatory domain and ' +
-      'CD3ζ signalling — so they recognise the tumour antigen directly, without MHC. Reinfused, they ' +
+      'synthetic receptor - an extracellular scFv (e.g. anti-CD19) fused to a costimulatory domain and ' +
+      'CD3ζ signalling - so they recognise the tumour antigen directly, without MHC. Reinfused, they ' +
       'are a living drug that expands in vivo and can persist for months. Rapid activation can trigger ' +
       'cytokine release syndrome (CRS), typically managed with the IL-6 blocker tocilizumab, alongside ' +
       'neurotoxicity. Relapse often occurs through CD19-negative antigen escape, which motivates ' +
@@ -83,11 +83,11 @@ const CARDS: Card[] = [
     title: 'Checkpoint inhibitors',
     subtitle: 'Taking the brakes off T-cells',
     body:
-      "Tumours exploit inhibitory checkpoint pathways — PD-1/PD-L1 and CTLA-4 — that normally restrain " +
+      "Tumours exploit inhibitory checkpoint pathways - PD-1/PD-L1 and CTLA-4 - that normally restrain " +
       "T-cells to prevent autoimmunity. Blocking antibodies release these brakes so the patient's own " +
       'T-cells can recognise and attack the tumour, rather than delivering a drug that kills cancer ' +
-      'directly. Because the brake is lifted across the body, off-target autoimmunity — immune-related ' +
-      'adverse events such as colitis, pneumonitis or thyroiditis — is the characteristic toxicity. ' +
+      'directly. Because the brake is lifted across the body, off-target autoimmunity - immune-related ' +
+      'adverse events such as colitis, pneumonitis or thyroiditis - is the characteristic toxicity. ' +
       'Resistance arises when a tumour stops presenting antigen (loss of MHC class I or β2-microglobulin, ' +
       'B2M), so the freed T-cell has nothing to see.',
   },
@@ -98,7 +98,7 @@ const CARDS: Card[] = [
     body:
       'Classical cytotoxics kill cells that are actively dividing, and many are cell-cycle-phase-specific ' +
       '(antimetabolites, for instance, act in S-phase). They cannot distinguish tumour from healthy ' +
-      'tissue, so fast-turnover tissues — bone marrow, gut mucosa, hair follicles — take collateral ' +
+      'tissue, so fast-turnover tissues - bone marrow, gut mucosa, hair follicles - take collateral ' +
       'damage, producing the dose-limiting toxicities of myelosuppression and mucositis. The gap between ' +
       'an effective dose and an unacceptably toxic one is the therapeutic window, which is why doses are ' +
       'capped and cycled to allow recovery. Over time, drug-efflux pumps (e.g. P-glycoprotein / ABCB1) ' +
@@ -109,12 +109,12 @@ const CARDS: Card[] = [
     title: 'Radioligand therapy (RLT)',
     subtitle: 'Targeted internal radiation',
     body:
-      'Radioligand therapy couples a targeting molecule to a therapeutic radionuclide — for example ' +
+      'Radioligand therapy couples a targeting molecule to a therapeutic radionuclide - for example ' +
       'Lu-177-DOTATATE, which binds somatostatin receptor 2 (SSTR2) on well-differentiated neuroendocrine ' +
       'tumours. The bound beta-emitter irradiates the target cell and, through "crossfire", neighbouring ' +
       'cells within a few millimetres, covering cells with lower receptor density. It is theranostic: the ' +
       'same vector labelled with Ga-68 is imaged on PET to confirm target expression before treating. ' +
-      'Kidneys are dose-limiting — co-infused amino acids reduce renal uptake — and SSTR downregulation is ' +
+      'Kidneys are dose-limiting - co-infused amino acids reduce renal uptake - and SSTR downregulation is ' +
       'a route to resistance.',
   },
   {
@@ -123,7 +123,7 @@ const CARDS: Card[] = [
     subtitle: 'Cutting the disease out',
     body:
       'For localized disease, surgery offers curative intent by physically removing the tumour with a rim ' +
-      'of surrounding normal tissue. The goal is an R0 resection — microscopically negative margins — ' +
+      'of surrounding normal tissue. The goal is an R0 resection - microscopically negative margins - ' +
       'whereas cancer at the inked edge (R1, a positive margin) leaves disease behind and predicts local ' +
       'recurrence. How wide a margin can be taken is bounded by nearby organs-at-risk that must be spared ' +
       'to preserve function. When a clear margin cannot be achieved surgically, adjuvant radiation or ' +
@@ -147,13 +147,13 @@ const CARDS: Card[] = [
     subtitle: "Plugging a kinase stuck 'on'",
     body:
       'Chronic myeloid leukaemia is driven by BCR-ABL1, a fusion kinase created by the Philadelphia ' +
-      'chromosome — the t(9;22) translocation. The fusion protein is a constitutively active tyrosine ' +
+      'chromosome - the t(9;22) translocation. The fusion protein is a constitutively active tyrosine ' +
       'kinase: it burns ATP to phosphorylate its targets non-stop, forcing relentless proliferation. ' +
       'Tyrosine-kinase inhibitors (TKIs) are ATP-competitive drugs that occupy that ATP pocket and switch ' +
-      'the signal off — imatinib first, then the 2nd-generation nilotinib and dasatinib. The T315I ' +
+      'the signal off - imatinib first, then the 2nd-generation nilotinib and dasatinib. The T315I ' +
       '"gatekeeper" mutation bulks up the pocket entrance and resists all three. Ponatinib is engineered to ' +
       'reach past the gatekeeper within the ATP pocket, while asciminib (a STAMP inhibitor) binds the ' +
-      'separate allosteric myristoyl pocket, bypassing the ATP site entirely — so both remain options at T315I.',
+      'separate allosteric myristoyl pocket, bypassing the ATP site entirely - so both remain options at T315I.',
   },
 
   // ---- Drivers & targets: the molecular biology behind the cases ----
@@ -162,8 +162,8 @@ const CARDS: Card[] = [
     title: 'HER2 amplification',
     subtitle: 'A growth receptor in overdrive',
     body:
-      'HER2 (ERBB2) is a receptor tyrosine kinase on the cell surface. When its gene is amplified — many ' +
-      'extra copies — the receptor is massively over-expressed and the growth pathways it drives fire far ' +
+      'HER2 (ERBB2) is a receptor tyrosine kinase on the cell surface. When its gene is amplified - many ' +
+      'extra copies - the receptor is massively over-expressed and the growth pathways it drives fire far ' +
       'too strongly, pushing relentless proliferation. That over-expression is exactly what makes it a ' +
       'target: abundant and specific enough for an anti-HER2 antibody (or an antibody-drug conjugate) to ' +
       'home in on. It is scored on tissue by immunohistochemistry (0 to 3+) and FISH.',
@@ -175,7 +175,7 @@ const CARDS: Card[] = [
     body:
       'BRAF is a kinase in the MAPK growth cascade: a surface receptor activates RAS, which activates BRAF, ' +
       'then MEK, then ERK, which tells the nucleus to divide. A V600E point mutation locks BRAF in the "on" ' +
-      'state, so the cascade fires continuously with no upstream signal — constant proliferation. It is ' +
+      'state, so the cascade fires continuously with no upstream signal - constant proliferation. It is ' +
       'found in roughly half of melanomas and is directly targetable with BRAF/MEK inhibitors, though highly ' +
       'immunogenic melanomas often lead with immunotherapy instead.',
   },
@@ -185,7 +185,7 @@ const CARDS: Card[] = [
     subtitle: 'The switch upstream of the pathway',
     body:
       'KRAS sits at the top of the same MAPK cascade, just under the receptor. An activating KRAS mutation ' +
-      '(e.g. G12) jams that switch on, driving growth — and because the signal now originates downstream of ' +
+      '(e.g. G12) jams that switch on, driving growth - and because the signal now originates downstream of ' +
       'the receptor, it makes anti-EGFR antibodies useless (no point blocking a receptor the tumour has ' +
       'bypassed). KRAS has long been hard to drug directly, which is why KRAS-mutant tumours often lean on a ' +
       'cytotoxic-chemotherapy backbone.',
@@ -198,12 +198,12 @@ const CARDS: Card[] = [
       'SSTR2 is over-expressed on well-differentiated neuroendocrine tumours, and it is the basis of ' +
       'theranostics: label a somatostatin-analogue peptide with a diagnostic isotope (Ga-68) to IMAGE where ' +
       'the receptor is on PET, then label the same peptide with a therapeutic isotope (Lu-177) to irradiate ' +
-      'those exact cells from within — radioligand therapy. Receptor density predicts response; SSTR can ' +
+      'those exact cells from within - radioligand therapy. Receptor density predicts response; SSTR can ' +
       'downregulate over cycles, a route to resistance.',
   },
 ]
 
-// Per-card accent colour (from the locked palette) — purely cosmetic, to give the grid variety.
+// Per-card accent colour (from the locked palette) - purely cosmetic, to give the grid variety.
 const ACCENT: Record<string, number> = {
   mab_adcc: PAL.nk,
   antigen_heterogeneity: PAL.tumorLo,
@@ -221,7 +221,7 @@ const ACCENT: Record<string, number> = {
   bcr_abl_tki: PAL.scrub,
 }
 
-// Which case unlocks each card — a card becomes readable once that case is complete (in addition to
+// Which case unlocks each card - a card becomes readable once that case is complete (in addition to
 // any earlier in-game unlock). This is the fix for "cleared everything but cards stay locked".
 const CARD_CASE: Record<string, string> = {
   mab_adcc: 'her2_breast',
@@ -250,7 +250,7 @@ interface Sim {
   accent: number
 }
 const SIMS: Sim[] = [
-  { id: 'mab', scene: 'MabRoom', case: 'her2_breast', title: 'Monoclonal antibody', sub: 'ADCC — flag & lyse', accent: PAL.nk },
+  { id: 'mab', scene: 'MabRoom', case: 'her2_breast', title: 'Monoclonal antibody', sub: 'ADCC - flag & lyse', accent: PAL.nk },
   { id: 'adc', scene: 'AdcRoom', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'Internalise & bystander', accent: PAL.antibody },
   { id: 'cart', scene: 'CarTRoom', case: 'bcell_all', title: 'CAR-T therapy', sub: 'Living drug vs. CRS', accent: PAL.scrub },
   { id: 'checkpoint', scene: 'CheckpointRoom', case: 'melanoma_checkpoint', title: 'Checkpoint inhibitor', sub: 'Release the T-cell brakes', accent: PAL.antigen },
@@ -286,58 +286,58 @@ const GALLERY: GalleryItem[] = [
     id: 'he_breast',
     case: 'her2_breast',
     kind: 'image',
-    title: 'H&E — breast carcinoma',
+    title: 'H&E - breast carcinoma',
     modality: 'H&E',
     texture: 'he_breast',
     accent: PAL.tumor,
-    caption: 'Invasive ductal carcinoma: sheets of pleomorphic cells with high nuclear grade — the tissue we then stain for HER2.',
+    caption: 'Invasive ductal carcinoma: sheets of pleomorphic cells with high nuclear grade - the tissue we then stain for HER2.',
   },
   {
     id: 'ihc_her2',
     case: 'her2_breast',
     kind: 'image',
-    title: 'IHC — HER2 3+',
+    title: 'IHC - HER2 3+',
     modality: 'HER2 immunohistochemistry',
     texture: 'ihc_her2_3plus',
     inset: { texture: 'ihc_her2_0', label: 'HER2 0 (negative)' },
     accent: PAL.antigen,
-    caption: 'Strong, complete membranous HER2 staining (3+) — the abundant, specific target anti-HER2 therapy needs. Inset: a HER2-0 negative control.',
+    caption: 'Strong, complete membranous HER2 staining (3+) - the abundant, specific target anti-HER2 therapy needs. Inset: a HER2-0 negative control.',
   },
   {
     id: 'smear_ball',
     case: 'bcell_all',
     kind: 'image',
-    title: 'Blood film — B-ALL',
+    title: 'Blood film - B-ALL',
     modality: 'Peripheral smear',
     texture: 'smear_ball',
     accent: PAL.scrub,
-    caption: 'The blood is crowded with lymphoblasts: large nucleus, scant cytoplasm, open chromatin — the CD19+ cells CAR-T is built to hunt.',
+    caption: 'The blood is crowded with lymphoblasts: large nucleus, scant cytoplasm, open chromatin - the CD19+ cells CAR-T is built to hunt.',
   },
   {
     id: 'ga68_pet',
     case: 'nen_sstr',
     kind: 'image',
     texture: 'pet_dotatate',
-    title: 'PET — SSTR2-avid NET',
+    title: 'PET - SSTR2-avid NET',
     modality: 'Ga-68-DOTATATE PET (MIP)',
     accent: PAL.warn,
-    caption: 'Whole-body MIP: SSTR2 lights up on Ga-68, then Lu-177 treats the same targets. The bright kidneys/spleen/bladder are physiologic uptake — exactly why kidneys are dose-limiting in RLT.',
+    caption: 'Whole-body MIP: SSTR2 lights up on Ga-68, then Lu-177 treats the same targets. The bright kidneys/spleen/bladder are physiologic uptake - exactly why kidneys are dose-limiting in RLT.',
   },
   {
     id: 'mri_sarcoma',
     case: 'sarcoma_surgery',
     kind: 'image',
-    title: 'MRI — soft-tissue sarcoma',
+    title: 'MRI - soft-tissue sarcoma',
     modality: 'T1 MRI',
     texture: 'mri_sarcoma',
     accent: PAL.good,
-    caption: 'A lobulated soft-tissue mass. The plan is a wide excision — remove it with a cuff of normal tissue for a clear (R0) margin.',
+    caption: 'A lobulated soft-tissue mass. The plan is a wide excision - remove it with a cuff of normal tissue for a clear (R0) margin.',
   },
   {
     id: 'ct_pancreas',
     case: 'pancreatic_rt',
     kind: 'image',
-    title: 'CT — pancreatic head mass',
+    title: 'CT - pancreatic head mass',
     modality: 'Contrast CT',
     texture: 'ct_pancreas',
     accent: PAL.warn,
@@ -357,19 +357,19 @@ interface AnimItem {
 }
 const ANIM: AnimItem[] = [
   { key: 'cart', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
-  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase — tumour and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
+  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumour and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
   { key: 'theranostics', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
-  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumour — high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
+  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumour - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
 ]
 
 type Station = 'mech' | 'papers' | 'glossary' | 'anim' | 'img' | 'sim'
 const STATION_META: Record<Station, { emoji: string; title: string; sub: string; head: string; accent: number }> = {
-  mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS — how each therapy works', accent: PAL.scrub },
-  papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS — the landmark trials behind each therapy', accent: PAL.antibody },
-  glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY — plain-English definitions', accent: PAL.nk },
-  anim: { emoji: '🧬', title: 'Cancer Mechanisms', sub: 'animated explainers', head: 'CANCER MECHANISMS — how each therapy works, animated', accent: PAL.tumor },
-  img: { emoji: '🔬', title: 'Scans & Slides', sub: 'histology & imaging', head: 'SCANS & SLIDES — the diagnostic pictures', accent: PAL.antigen },
-  sim: { emoji: '🖥️', title: 'Simulator', sub: 'replay any minigame', head: 'SIMULATOR — play any mechanism (practice)', accent: PAL.good },
+  mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS - how each therapy works', accent: PAL.scrub },
+  papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS - the landmark trials behind each therapy', accent: PAL.antibody },
+  glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY - plain-English definitions', accent: PAL.nk },
+  anim: { emoji: '🧬', title: 'Cancer Mechanisms', sub: 'animated explainers', head: 'CANCER MECHANISMS - how each therapy works, animated', accent: PAL.tumor },
+  img: { emoji: '🔬', title: 'Scans & Slides', sub: 'histology & imaging', head: 'SCANS & SLIDES - the diagnostic pictures', accent: PAL.antigen },
+  sim: { emoji: '🖥️', title: 'Simulator', sub: 'replay any minigame', head: 'SIMULATOR - play any mechanism (practice)', accent: PAL.good },
 }
 
 export default class LibraryRoom extends Phaser.Scene {
@@ -431,7 +431,7 @@ export default class LibraryRoom extends Phaser.Scene {
     }
   }
 
-  // ---- Lobby: six station cards, two rows — a "read" row (codex / papers / glossary) over a
+  // ---- Lobby: six station cards, two rows - a "read" row (codex / papers / glossary) over a
   // "see & do" row (animations / scans / simulator) ----
   private showLobby(): void {
     this.station = undefined
@@ -444,7 +444,7 @@ export default class LibraryRoom extends Phaser.Scene {
     // Title on a soft strip so it reads over the bright room.
     const strip = this.add.rectangle(GAME_W / 2, 34, 480, 46, PAL.ink, 0.72).setDepth(4)
     const t1 = label(this, GAME_W / 2, 26, 'Medical Library', 20, PAL.cream).setDepth(5)
-    const t2 = label(this, GAME_W / 2, 48, 'Walk up to a station — read the codex, look up the evidence, watch, replay, or review the pictures', 11, PAL.muted).setDepth(5)
+    const t2 = label(this, GAME_W / 2, 48, 'Walk up to a station - read the codex, look up the evidence, watch, replay, or review the pictures', 11, PAL.muted).setDepth(5)
     this.lobbyObjs.push(strip, t1, t2)
 
     const col = [180, 480, 780]
@@ -609,7 +609,7 @@ export default class LibraryRoom extends Phaser.Scene {
     })
   }
 
-  // Full citation list for one case section — authors/year, title, journal+identifiers, plain-English
+  // Full citation list for one case section - authors/year, title, journal+identifiers, plain-English
   // why. The list is masked to a viewport and mouse-wheel scrollable, so a section with many papers
   // (e.g. HER2 has five) never spills past the panel.
   private openPaperSection(sectionLabel: string, cites: Citation[], accent: number): void {
@@ -679,7 +679,7 @@ export default class LibraryRoom extends Phaser.Scene {
     this.modal = objs
   }
 
-  // ---- Glossary station: an always-available, plain-English lookup — a 3-column page, paginated
+  // ---- Glossary station: an always-available, plain-English lookup - a 3-column page, paginated
   // (fewer per page = more readable) with Prev / Next. ----
   private static readonly GLOSS_PER_PAGE = 21 // 3 cols × 7 rows
 
@@ -944,7 +944,7 @@ export default class LibraryRoom extends Phaser.Scene {
       objs.push(label(this, pcx, top + ph - 72, 'KEY PAPER', 10, accent).setDepth(52))
       objs.push(
         this.add
-          .text(pcx, top + ph - 58, `${cite.authors} — ${cite.journal} ${cite.year}. PMID ${cite.pmid}.`, {
+          .text(pcx, top + ph - 58, `${cite.authors} - ${cite.journal} ${cite.year}. PMID ${cite.pmid}.`, {
             fontFamily: FONT,
             fontSize: '11px',
             color: css(PAL.muted),
@@ -1018,7 +1018,7 @@ export default class LibraryRoom extends Phaser.Scene {
       this.drawPetSchematic(ix + 8, iy + 8, iw - 16, ih - 16, item.findings ?? [], objs, false)
       objs.push(this.add.text(ix + 10, iy + 8, item.modality, { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(53))
     } else {
-      objs.push(label(this, ix + iw / 2, iy + ih / 2, 'image unavailable — run: npm run art', 13, PAL.muted).setDepth(52))
+      objs.push(label(this, ix + iw / 2, iy + ih / 2, 'image unavailable - run: npm run art', 13, PAL.muted).setDepth(52))
     }
 
     objs.push(
@@ -1060,12 +1060,12 @@ export default class LibraryRoom extends Phaser.Scene {
       const rad = Math.max(mini ? 2 : 3, f.r * H)
       const g = this.add.graphics().setDepth(mini ? 4 : 53)
       if (f.physiologic) {
-        // normal organ uptake — dim, steady
+        // normal organ uptake - dim, steady
         g.fillStyle(PAL.warn, 0.22).fillCircle(p.x, p.y, rad * 1.5)
         g.fillStyle(PAL.warn, 0.55).fillCircle(p.x, p.y, rad)
         objs.push(g)
       } else {
-        // tumour lesion — bright hot core, layered glow, gentle pulse
+        // tumour lesion - bright hot core, layered glow, gentle pulse
         g.fillStyle(PAL.warn, 0.18).fillCircle(p.x, p.y, rad * 2.1)
         g.fillStyle(PAL.warn, 0.45).fillCircle(p.x, p.y, rad * 1.35)
         g.fillStyle(0xfff2c8, 0.98).fillCircle(p.x, p.y, rad)

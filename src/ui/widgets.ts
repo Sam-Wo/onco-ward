@@ -1,4 +1,4 @@
-// Tiny UI kit shared by every scene — Phaser has no widgets of its own. All flat, palette-driven,
+// Tiny UI kit shared by every scene - Phaser has no widgets of its own. All flat, palette-driven,
 // keyboard- and pointer-friendly. Deliberately minimal; the game's character lives in the
 // minigames, not in chrome.
 import Phaser from 'phaser'
@@ -77,7 +77,7 @@ export class Button extends Phaser.GameObjects.Container {
   }
 }
 
-// A framed panel with a soft drop of ink behind it — used for dialogue and card modals.
+// A framed panel with a soft drop of ink behind it - used for dialogue and card modals.
 export function panel(
   scene: Phaser.Scene,
   x: number,

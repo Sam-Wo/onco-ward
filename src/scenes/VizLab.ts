@@ -1,7 +1,7 @@
 // Dev-only harness for the animated MECHANISM PANELS. Reached via #VizLab (or the Dev menu). Shows
 // one panel at a time in a fixed drawing area, with a button row to switch and a Replay. Headless
 // verification: boot #VizLab then call __game.scene.getScene('VizLab').show('<key>') and screenshot.
-// This is NOT shipped to players directly — the finished panels get wired into the Library + the case
+// This is NOT shipped to players directly - the finished panels get wired into the Library + the case
 // briefings separately. Keeping the harness stops four parallel panel builds from colliding.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W } from '../config'

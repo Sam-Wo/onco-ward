@@ -6,14 +6,14 @@ import { CAMPAIGN } from '../data/campaign'
 
 export type Difficulty = 'general' | 'attending'
 
-// A resistance flag names *why* a surviving clone resisted — drives the diegetic tooltips and
+// A resistance flag names *why* a surviving clone resisted - drives the diegetic tooltips and
 // the branch decision. v1 only needs HER2 loss, but the vocabulary is shared across cases.
 export type ResistanceFlag = 'her2_loss' | 'her2_low' | 'cd19_loss' | 'efflux' | 'sstr_down' | 'positive_margin' | 'hypoxia'
 
 export interface CaseProgress {
   briefingDone: boolean
   roomsCleared: string[] // room ids cleared, e.g. ['mab']
-  // clones that SURVIVED the last treatment round — carried into the resistance beat / next room.
+  // clones that SURVIVED the last treatment round - carried into the resistance beat / next room.
   survivors: number
   resistance: ResistanceFlag[]
   complete: boolean
@@ -52,7 +52,7 @@ class GameStateStore {
       if (!raw) return freshSave()
       const parsed = JSON.parse(raw) as SaveData
       if (parsed.version !== SAVE_VERSION) return freshSave()
-      // Backfill fields added after v1 shipped (no version bump — absence is harmless, defaults empty).
+      // Backfill fields added after v1 shipped (no version bump - absence is harmless, defaults empty).
       if (!parsed.storyBeats) parsed.storyBeats = []
       // `day` (ward-round model) landed after the count-based flow. Backfill it to cover the progress an
       // existing save already holds, so no admitted/matured bed suddenly reads as 'locked' on first load.
@@ -76,7 +76,7 @@ class GameStateStore {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.data))
     } catch {
-      /* private-mode / quota — game still works this session, just won't persist */
+      /* private-mode / quota - game still works this session, just won't persist */
     }
   }
 
@@ -122,7 +122,7 @@ class GameStateStore {
     return true
   }
 
-  // How many campaign cases the player has fully completed — the clock the story arc runs on.
+  // How many campaign cases the player has fully completed - the clock the story arc runs on.
   completedCount(): number {
     return Object.values(this.data.cases).filter((c) => c.complete).length
   }

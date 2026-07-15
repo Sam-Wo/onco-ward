@@ -1,9 +1,9 @@
-// Patient voice — the human layer over the biology. Each case's patient gets, in narrative order:
-//   • arrival — the first meeting, presented at the Tumor Board: Nurse Bea hands you the new admit,
+// Patient voice - the human layer over the biology. Each case's patient gets, in narrative order:
+//   • arrival - the first meeting, presented at the Tumor Board: Nurse Bea hands you the new admit,
 //     then the patient's first words. Fires once, before the clinical workup.
-//   • intro   — a couple of bedside lines on treatment day. They have ALREADY met you at the board, so
+//   • intro - a couple of bedside lines on treatment day. They have ALREADY met you at the board, so
 //     these read as a continuation (no re-introductions), picking up who they are and what scares them.
-//   • win     — one line when the treatment works (relief, or an honest consequence).
+//   • win - one line when the treatment works (relief, or an honest consequence).
 // Deliberately light and plain-spoken (design: light flavor, patient-centered). No em-dashes. Tone
 // stays medically honest per modality: remission for CAR-T, a durable response for checkpoint, an R0
 // for surgery, and only local control (never "cure") for locally-advanced pancreatic RT.

@@ -2,17 +2,17 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../../config'
 import type { MechPanel } from './types'
 
-// MECHANISM PANEL — external-beam radiotherapy / cross-fire (Case 7, locally advanced pancreas).
+// MECHANISM PANEL - external-beam radiotherapy / cross-fire (Case 7, locally advanced pancreas).
 // Looping animation:
 //  1) an abdominal cross-section (torso silhouette, anterior up) with a central magenta TUMOUR at the
-//     isocentre and two labelled organs-at-risk — the spinal cord (posterior) and a kidney (lateral).
+//     isocentre and two labelled organs-at-risk - the spinal cord (posterior) and a kidney (lateral).
 //  2) five collimated amber BEAMS enter from different gantry angles, all aimed at the isocentre. They
 //     fire in sequence, then all together. Two of the five happen to pass THROUGH an OAR.
 //  3) any SINGLE beam deposits only a faint dose along its path, so an OAR it grazes glows softly green
 //     and stays "within tolerance"; but every beam SUMS at the isocentre, so the tumour accumulates a
 //     bright ablative dose. A dose read-out shows Tumour = high, each OAR under its tolerance line.
 //  4) FRACTIONATION + HYPOXIA beat: the tumour has a dark central HYPOXIC core that survives the first
-//     round (no oxygen to "fix" the DNA damage — radioresistant). Over daily fractions normal tissue
+//     round (no oxygen to "fix" the DNA damage - radioresistant). Over daily fractions normal tissue
 //     repairs and the core REOXYGENATES (brightens) until a later fraction can ablate it.
 //
 // Self-contained: owns every object/tween/timer and tears them all down in destroy() (and at the top of
@@ -136,7 +136,7 @@ export default class BeamConvergence implements MechPanel {
     body.lineStyle(1.5, PAL.line, 0.6).strokeEllipse(bcx, bcy, rx * 2, ry * 2)
     body.fillStyle(PAL.muted, 0.1).fillEllipse(bcx, bcy - ry * 0.02, rx * 1.72, ry * 1.72) // soft inner tissue
     c.add(body)
-    // orientation key on the right flank — clear of the top-centre tumour label and the bottom-centre cord label
+    // orientation key on the right flank - clear of the top-centre tumour label and the bottom-centre cord label
     c.add(s.add.text(bcx + rx * 0.52, bcy - ry * 0.72, 'anterior', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5, 0.5).setDepth(11))
     c.add(s.add.text(bcx + rx * 0.52, bcy + ry * 0.72, 'posterior', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5, 0.5).setDepth(11))
 
@@ -145,7 +145,7 @@ export default class BeamConvergence implements MechPanel {
     const beams: Beam[] = [
       this.makeBeam(c, bcx, bcy, rx, ry, R, (15 * Math.PI) / 180, null),
       this.makeBeam(c, bcx, bcy, rx, ry, R, (55 * Math.PI) / 180, null),
-      this.makeBeam(c, bcx, bcy, rx, ry, R, Math.PI / 2, 'cord'), // vertical — grazes the cord
+      this.makeBeam(c, bcx, bcy, rx, ry, R, Math.PI / 2, 'cord'), // vertical - grazes the cord
       this.makeBeam(c, bcx, bcy, rx, ry, R, (120 * Math.PI) / 180, null),
       this.makeBeam(c, bcx, bcy, rx, ry, R, a2, 'kidney'),
     ]
@@ -218,7 +218,7 @@ export default class BeamConvergence implements MechPanel {
     const seqStep = 520
     beams.forEach((b, i) => this.at(seqStart + i * seqStep, () => fire(b, (i + 1) * 5)))
 
-    // all together — isocentre goes ablative, OARs stay under tolerance
+    // all together - isocentre goes ablative, OARs stay under tolerance
     const together = seqStart + beams.length * seqStep + 160
     this.at(together, () => {
       for (const b of beams) this.tw({ targets: b.band, alpha: 0.24, duration: 320 })
@@ -242,7 +242,7 @@ export default class BeamConvergence implements MechPanel {
     const fracStart = round1 + 950
     for (let d = 0; d < 3; d++) {
       this.at(fracStart + d * 900, () => {
-        caption.setText(`Day ${d + 1} — normal tissue repairs and the hypoxic core reoxygenates`)
+        caption.setText(`Day ${d + 1} - normal tissue repairs and the hypoxic core reoxygenates`)
         this.pulse(cordGlow, 0.32)
         this.pulse(kidGlow, 0.32)
         for (const b of beams) this.tw({ targets: b.band, alpha: { from: 0.24, to: 0.3 }, duration: 220, yoyo: true })
@@ -253,10 +253,10 @@ export default class BeamConvergence implements MechPanel {
       })
     }
 
-    // reoxygenated core is now killable — a later fraction ablates it
+    // reoxygenated core is now killable - a later fraction ablates it
     const round2 = fracStart + 3 * 900 + 200
     this.at(round2, () => {
-      caption.setText('Reoxygenated core is now radiosensitive — the next fraction ablates it')
+      caption.setText('Reoxygenated core is now radiosensitive - the next fraction ablates it')
       this.flashPulse(flash, 0.7)
       this.tw({ targets: dose, alpha: { from: 1, to: 0.6 }, duration: 400, yoyo: true })
       this.tw({ targets: coreAsh, alpha: 0.9, duration: 700 })

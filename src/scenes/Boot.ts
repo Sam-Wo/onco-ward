@@ -3,15 +3,15 @@ import { PAL, TILE } from '../config'
 import { drawMelanomaSchematic } from '../systems/dermSchematic'
 
 // Boot does two jobs, in order:
-//   1. preload() — load any REAL art that exists under /assets (PixelLab PNGs). Nothing there
+//   1. preload() - load any REAL art that exists under /assets (PixelLab PNGs). Nothing there
 //      yet on a fresh clone; the game still runs. Drop a matching PNG in and it wins automatically.
-//   2. create() — generate a procedural placeholder for every texture key that real art did NOT
+//   2. create() - generate a procedural placeholder for every texture key that real art did NOT
 //      provide, so every scene can assume its textures exist. Then hand off to the hub.
 //
 // The key→file map is the single source of truth for "what art can be swapped in"; art/assets.json
 // (the generator manifest) mirrors these keys.
 
-// Real-art lookup. The big art (backgrounds/histology/imaging) SHIPS as .webp only — its .png
+// Real-art lookup. The big art (backgrounds/histology/imaging) SHIPS as .webp only - its .png
 // sources stay in the repo but are deliberately NOT globbed here, so Vite never emits the heavy PNGs.
 // The small alpha art (sprites/tiles/props) ships as .png (hard pixel edges, kept lossless). The
 // loader prefers a .webp match, falling back to a .png. Regenerate art → re-run optimize-assets.mjs.
@@ -25,7 +25,7 @@ const ART_MAP: Record<string, string> = {
   tile_wall: 'assets/tiles/tile_wall.png',
   player: 'assets/sprites/player.png',
   npc_onc: 'assets/sprites/npc_onc.png',
-  npc_nurse: 'assets/sprites/npc_nurse.png', // charge nurse (Nurse Bea) — lobby greeter
+  npc_nurse: 'assets/sprites/npc_nurse.png', // charge nurse (Nurse Bea) - lobby greeter
   cyclist: 'assets/sprites/cyclist.png', // side-view cyclist for the Day-1 cold-open ride
   // Day-1 cold-open ride scenery (side-view sprites scrolled through the parallax)
   cx_tree_a: 'assets/sprites/cx_tree_a.png',
@@ -71,9 +71,9 @@ const ART_MAP: Record<string, string> = {
   // Radiology (Imagen-generated greyscale scans) shown in the ImagingViewer.
   mri_sarcoma: 'assets/imaging/mri_sarcoma.png',
   ct_pancreas: 'assets/imaging/ct_pancreas.png',
-  pet_dotatate: 'assets/imaging/pet_dotatate.png', // real Ga-68-DOTATATE PET MIP (RLT case) — replaces the schematic
+  pet_dotatate: 'assets/imaging/pet_dotatate.png', // real Ga-68-DOTATATE PET MIP (RLT case) - replaces the schematic
   endo_crc: 'assets/imaging/endo_crc.png', // real colonoscopy of a fungating colorectal adenocarcinoma (CRC case)
-  // derm_melanoma is NOT a file — it is drawn procedurally as an ABCDE schematic (see drawMelanomaSchematic).
+  // derm_melanoma is NOT a file - it is drawn procedurally as an ABCDE schematic (see drawMelanomaSchematic).
   // Full-scene painted room backgrounds (Imagen; the sibling project's art direction).
   bg_ward: 'assets/backgrounds/bg_ward.png',
   bg_corridor: 'assets/backgrounds/bg_corridor.png',
@@ -118,7 +118,7 @@ export default class Boot extends Phaser.Scene {
     const g = this.add.graphics()
     const need = (k: string) => !this.textures.exists(k)
 
-    // Hospital floor tile — teal with a faint seam so movement reads.
+    // Hospital floor tile - teal with a faint seam so movement reads.
     if (need('tile_floor')) {
       g.clear()
       g.fillStyle(PAL.floor, 1).fillRect(0, 0, TILE, TILE)
@@ -127,7 +127,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('tile_floor', TILE, TILE)
     }
 
-    // Wall tile — slate block with a top-left highlight (soft 2.5D bevel).
+    // Wall tile - slate block with a top-left highlight (soft 2.5D bevel).
     if (need('tile_wall')) {
       g.clear()
       g.fillStyle(PAL.wall, 1).fillRect(0, 0, TILE, TILE)
@@ -136,7 +136,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('tile_wall', TILE, TILE)
     }
 
-    // Player — top-down oncologist: white coat shoulders, head, hair, soft shadow. 26×30.
+    // Player - top-down oncologist: white coat shoulders, head, hair, soft shadow. 26×30.
     if (need('player')) {
       g.clear()
       g.fillStyle(PAL.bg, 0.18).fillEllipse(13, 27, 20, 7)
@@ -147,7 +147,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('player', 26, 30)
     }
 
-    // NPC oncologist — same build, scrub-blue coat so they read as staff, not the player.
+    // NPC oncologist - same build, scrub-blue coat so they read as staff, not the player.
     if (need('npc_onc')) {
       g.clear()
       g.fillStyle(PAL.bg, 0.18).fillEllipse(13, 27, 20, 7)
@@ -157,7 +157,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('npc_onc', 26, 30)
     }
 
-    // Tumor cell blob — drawn WHITE so each clone is tinted at runtime (body colour = antigen
+    // Tumor cell blob - drawn WHITE so each clone is tinted at runtime (body colour = antigen
     // level). Soft highlight + shadow so it reads as a 3D-ish cell. 64×64.
     if (need('blob')) {
       g.clear()
@@ -168,7 +168,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('blob', 64, 64)
     }
 
-    // A generic soft round pip — receptors (tinted HER2/decoy) and particles reuse it. 16×16.
+    // A generic soft round pip - receptors (tinted HER2/decoy) and particles reuse it. 16×16.
     if (need('pip')) {
       g.clear()
       g.fillStyle(0xffffff, 0.28).fillCircle(8, 8, 8)
@@ -185,7 +185,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('spark', 16, 16)
     }
 
-    // Antibody token — a Y-shaped IgG, white so it tints. 30×30.
+    // Antibody token - a Y-shaped IgG, white so it tints. 30×30.
     if (need('antibody')) {
       g.clear()
       g.lineStyle(5, 0xffffff, 1)
@@ -201,7 +201,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('antibody', 30, 30)
     }
 
-    // NK / immune effector — a round cell with a ring of little pseudopods. White → tinted green.
+    // NK / immune effector - a round cell with a ring of little pseudopods. White → tinted green.
     if (need('nk')) {
       g.clear()
       g.fillStyle(0xffffff, 1).fillCircle(20, 20, 13)

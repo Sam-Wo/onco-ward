@@ -1,4 +1,4 @@
-// Shared constants + the locked palette. See art/STYLE_GUIDE.md — every generated asset and
+// Shared constants + the locked palette. See art/STYLE_GUIDE.md - every generated asset and
 // every procedural texture pulls from these same hexes so the ward, the UI, and the tumor
 // biology all read as one game.
 
@@ -6,11 +6,11 @@ export const GAME_W = 960
 export const GAME_H = 540
 export const TILE = 32 // hub tile size (px)
 
-// Build version — shown small on the title + ward so playtesters can quote what they played.
+// Build version - shown small on the title + ward so playtesters can quote what they played.
 // Bump this on every deploy (kept in step with package.json "version").
-export const VERSION = 'v0.6.0'
+export const VERSION = 'v0.6.1'
 
-// Palette (LOCKED). A calm 2.5D hospital — cool clinical teals and slate, warm human accents,
+// Palette (LOCKED). A calm 2.5D hospital - cool clinical teals and slate, warm human accents,
 // and vivid magenta tumor biology so clone blobs pop against the ward.
 export const PAL = {
   bg: 0x0e1116,
@@ -27,7 +27,7 @@ export const PAL = {
   door: 0x8a6a4a,
   doorLocked: 0x4a4550,
 
-  // warm ward (Hub overhaul) — a lived-in hospital: warm oak floors, wood-trimmed walls, soft
+  // warm ward (Hub overhaul) - a lived-in hospital: warm oak floors, wood-trimmed walls, soft
   // room-coded floor tints, and furniture. Reads warmer than the clinical teal without clashing
   // with the cool minigames (which keep the palette above).
   wardFloor: 0xcabb9c,
@@ -62,7 +62,7 @@ export const PAL = {
   // biology
   tumor: 0xb5479b, // HER2+ clone body
   tumorLo: 0x7c5077, // antigen-low clone (dimmer, for later beats)
-  antigen: 0x6fe3c8, // HER2 receptor — the true target
+  antigen: 0x6fe3c8, // HER2 receptor - the true target
   decoyA: 0xe6b34d, // decoy receptor (amber)
   decoyB: 0xe0674f, // decoy receptor (red-orange)
   antibody: 0xdfe8f2, // trastuzumab token
