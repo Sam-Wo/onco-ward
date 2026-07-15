@@ -146,6 +146,7 @@ export const en = {
   // the charge nurse. Triggered on completed-case COUNT (order-independent), so the copy never names a
   // specific patient. Kept warm and patient-centred; light flavour, not heavy narration.
   'story.nurse': 'Nurse Bea',
+  'story.you': 'You', // speaker label for the player/doctor's own spoken lines (kept faceless)
 
   // Day-1 cold-open: the bike ride in (Commute scene, plain narration over the painted exterior).
   'story.day1.title': 'Day One · morning',

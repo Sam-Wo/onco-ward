@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
-import { Dialog } from '../systems/dialog'
+import { Dialog, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { State } from '../state/GameState'
 import { type LaunchData } from '../systems/practice'
@@ -166,17 +166,17 @@ export default class RebiopsyRoom extends Phaser.Scene {
   private runDialogue(): void {
     new Dialog(this).run(
       [
-        { text: t('rebiopsy.dayslater') }, // name the time-skip - the relapse matured on a later day
+        { text: t('rebiopsy.dayslater'), portrait: NO_PORTRAIT }, // narration time-skip, no face
         { name: 'Dana R.', text: t('rebiopsy.dana1') },
         { name: 'Dana R.', text: t('rebiopsy.dana1b') },
-        { text: t('rebiopsy.clin1') },
-        { text: t('rebiopsy.clin1b') },
+        { name: t('story.you'), text: t('rebiopsy.clin1'), portrait: NO_PORTRAIT }, // your own voice, faceless
+        { name: t('story.you'), text: t('rebiopsy.clin1b'), portrait: NO_PORTRAIT },
         { name: 'Dana R.', text: t('rebiopsy.dana2') },
-        { text: t('rebiopsy.clin2') },
+        { name: t('story.you'), text: t('rebiopsy.clin2'), portrait: NO_PORTRAIT },
         { name: 'Dana R.', text: t('rebiopsy.dana2b') },
       ],
       () => this.showDecision(),
-      'portrait_dana',
+      'portrait_dana', // default face for the patient's lines only
     )
   }
 

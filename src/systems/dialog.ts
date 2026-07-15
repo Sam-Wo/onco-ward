@@ -11,9 +11,19 @@ export interface DialogLine {
   /** Optional speaker label above the text; omit for plain narration. */
   name?: string
   text: string
-  /** Optional portrait texture key; falls back to the run's default portrait. */
+  /** Optional portrait texture key; falls back to the run's default portrait.
+   *  Use NO_PORTRAIT to force a bare, portrait-less line even when the run set a default face. */
   portrait?: string
 }
+
+/**
+ * Per-line portrait override meaning "no portrait": forces the bare (portrait-less, full-width)
+ * layout even when the run supplies a default face. Handy for the player/doctor's own lines and for
+ * narration inside a patient-portrait cutscene, so they don't borrow the patient's face. It is an
+ * empty string on purpose: `line.portrait ?? defaultPortrait` keeps it (nullish coalescing doesn't
+ * treat '' as absent), and layoutPortrait() then renders it as no portrait.
+ */
+export const NO_PORTRAIT = ''
 
 const DEPTH = 900
 const SPEED = 26 // ms per character

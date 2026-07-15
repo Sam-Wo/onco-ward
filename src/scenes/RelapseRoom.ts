@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
-import { Dialog } from '../systems/dialog'
+import { Dialog, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
@@ -172,17 +172,17 @@ export default class RelapseRoom extends Phaser.Scene {
   private runDialogue(): void {
     new Dialog(this).run(
       [
-        { text: t('relapse.overnight') }, // now that a day literally passed, name the time-skip
+        { text: t('relapse.overnight'), portrait: NO_PORTRAIT }, // narration time-skip, no face
         { name: 'Milo T.', text: t('relapse.milo1') },
         { name: 'Milo T.', text: t('relapse.milo1b') },
-        { text: t('relapse.clin1') },
-        { text: t('relapse.clin1b') },
+        { name: t('story.you'), text: t('relapse.clin1'), portrait: NO_PORTRAIT }, // your own voice, faceless
+        { name: t('story.you'), text: t('relapse.clin1b'), portrait: NO_PORTRAIT },
         { name: 'Milo T.', text: t('relapse.milo2') },
         { name: 'Milo T.', text: t('relapse.milo2b') },
-        { text: t('relapse.clin2') },
+        { name: t('story.you'), text: t('relapse.clin2'), portrait: NO_PORTRAIT },
       ],
       () => this.showDecision(),
-      'portrait_milo',
+      'portrait_milo', // default face for the patient's lines only
     )
   }
 
