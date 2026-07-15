@@ -3,7 +3,21 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID, patient, briefing, MECHANISM_CARDS, drugName, type Beat } from '../data/case1'
 import { CAMPAIGN, caseById, type CaseDef } from '../data/campaign'
+import { admittableCases, allCasesComplete, caseState } from '../data/schedule'
+import { PATIENT_TALK } from '../data/patients'
 import { Button, panel, paragraph, label } from '../ui/widgets'
+import { Dialog, DialogLine } from '../systems/dialog'
+import { Audio } from '../systems/audio'
+import { t } from '../i18n'
+
+// A relapsed (act2) case is re-presented at the board, then routed into its narrated resistance bridge
+// scene, which launches the Act-2 game. The bed key lets us drop the player back at that bedside after.
+const RELAPSE_BRIDGE: Record<string, string> = { her2_breast: 'RebiopsyRoom', bcell_all: 'RelapseRoom' }
+const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', bcell_all: '2' }
+const RELAPSE_HOOK: Record<string, string> = {
+  her2_breast: 'Six weeks on, a new nodule — the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
+  bcell_all: 'Counts crept up at home — relapsed, but the blasts still carry CD19. Re-present for the next move.',
+}
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
 import { BindingFit } from '../systems/BindingFit'
@@ -11,12 +25,12 @@ import { LabsPanel } from '../systems/LabsPanel'
 import { ImagingViewer } from '../systems/ImagingViewer'
 import { caseDx } from '../data/casesDx'
 
-// Tumor Board — the campaign spine (design doc §6). Entering always presents the current case
-// (the first one not yet complete) and routes the player into its treatment room; finishing a
-// case brings them back here for the next. Case 1 gets the full histology → genetics → binding
-// briefing (SlideViewer / GeneScape / BindingFit); Cases 2–5 get a case-file card that hands off
-// to the room, which carries its own mechanism briefing. Reviewing a case marks it briefed, which
-// is what unlocks its ward door.
+// Tumor Board — the campaign spine (design doc §6, ward-round model). Entering presents the DAY's
+// admittable patients as a selectable list (freer order — admit several in one visit); picking one
+// opens its briefing and admits them (marks briefed → unlocks their bed). A case's second act
+// (Dana's ADC, Milo's relapse) is NOT reviewed here — it matures overnight and is met at the bedside.
+// Case 1 gets the full histology → genetics → binding briefing; the diagnostic cases get a workup;
+// the rest a case-file card that hands off to the room (which carries its own mechanism briefing).
 
 const VX = 36
 const VY = 76
@@ -70,59 +84,167 @@ export default class TumorBoard extends Phaser.Scene {
       onClick: () => this.leaveToWard(),
     })
 
-    this.showEntry()
+    this.showAdmitList()
   }
 
-  // Entry state: the room is visible; a card invites you to open the briefing (the "windows" overlay
-  // only on engaging the trigger, so you actually see the room).
-  private showEntry(): void {
-    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
-    if (!active) {
-      this.beginReview() // campaign done → straight to the summary
+  // Entry state: the room is visible; the day's cases are listed as selectable rows (a ward-round of
+  // faces). RELAPSED patients (readmitted overnight) list first as red "re-present" rows; new admits
+  // follow. Picking a relapse plays a re-presentation beat → the bridge; picking an admit opens its
+  // briefing. Empty list = nothing to see today; all cases complete = the campaign summary.
+  private showAdmitList(): void {
+    if (allCasesComplete()) {
+      this.dimRoom()
+      this.buildCampaignComplete()
       return
     }
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2 + 10
-    const card = panel(this, cx, cy, 470, 156)
-    const t1 = label(this, cx, cy - 46, `Case ${active.n} — ${active.patient}`, 20, PAL.cream)
-    const t2 = label(this, cx, cy - 18, active.title, 14, PAL.muted)
-    const prog = State.case(active.id)
-    const btn = new Button(this, {
-      x: cx,
-      y: cy + 42,
-      w: 320,
-      h: 50,
-      label: prog.briefingDone ? '▶  Resume the review  (E)' : '▶  Open the case file  (E)',
-      color: PAL.good,
-      textColor: PAL.ink,
-      onClick: () => this.beginReview(),
-    })
-    this.entryObjs.push(card, t1, t2, btn)
-    this.input.keyboard!.once('keydown-E', () => this.beginReview())
-    this.input.keyboard!.once('keydown-ENTER', () => this.beginReview())
+    // A one-shot "✓ X admitted" confirmation when we just came back from admitting someone.
+    const justAdmitted = this.registry.get('boardJustAdmitted') as string | undefined
+    if (justAdmitted) {
+      this.registry.remove('boardJustAdmitted')
+      this.entryObjs.push(label(this, GAME_W / 2, 58, `✓  ${justAdmitted} admitted`, 14, PAL.good))
+    }
+
+    const relapses = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act2')
+    const admits = admittableCases()
+    const items = [...relapses.map((def) => ({ def, relapse: true })), ...admits.map((def) => ({ def, relapse: false }))]
+
+    if (items.length === 0) {
+      const cx = GAME_W / 2
+      const cy = GAME_H / 2
+      const card = panel(this, cx, cy, 560, 178)
+      const t1 = label(this, cx, cy - 56, `Day ${State.day} — everyone's seen`, 20, PAL.cream)
+      const t2 = paragraph(
+        this,
+        cx - 248,
+        cy - 24,
+        "You've seen every patient the board sent up today. Treat your admitted patients at the bedside in the Patient Wing — then rest, and we'll see who the morning brings.",
+        496,
+        14,
+        PAL.muted,
+      )
+      const btn = new Button(this, { ...this.backToWardBtnOpts(cx, cy + 58), label: '▶  Back to the ward' })
+      this.entryObjs.push(card, t1, t2, btn)
+      return
+    }
+
+    const sub = relapses.length ? 'Some are back on the board — re-present the relapses first' : items.length > 1 ? 'New admissions — choose who to see first' : 'A new admission — read the case, then admit'
+    this.entryObjs.push(label(this, GAME_W / 2, 62, `Day ${State.day} · morning rounds`, 16, PAL.scrub))
+    this.entryObjs.push(label(this, GAME_W / 2, 84, sub, 12, PAL.muted))
+
+    // Vertically centre the rows in the band between the header and the "Back to ward" button.
+    const n = items.length
+    const rowH = 104
+    const gap = 18
+    const totalH = n * rowH + (n - 1) * gap
+    const cy0 = 306 - totalH / 2 + rowH / 2
+    items.forEach((it, i) => this.admitRow(it.def, cy0 + i * (rowH + gap), it.relapse))
+
+    // With a single row, E / Enter opens it (keeps the keyboard affordance from the old flow).
+    if (n === 1) {
+      const open = () => this.openItem(items[0].def, items[0].relapse)
+      this.input.keyboard!.once('keydown-E', open)
+      this.input.keyboard!.once('keydown-ENTER', open)
+    }
   }
 
-  private beginReview(): void {
+  // One selectable row: portrait bust + name + diagnosis + a one-line hook. Relapse rows are red and
+  // route to the re-presentation beat; new-admit rows route to the briefing. Whole row is clickable.
+  private admitRow(def: CaseDef, cy: number, relapse: boolean): void {
+    const w = 660
+    const h = 104
+    const cx = GAME_W / 2
+    const left = cx - w / 2
+    const accent = relapse ? PAL.bad : def.color
+    const bg = this.add.rectangle(cx, cy, w, h, PAL.panel).setStrokeStyle(2, relapse ? PAL.bad : PAL.line).setDepth(2)
+    bg.setInteractive({ useHandCursor: true })
+    bg.on('pointerover', () => {
+      bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, accent)
+      Audio.sfx('hover')
+    })
+    bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, relapse ? PAL.bad : PAL.line))
+    bg.on('pointerdown', () => {
+      Audio.unlock()
+      Audio.sfx('click')
+      this.openItem(def, relapse)
+    })
+    this.entryObjs.push(bg)
+    this.entryObjs.push(this.add.rectangle(left + 5, cy, 6, h - 22, accent).setDepth(3))
+
+    // Portrait bust (guarded — Ravi's portrait isn't in the loaded set; his row falls back to text-only).
+    let textX = left + 24
+    const talk = PATIENT_TALK[def.id]
+    if (talk && this.textures.exists(talk.portrait)) {
+      const src = this.textures.get(talk.portrait).getSourceImage() as HTMLImageElement
+      const scale = Math.min(96 / src.width, 90 / src.height)
+      const img = this.add.image(left + 56, cy, talk.portrait).setScale(scale).setDepth(3)
+      this.entryObjs.push(img)
+      textX = left + 108
+    }
+
+    // Text sits above the panel rect (depth 2) and portrait (depth 3).
+    this.entryObjs.push(label(this, textX, cy - 30, def.patient, 18, PAL.cream, 0).setDepth(4))
+    if (relapse) {
+      this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  RELAPSE`, 12, PAL.bad, 0).setDepth(4))
+      this.entryObjs.push(paragraph(this, textX, cy + 12, RELAPSE_HOOK[def.id] ?? 'Readmitted overnight — re-present the case.', cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
+      this.entryObjs.push(label(this, cx + w / 2 - 18, cy + h / 2 - 14, '⚠ Re-present  ▶', 12, PAL.bad, 1).setDepth(4))
+    } else {
+      this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  ${def.modality}`, 12, PAL.muted, 0).setDepth(4))
+      this.entryObjs.push(paragraph(this, textX, cy + 12, def.blurb, cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
+      this.entryObjs.push(label(this, cx + w / 2 - 18, cy + h / 2 - 14, 'Review & admit  ▶', 12, def.color, 1).setDepth(4))
+    }
+  }
+
+  private openItem(def: CaseDef, relapse: boolean): void {
+    if (relapse) this.openRelapse(def)
+    else this.openBriefing(def)
+  }
+
+  // Open a patient's briefing (tears down the admit list, dims the room). Case 1 → full beat briefing;
+  // diagnostic cases → the workup; the rest → a case-file card. Guarded so a double-click can't re-enter.
+  private openBriefing(def: CaseDef): void {
     if (this.reviewStarted) return
     this.reviewStarted = true
     this.entryObjs.forEach((o) => o.destroy())
     this.entryObjs = []
-    // dim the room so the briefing panels stay legible, behind all UI
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.68).setOrigin(0).setDepth(-9)
+    this.dimRoom()
+    this.briefingDef = def
+    if (def.id === CASE1_ID) this.buildCase1Briefing()
+    else if (caseDx[def.id]) this.buildCaseBriefing(def)
+    else this.buildCaseCard(def)
+  }
 
-    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
-    if (!active) {
-      this.buildCampaignComplete()
-      return
-    }
-    const prog = State.case(active.id)
-    if (!prog.briefingDone) {
-      if (active.id === CASE1_ID) this.buildCase1Briefing()
-      else if (caseDx[active.id]) this.buildCaseBriefing(active)
-      else this.buildCaseCard(active)
-    } else {
-      this.buildResumeCard(active)
-    }
+  // Re-present a relapsed patient at the board: a short readmission beat (board framing + the patient's
+  // worry, with their portrait) → the narrated resistance bridge scene, which launches the Act-2 game.
+  private openRelapse(def: CaseDef): void {
+    if (this.reviewStarted) return
+    this.reviewStarted = true
+    this.entryObjs.forEach((o) => o.destroy())
+    this.entryObjs = []
+    this.dimRoom()
+    const portrait = PATIENT_TALK[def.id]?.portrait
+    const lines: DialogLine[] =
+      def.id === CASE1_ID
+        ? [{ text: t('board.relapse.her2.l1') }, { name: 'Dana R.', text: t('board.relapse.her2.l2'), portrait }]
+        : [{ text: t('board.relapse.bcell.l1') }, { name: 'Milo T.', text: t('board.relapse.bcell.l2'), portrait }]
+    new Dialog(this).run(lines, () => this.launchBridge(def), undefined)
+  }
+
+  private launchBridge(def: CaseDef): void {
+    this.registry.set('hubPendingCase', def.id) // so the patient thanks us when we return cured
+    const bed = RELAPSE_BED[def.id]
+    if (bed) this.registry.set('hubReturnDoor', bed) // drop the player back at that bedside afterwards
+    const scene = RELAPSE_BRIDGE[def.id]
+    this.cameras.main.fadeOut(200, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene))
+  }
+
+  // Dim the painted room so the briefing panels stay legible, behind all UI.
+  private dimRoom(): void {
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.68).setOrigin(0).setDepth(-9)
+  }
+
+  private backToWardBtnOpts(x: number, y: number): { x: number; y: number; w: number; h: number; color: number; textColor: number; onClick: () => void } {
+    return { x, y, w: 260, h: 46, color: PAL.scrub, textColor: PAL.ink, onClick: () => this.leaveToWard() }
   }
 
   // All five viewers occupy the same rect; renderStep shows exactly one per beat.
@@ -190,40 +312,13 @@ export default class TumorBoard extends Phaser.Scene {
     })
   }
 
+  // Admit the patient (marks briefed → unlocks their bed) and return to the admit list, so several
+  // can be admitted in one board visit. The bedside is where the treatment actually happens.
   private startCase(def: CaseDef): void {
     State.case(def.id).briefingDone = true
     State.save()
-    this.registry.set('hubFlash', `Room ${def.n} unlocked — walk over to treat ${def.patient}.`)
-    this.leaveToWard()
-  }
-
-  // Re-entering a case that's been briefed but isn't finished yet.
-  private buildResumeCard(def: CaseDef): void {
-    label(this, GAME_W / 2, 54, `Case ${def.n} — ${def.title}`, 13, PAL.muted)
-    const w = 560
-    const h = 210
-    const cx = GAME_W / 2
-    const cy = 220
-    panel(this, cx, cy, w, h)
-    label(this, cx, cy - 58, `${def.patient} — treatment underway`, 18, PAL.cream)
-    const note =
-      def.id === CASE1_ID && State.case(CASE1_ID).roomsCleared.includes('mab')
-        ? 'HER2-low clones escaped the antibody. Continue in Patient Room 1 and switch to the ADC.'
-        : 'You’ve reviewed this case. Head back in and continue the treatment.'
-    paragraph(this, cx - w / 2 + 26, cy - 28, note, w - 52, 14, PAL.muted)
-    new Button(this, {
-      x: cx,
-      y: cy + h / 2 - 36,
-      w: w - 60,
-      h: 46,
-      label: `▶ Back to the ward — Room ${def.n}`,
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => {
-        this.registry.set('hubFlash', `Continue Case ${def.n} — treat ${def.patient} in Room ${def.n}.`)
-        this.leaveToWard()
-      },
-    })
+    this.registry.set('boardJustAdmitted', def.patient)
+    this.scene.restart()
   }
 
   private buildCampaignComplete(): void {
@@ -234,7 +329,7 @@ export default class TumorBoard extends Phaser.Scene {
     const cy = 274
     panel(this, cx, cy, w, h)
     label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
-    label(this, cx, cy - 120, 'You’ve treated every patient on the ward — seven cancers, seven treatment modalities.', 13, PAL.cream)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward — eight cancers, nine treatment modalities.', 13, PAL.cream)
     label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
 
     const items = [
@@ -246,11 +341,13 @@ export default class TumorBoard extends Phaser.Scene {
       'Radioligand therapy',
       'Surgical resection',
       'Radiotherapy',
+      'Targeted therapy (TKI)',
     ]
     const colX = [cx - w / 2 + 40, cx + 20]
+    const perCol = Math.ceil(items.length / 2)
     items.forEach((it, i) => {
-      const x = colX[i < 4 ? 0 : 1]
-      const y = cy - 66 + (i % 4) * 22
+      const x = colX[i < perCol ? 0 : 1]
+      const y = cy - 66 + (i % perCol) * 22
       label(this, x, y, `✓  ${it}`, 13, PAL.good, 0)
     })
 
@@ -263,6 +360,21 @@ export default class TumorBoard extends Phaser.Scene {
       13,
       PAL.muted,
     )
+
+    // The natural moment to invite a donation — routes to the Support view and comes back here.
+    new Button(this, {
+      x: cx,
+      y: cy + h / 2 + 26,
+      w: 320,
+      h: 44,
+      label: '♥  Support cancer research',
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => {
+        this.cameras.main.fadeOut(180, 0, 0, 0)
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('AboutRoom', { returnScene: 'TumorBoard', view: 'donate' }))
+      },
+    })
   }
 
   private mechanismNote(id: string): string {
@@ -463,12 +575,12 @@ export default class TumorBoard extends Phaser.Scene {
     State.case(CASE1_ID).briefingDone = true
     State.save()
     const fresh = State.unlockCodex('mab_adcc')
-    this.registry.set('hubFlash', 'Patient Room 1 (P) unlocked — walk over and treat Dana.')
-    if (fresh) this.showCardThenLeave(MECHANISM_CARDS.mab_adcc)
-    else this.leaveToWard()
+    this.registry.set('boardJustAdmitted', patient.name)
+    if (fresh) this.showCardThenReturn(MECHANISM_CARDS.mab_adcc)
+    else this.scene.restart()
   }
 
-  private showCardThenLeave(card: { title: string; body: string }): void {
+  private showCardThenReturn(card: { title: string; body: string }): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cw = 560
     const ch = 320
@@ -494,11 +606,15 @@ export default class TumorBoard extends Phaser.Scene {
       label: 'Got it →',
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => this.leaveToWard(),
+      onClick: () => this.scene.restart(),
     }).setDepth(52)
   }
 
   private leaveToWard(): void {
+    // If any admitted patient is still waiting for treatment, nudge the player to the bedside.
+    if (CAMPAIGN.some((cd) => caseState(cd.id) === 'act1')) {
+      this.registry.set('hubFlash', 'Patients admitted — head to the Patient Wing to treat them.')
+    }
     this.cameras.main.fadeOut(180, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
   }

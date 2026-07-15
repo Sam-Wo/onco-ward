@@ -22,6 +22,10 @@ export interface ImagingSpec {
   findings: ImagingFinding[]
   tint?: number // scan accent (PET hot-spots default to warn/amber)
   image?: string // texture key of a REAL scan (Imagen MRI/CT); when present it replaces the schematic
+  // Honest annotations for a real scan: orientation marks + a "reading guide" legend that names the
+  // structures by RELATIVE position, rather than pinning arrows onto anatomy we don't precisely control.
+  orient?: 'axial' | 'coronal'
+  legend?: string[]
 }
 
 export class ImagingViewer {
@@ -66,6 +70,8 @@ export class ImagingViewer {
       const mod = s.add.text(r.x + 13, r.y + 8, spec.modality, { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(4)
       c.add(modBg)
       c.add(mod)
+      if (spec.orient) this.drawOrient(c, r, spec.orient)
+      if (spec.legend?.length) this.drawLegend(c, r, spec.legend)
       c.add(s.add.text(this.x + this.w / 2, this.y + this.h - 17, spec.caption, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted), align: 'center', wordWrap: { width: this.w - 24 } }).setOrigin(0.5).setDepth(4))
       return
     }
@@ -107,6 +113,47 @@ export class ImagingViewer {
 
     // caption strip
     c.add(s.add.text(this.x + this.w / 2, this.y + this.h - 17, spec.caption, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted), align: 'center', wordWrap: { width: this.w - 24 } }).setOrigin(0.5).setDepth(4))
+  }
+
+  // Radiological orientation marks on the scan frame. Patient's right is on the image's LEFT for both an
+  // anterior-viewed axial slice and a coronal projection; axial also gets anterior/posterior.
+  private drawOrient(c: Phaser.GameObjects.Container, r: { x: number; y: number; w: number; h: number }, kind: 'axial' | 'coronal'): void {
+    const s = this.scene
+    const mark = (tx: number, ty: number, ch: string): void => {
+      c.add(s.add.text(tx, ty, ch, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(4).setAlpha(0.85))
+    }
+    mark(r.x + 14, r.y + r.h / 2, 'R')
+    mark(r.x + r.w - 14, r.y + r.h / 2, 'L')
+    if (kind === 'axial') {
+      mark(r.x + r.w / 2, r.y + 14, 'A')
+      mark(r.x + r.w / 2, r.y + r.h - 14, 'P')
+    }
+  }
+
+  // A translucent "reading guide" box (top-right of the scan): names each structure by relative position.
+  // Sized to its text (each row advances by the measured height) so wrapped lines never collide.
+  private drawLegend(c: Phaser.GameObjects.Container, r: { x: number; y: number; w: number; h: number }, lines: string[]): void {
+    const s = this.scene
+    const lw = Math.min(252, r.w * 0.5)
+    const pad = 8
+    const titleH = 18
+    const gap = 5
+    // Build the rows first so we can measure them, then size the panel and lay them out.
+    const rows = lines.map((ln) => s.add.text(0, 0, ln, { fontFamily: FONT, fontSize: '10px', color: css(PAL.cream), wordWrap: { width: lw - 30 }, lineSpacing: 1 }).setOrigin(0, 0).setDepth(5))
+    let contentH = 0
+    for (const t of rows) contentH += t.height + gap
+    const bx = r.x + r.w - lw - 8
+    const by = r.y + 8
+    const bh = pad + titleH + contentH + pad - gap
+    c.add(s.add.rectangle(bx, by, lw, bh, 0x000000, 0.68).setOrigin(0).setDepth(4).setStrokeStyle(1, PAL.line, 0.7))
+    c.add(s.add.text(bx + 9, by + 6, 'READING GUIDE', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(5))
+    let ly = by + pad + titleH
+    for (const t of rows) {
+      c.add(s.add.circle(bx + 12, ly + 6, 2, PAL.cream, 0.8).setDepth(5))
+      t.setPosition(bx + 21, ly).setDepth(5)
+      c.add(t)
+      ly += t.height + gap
+    }
   }
 
   hide(): void {

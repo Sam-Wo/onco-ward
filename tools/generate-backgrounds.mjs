@@ -41,6 +41,21 @@ const HINT =
   'walls and well away from the edges; nothing cropped at the borders; full-bleed interior, no people, ' +
   'wide 16:9.'
 
+// The story cold-open is an EXTERIOR (every other bg is an interior), so it needs its own framing hint
+// — a low street-level establishing shot rather than the top-down room view — and gets a cyclist in the
+// painting (we have no bike sprite; the scene sells motion with a slow push-in + narration).
+const COMMUTE_HINT =
+  '. A wide cinematic establishing shot from a low street-level three-quarter angle taking in the whole ' +
+  'building and the curving approach path; warm dawn light with long soft shadows; a generous glowing ' +
+  'sunrise sky filling the upper third; full-bleed, wide 16:9.'
+const COMMUTE_PROMPT =
+  'the SAME friendly modern hospital seen from OUTSIDE in the early morning: a low welcoming two-storey ' +
+  'building with a glass entrance canopy and big warm-glowing honey-amber windows, sage-green and ' +
+  'honey-wood cladding, set among soft green trees and tidy shrubs; a pale paved cycle path curves ' +
+  'across the foreground up to the front doors; a lone doctor in a coat cycling gently up the path ' +
+  'toward the entrance; a row of bike racks beside the doors; a soft pink-and-gold sunrise sky, dewy ' +
+  'calm morning air, faint low mist, warm and hopeful'
+
 const ASSETS = [
   {
     key: 'bg_ward',
@@ -112,6 +127,9 @@ const ASSETS = [
       'table off to one side, big glass entrance doors at the bottom letting in warm daylight, a wall clock ' +
       'and a friendly directory board, lots of open floor to walk',
   },
+  // Story cold-open — the exterior establishing shot for the Day-1 bike ride in. (Chosen from a batch
+  // of Imagen samples; re-run with --force to reroll.)
+  { key: 'bg_commute', path: 'assets/backgrounds/bg_commute.png', prompt: COMMUTE_PROMPT, hint: COMMUTE_HINT },
 ]
 
 async function exists(p) { try { await access(p); return true } catch { return false } }

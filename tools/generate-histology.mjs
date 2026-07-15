@@ -114,6 +114,135 @@ const ASSETS = [
       'TUMOUR MASS that surrounds and narrows the small round superior mesenteric artery. Anatomically realistic, ' +
       'one clean cross-section centred on a black field',
   },
+  // Ga-68-DOTATATE PET candidates (task: real RLT PET). Three looks to choose from; the winner gets
+  // renamed to assets/imaging/pet_dotatate.png, optimised, and wired into the Case-5 briefing + Library.
+  {
+    key: 'pet_dotatate_1',
+    aspect: '3:4',
+    path: 'assets/imaging/pet_dotatate_1.png',
+    style:
+      'nuclear-medicine PET maximum-intensity-projection (MIP), whole-body coronal functional scan, grainy monochrome, ' +
+      'PACS viewer, pure black background',
+    prompt:
+      'A Ga-68-DOTATATE PET whole-body MIP: an anterior coronal projection of a whole standing human body shown as a ' +
+      'very faint grey silhouette on a PURE BLACK background. Bright glowing WHITE-HOT foci mark tracer uptake — normal ' +
+      'physiologic uptake in the SPLEEN, both KIDNEYS, the urinary BLADDER low in the pelvis and the PITUITARY in the ' +
+      'head — PLUS several abnormal, intensely bright focal HOTSPOTS clustered in the LIVER and mid-abdomen ' +
+      '(SSTR-positive neuroendocrine tumour metastases). Grainy monochrome functional image, one centred whole-body ' +
+      'projection on a black field',
+  },
+  {
+    key: 'pet_dotatate_2',
+    aspect: '3:4',
+    path: 'assets/imaging/pet_dotatate_2.png',
+    style:
+      'nuclear-medicine PET maximum-intensity-projection (MIP), whole-body coronal functional scan, INVERTED greyscale ' +
+      '(high uptake is DARK), radiology PACS viewer, clean white background',
+    prompt:
+      'A Ga-68-DOTATATE PET whole-body MIP in the classic INVERTED greyscale look: an anterior coronal projection of a ' +
+      'whole standing human body on a clean near-white background, where areas of high tracer uptake are rendered DARK ' +
+      'BLACK. Dark physiologic uptake in the SPLEEN, both KIDNEYS, the BLADDER and the PITUITARY, plus several ' +
+      'abnormal intensely DARK focal spots in the LIVER and abdomen (neuroendocrine tumour metastases). Grainy ' +
+      'monochrome functional nuclear-medicine image, one centred whole-body projection',
+  },
+  {
+    key: 'pet_dotatate_3',
+    aspect: '3:4',
+    path: 'assets/imaging/pet_dotatate_3.png',
+    style:
+      'nuclear-medicine PET maximum-intensity-projection (MIP), whole-body coronal functional scan, grainy monochrome, ' +
+      'PACS viewer, pure black background',
+    prompt:
+      'A Ga-68-DOTATATE PET whole-body MIP: an anterior coronal projection of a whole human body as a faint grey ' +
+      'silhouette on a PURE BLACK background, with bright WHITE-HOT uptake. Normal bright uptake in the SPLEEN, both ' +
+      'KIDNEYS and the BLADDER, and ONE DOMINANT very bright rounded HOTSPOT in the LIVER plus two or three smaller ' +
+      'bright foci nearby (a neuroendocrine primary with liver metastases). Strong contrast between the hot foci and ' +
+      'the near-black body, grainy monochrome functional image, one centred whole-body projection',
+  },
+  // Colonoscopy candidates (Arun / CRC case). Endoscopic colour photo, NOT microscopy — its own style.
+  // Winner → assets/imaging/endo_crc.png, wired into the crcHcc briefing.
+  {
+    key: 'endo_crc_1',
+    aspect: '4:3',
+    path: 'assets/imaging/endo_crc_1.png',
+    style:
+      'endoscopic photograph taken during a colonoscopy, wide-angle fisheye view looking down the tube of the colon, ' +
+      'wet glistening pink mucosa lit by the endoscope light, realistic gastroenterology / GI-atlas quality, sharp focus',
+    prompt:
+      'A colonoscopy view down the lumen of the colon: smooth healthy PINK mucosa with fine surface vessels forming ' +
+      'the walls of the tube, and rising from one side a LARGE FUNGATING ULCERATED TUMOUR MASS (a colorectal ' +
+      'adenocarcinoma) — an irregular, lobulated, reddish cauliflower-like growth with a central pale ulcer crater and ' +
+      'contact bleeding, partly narrowing the dark lumen that recedes into the distance. Realistic wet endoscopic ' +
+      'photograph, one clean centred view',
+  },
+  {
+    key: 'endo_crc_2',
+    aspect: '4:3',
+    path: 'assets/imaging/endo_crc_2.png',
+    style:
+      'endoscopic photograph taken during a colonoscopy, wide-angle view of the colon interior, wet glistening mucosa ' +
+      'under bright endoscope illumination, realistic gastroenterology / GI-atlas quality, sharp focus',
+    prompt:
+      'A colonoscopy image of a circumferential, partly OBSTRUCTING colorectal cancer: a nearly annular reddish ' +
+      'ulcerated MASS encircling the bowel wall and tightly narrowing the residual dark lumen at the centre, with ' +
+      'heaped-up irregular edges, friable surface and a little blood, surrounded by smoother pale-pink normal mucosa. ' +
+      'Realistic wet endoscopic photograph, one clean centred view down the colon',
+  },
+  {
+    key: 'endo_crc_3',
+    aspect: '4:3',
+    path: 'assets/imaging/endo_crc_3.png',
+    style:
+      'endoscopic photograph taken during a colonoscopy, close wide-angle view, wet glistening colon mucosa under ' +
+      'endoscope light, realistic clinical gastroenterology quality, sharp focus',
+    prompt:
+      'A colonoscopy close-up of a single large POLYPOID colorectal tumour: a rounded, lobulated, deep-red ' +
+      'adenocarcinoma bulging into the lumen on a broad base, its surface irregular and ulcerated with a whitish ' +
+      'fibrin-covered crater and a trace of fresh blood, the healthy PINK mucosa and vascular pattern clearly visible ' +
+      'around it, the dark lumen curving away behind. Realistic wet endoscopic photograph, one clean centred view',
+  },
+  // Dermoscopy candidates (Sofia / melanoma case). Polarized-light dermatoscopy close-up of the skin lesion.
+  // Winner → assets/imaging/derm_melanoma.png, wired into the melanomaCheckpoint briefing.
+  {
+    key: 'derm_mel_1',
+    aspect: '1:1',
+    path: 'assets/imaging/derm_mel_1.png',
+    style:
+      'dermoscopy (dermatoscopy) polarized-light close-up photograph of a skin lesion, high magnification, circular ' +
+      'field of view, realistic dermatology-atlas quality, sharp focus, surrounding normal skin at the edges',
+    prompt:
+      'A dermoscopic image of a malignant MELANOMA on skin: a markedly ASYMMETRIC pigmented lesion with an IRREGULAR, ' +
+      'notched border, filling most of a circular dermoscope field. It shows MULTIPLE COLOURS at once — light and dark ' +
+      'brown, jet BLACK, blue-grey and a little pink-red — with an atypical/irregular pigment network, off-centre ' +
+      'blotches and a hazy BLUE-WHITE VEIL over part of it. The pale beige normal skin with faint skin lines shows at ' +
+      'the rim. Realistic clinical dermoscopy photograph, one centred lesion',
+  },
+  {
+    key: 'derm_mel_2',
+    aspect: '1:1',
+    path: 'assets/imaging/derm_mel_2.png',
+    style:
+      'clinical close-up photograph of a mole / skin lesion on human skin (macro dermatology photo), even lighting, ' +
+      'realistic dermatology-atlas quality, sharp focus, healthy skin around the lesion',
+    prompt:
+      'A clinical close-up of a suspicious MELANOMA following the ABCDE rule: an ASYMMETRIC mole on pale skin with an ' +
+      'irregular, ragged, poorly-defined BORDER, VARIED COLOURATION across it (tan, dark brown, black and a patch of ' +
+      'blue-grey), a diameter clearly larger than a pencil eraser, and an uneven, slightly raised surface. Normal ' +
+      'skin with fine texture and a few tiny benign freckles surrounds it. Realistic macro photograph, one centred lesion',
+  },
+  {
+    key: 'derm_mel_3',
+    aspect: '1:1',
+    path: 'assets/imaging/derm_mel_3.png',
+    style:
+      'dermoscopy (dermatoscopy) polarized-light close-up photograph of a skin lesion, high magnification, circular ' +
+      'dermatoscope field of view, realistic dermatology-atlas quality, sharp focus',
+    prompt:
+      'A dermoscopic image of a superficial spreading MELANOMA: a large flat ASYMMETRIC pigmented lesion filling the ' +
+      'round dermatoscope field, with a chaotic ATYPICAL PIGMENT NETWORK, irregular dark brown-black globules and ' +
+      'streaks radiating at the edge, a central structureless jet-black BLOTCH and a grey-blue regression area, over ' +
+      'pale skin at the border. High-contrast realistic clinical dermoscopy photograph, one centred lesion',
+  },
 ]
 
 async function exists(p) {

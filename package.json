@@ -1,9 +1,9 @@
 {
-  "name": "tumor-board",
-  "version": "0.0.0",
+  "name": "onco-ward",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "Tumor Board — a narrative oncology game where mechanism = mechanic. Treat cancer with mechanistically-accurate minigames; tumors evolve resistance.",
+  "description": "Onco-Ward — a narrative oncology game where mechanism = mechanic. Treat cancer with mechanistically-accurate minigames; tumors evolve resistance.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

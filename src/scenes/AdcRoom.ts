@@ -5,6 +5,7 @@ import { CASE1_ID, MECHANISM_CARDS, patient } from '../data/case1'
 import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
 // Treatment Room 2 — the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
@@ -69,6 +70,7 @@ export default class AdcRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
+    addExitHatch(this, this.launch)
     this.cells = []
     this.pips = []
     this.killed = 0
@@ -88,7 +90,11 @@ export default class AdcRoom extends Phaser.Scene {
     this.buildTray()
     this.setupDragging()
     this.setupKeyboard()
-    this.showResistanceIntro()
+    // Campaign entry now comes through the narrated RebiopsyRoom bridge (which already told the HER2-low
+    // resistance story and unlocked the card), so skip the room's own intro and start playing. Standalone
+    // launches (Library simulator / #hash practice) still show the self-contained intro.
+    if (this.launch.fromBridge) this.playing = true
+    else this.showResistanceIntro()
   }
 
   // ---- HUD ----

@@ -16,6 +16,10 @@ export interface CaseDef {
   entryScene: string // scene the Hub starts when the case door is entered (Case 1 handled specially)
   color: number // door accent (hex)
   ready: boolean // minigame scene integrated yet?
+  // --- Day-based sequencing (design doc §5, ward-round model) ---
+  admitDay: number // first ward day this case appears at the Tumor Board to be admitted
+  resistanceDay?: number // day the SECOND act matures (resistance/relapse); absent ⇒ single-act case
+  act1Key?: string // roomsCleared token that marks Act 1 done ('mab' | 'cart'); two-act cases only
 }
 
 // Colours are hardcoded here (not imported from config) to keep this a pure data module; they mirror
@@ -31,6 +35,9 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'TumorBoard',
     color: 0xb5479b,
     ready: true,
+    admitDay: 1,
+    resistanceDay: 2, // HER2-low clones rebiopsied "days later" → ADC
+    act1Key: 'mab',
   },
   {
     id: 'bcell_all',
@@ -42,6 +49,9 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'CarTRoom',
     color: 0x7ed957,
     ready: true,
+    admitDay: 1,
+    resistanceDay: 2, // CD19-negative relapse surfaces overnight → BiTE
+    act1Key: 'cart',
   },
   {
     id: 'melanoma_checkpoint',
@@ -53,17 +63,19 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'CheckpointRoom',
     color: 0x8bb6dd,
     ready: true,
+    admitDay: 2,
   },
   {
     id: 'crc_hcc',
     n: 4,
-    title: 'Colorectal / Hepatocellular',
+    title: 'Colorectal',
     patient: 'Arun P.',
     modality: 'Chemo → mAb → ADC',
     blurb: 'Balance the dose against marrow/gut/hair toxicity; efflux pumps blunt the same dose over cycles.',
     entryScene: 'ChemoRoom',
     color: 0xe6b34d,
     ready: true,
+    admitDay: 1,
   },
   {
     id: 'nen_sstr',
@@ -75,6 +87,7 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'RltRoom',
     color: 0xe0674f,
     ready: true,
+    admitDay: 3,
   },
   {
     id: 'sarcoma_surgery',
@@ -86,6 +99,7 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'SurgeryRoom',
     color: 0x6fcf7f,
     ready: true,
+    admitDay: 3,
   },
   {
     id: 'pancreatic_rt',
@@ -97,6 +111,19 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'RadiationRoom',
     color: 0x5bb3c9,
     ready: true,
+    admitDay: 3,
+  },
+  {
+    id: 'cml_tki',
+    n: 8,
+    title: 'Chronic Myeloid Leukaemia',
+    patient: 'Ravi S.',
+    modality: 'TKI',
+    blurb: 'BCR-ABL is a fusion kinase stuck ON — plug its ATP pocket with a TKI, then switch drugs when the T315I gatekeeper mutation resists.',
+    entryScene: 'TkiRoom',
+    color: 0xa77bd6,
+    ready: true,
+    admitDay: 4, // finale; the T315I second act is internal to TkiRoom, not campaign-level
   },
 ]
 

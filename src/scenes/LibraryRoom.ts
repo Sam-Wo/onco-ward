@@ -1,11 +1,23 @@
-// Library / Codex — a reference room reached from the ward. A gallery of "Mechanism Cards", one per
-// treatment concept in the game. Cards the player has already met in a case are unlocked and readable;
-// the rest show as a locked silhouette until their case is played. No game loop — this is a quiet
-// reference screen. Only ever returns to the Hub.
+// Library / Codex — a reference room reached from the ward, now organised as three walk-up STATIONS
+// that map onto the painted furniture:
+//   📚 Bookshelf  → "Mechanisms": the text mechanism cards (the reading codex).
+//   🖥️ Workstation → "Simulator": launch any minigame in practice mode (the future home of the
+//                     animated mechanism panels).
+//   🩻 Imaging desk → "Scans & Slides": the real histology + radiology we generate, plus a schematic
+//                     Ga-68-DOTATATE PET for the theranostics teaching moment.
+// Everything unlocks as its case is completed. No game loop — a quiet reference room; only ever
+// returns to the Hub.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label, panel } from '../ui/widgets'
+import type { MechPanel } from '../systems/viz/types'
+import Theranostics from '../systems/viz/Theranostics'
+import CellCycle from '../systems/viz/CellCycle'
+import BeamConvergence from '../systems/viz/BeamConvergence'
+import CarTConstruct from '../systems/viz/CarTConstruct'
+import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
+import { GLOSSARY } from '../data/glossary'
 
 interface Card {
   id: string
@@ -129,6 +141,20 @@ const CARDS: Card[] = [
       'between sessions and the tumour reoxygenates. Hypoxic tumour regions are relatively radioresistant, ' +
       'because oxygen is needed to "fix" the radiation-induced DNA damage.',
   },
+  {
+    id: 'bcr_abl_tki',
+    title: 'BCR-ABL & tyrosine-kinase inhibitors',
+    subtitle: "Plugging a kinase stuck 'on'",
+    body:
+      'Chronic myeloid leukaemia is driven by BCR-ABL1, a fusion kinase created by the Philadelphia ' +
+      'chromosome — the t(9;22) translocation. The fusion protein is a constitutively active tyrosine ' +
+      'kinase: it burns ATP to phosphorylate its targets non-stop, forcing relentless proliferation. ' +
+      'Tyrosine-kinase inhibitors (TKIs) are ATP-competitive drugs that occupy that ATP pocket and switch ' +
+      'the signal off — imatinib first, then the 2nd-generation nilotinib and dasatinib. The T315I ' +
+      '"gatekeeper" mutation bulks up the pocket entrance and resists all three. Ponatinib is engineered to ' +
+      'reach past the gatekeeper within the ATP pocket, while asciminib (a STAMP inhibitor) binds the ' +
+      'separate allosteric myristoyl pocket, bypassing the ATP site entirely — so both remain options at T315I.',
+  },
 
   // ---- Drivers & targets: the molecular biology behind the cases ----
   {
@@ -192,6 +218,7 @@ const ACCENT: Record<string, number> = {
   braf_v600e: PAL.decoyB,
   kras_mut: PAL.decoyA,
   sstr2: PAL.antigen,
+  bcr_abl_tki: PAL.scrub,
 }
 
 // Which case unlocks each card — a card becomes readable once that case is complete (in addition to
@@ -210,47 +237,174 @@ const CARD_CASE: Record<string, string> = {
   sstr2: 'nen_sstr',
   surgery: 'sarcoma_surgery',
   radiation: 'pancreatic_rt',
+  bcr_abl_tki: 'cml_tki',
 }
 
-// Which minigame each card can launch as practice (the "simulator"). Concept/driver cards have no
-// game and just read.
-const CARD_SCENE: Record<string, string> = {
-  mab_adcc: 'MabRoom',
-  adc_bystander: 'AdcRoom',
-  car_t: 'CarTRoom',
-  checkpoint: 'CheckpointRoom',
-  chemo: 'ChemoRoom',
-  rlt: 'RltRoom',
-  surgery: 'SurgeryRoom',
-  radiation: 'RadiationRoom',
+// ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. ----
+interface Sim {
+  id: string
+  scene: string
+  case: string
+  title: string
+  sub: string
+  accent: number
+}
+const SIMS: Sim[] = [
+  { id: 'mab', scene: 'MabRoom', case: 'her2_breast', title: 'Monoclonal antibody', sub: 'ADCC — flag & lyse', accent: PAL.nk },
+  { id: 'adc', scene: 'AdcRoom', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'Internalise & bystander', accent: PAL.antibody },
+  { id: 'cart', scene: 'CarTRoom', case: 'bcell_all', title: 'CAR-T therapy', sub: 'Living drug vs. CRS', accent: PAL.scrub },
+  { id: 'checkpoint', scene: 'CheckpointRoom', case: 'melanoma_checkpoint', title: 'Checkpoint inhibitor', sub: 'Release the T-cell brakes', accent: PAL.antigen },
+  { id: 'chemo', scene: 'ChemoRoom', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'Strike in S-phase', accent: PAL.decoyA },
+  { id: 'rlt', scene: 'RltRoom', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'Aim, dose, spare kidneys', accent: PAL.decoyB },
+  { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },
+  { id: 'radiation', scene: 'RadiationRoom', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'Cross-fire on the target', accent: PAL.warn },
+]
+
+// ---- Imaging station: the real histology + radiology we generate, plus a schematic theranostic PET. ----
+interface Finding {
+  dx: number // horizontal offset from the body midline, in body-height units
+  dy: number // vertical position from the body's top, in body-height units
+  r: number // radius, in body-height units
+  label?: string
+  side?: 'left' | 'right'
+  physiologic?: boolean // normal organ uptake (dim) vs. a tumour lesion (bright, pulsing)
+}
+interface GalleryItem {
+  id: string
+  case: string
+  kind: 'image' | 'pet'
+  title: string
+  modality: string
+  caption: string
+  texture?: string
+  inset?: { texture: string; label: string }
+  findings?: Finding[]
+  accent: number
+}
+const GALLERY: GalleryItem[] = [
+  {
+    id: 'he_breast',
+    case: 'her2_breast',
+    kind: 'image',
+    title: 'H&E — breast carcinoma',
+    modality: 'H&E',
+    texture: 'he_breast',
+    accent: PAL.tumor,
+    caption: 'Invasive ductal carcinoma: sheets of pleomorphic cells with high nuclear grade — the tissue we then stain for HER2.',
+  },
+  {
+    id: 'ihc_her2',
+    case: 'her2_breast',
+    kind: 'image',
+    title: 'IHC — HER2 3+',
+    modality: 'HER2 immunohistochemistry',
+    texture: 'ihc_her2_3plus',
+    inset: { texture: 'ihc_her2_0', label: 'HER2 0 (negative)' },
+    accent: PAL.antigen,
+    caption: 'Strong, complete membranous HER2 staining (3+) — the abundant, specific target anti-HER2 therapy needs. Inset: a HER2-0 negative control.',
+  },
+  {
+    id: 'smear_ball',
+    case: 'bcell_all',
+    kind: 'image',
+    title: 'Blood film — B-ALL',
+    modality: 'Peripheral smear',
+    texture: 'smear_ball',
+    accent: PAL.scrub,
+    caption: 'The blood is crowded with lymphoblasts: large nucleus, scant cytoplasm, open chromatin — the CD19+ cells CAR-T is built to hunt.',
+  },
+  {
+    id: 'ga68_pet',
+    case: 'nen_sstr',
+    kind: 'image',
+    texture: 'pet_dotatate',
+    title: 'PET — SSTR2-avid NET',
+    modality: 'Ga-68-DOTATATE PET (MIP)',
+    accent: PAL.warn,
+    caption: 'Whole-body MIP: SSTR2 lights up on Ga-68, then Lu-177 treats the same targets. The bright kidneys/spleen/bladder are physiologic uptake — exactly why kidneys are dose-limiting in RLT.',
+  },
+  {
+    id: 'mri_sarcoma',
+    case: 'sarcoma_surgery',
+    kind: 'image',
+    title: 'MRI — soft-tissue sarcoma',
+    modality: 'T1 MRI',
+    texture: 'mri_sarcoma',
+    accent: PAL.good,
+    caption: 'A lobulated soft-tissue mass. The plan is a wide excision — remove it with a cuff of normal tissue for a clear (R0) margin.',
+  },
+  {
+    id: 'ct_pancreas',
+    case: 'pancreatic_rt',
+    kind: 'image',
+    title: 'CT — pancreatic head mass',
+    modality: 'Contrast CT',
+    texture: 'ct_pancreas',
+    accent: PAL.warn,
+    caption: 'A pancreatic-head tumour abutting the mesenteric vessels: locally advanced and unresectable, which is why radiotherapy leads.',
+  },
+]
+
+// ---- Cancer-mechanisms station: the animated MechPanel explainers (one per weaker case). ----
+interface AnimItem {
+  key: string
+  case: string
+  title: string
+  sub: string
+  caption: string
+  accent: number
+  make: (s: Phaser.Scene, x: number, y: number, w: number, h: number) => MechPanel
+}
+const ANIM: AnimItem[] = [
+  { key: 'cart', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
+  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase — tumour and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
+  { key: 'theranostics', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
+  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumour — high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
+]
+
+type Station = 'mech' | 'papers' | 'glossary' | 'anim' | 'img' | 'sim'
+const STATION_META: Record<Station, { emoji: string; title: string; sub: string; head: string; accent: number }> = {
+  mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS — how each therapy works', accent: PAL.scrub },
+  papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS — the landmark trials behind each therapy', accent: PAL.antibody },
+  glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY — plain-English definitions', accent: PAL.nk },
+  anim: { emoji: '🧬', title: 'Cancer Mechanisms', sub: 'animated explainers', head: 'CANCER MECHANISMS — how each therapy works, animated', accent: PAL.tumor },
+  img: { emoji: '🔬', title: 'Scans & Slides', sub: 'histology & imaging', head: 'SCANS & SLIDES — the diagnostic pictures', accent: PAL.antigen },
+  sim: { emoji: '🖥️', title: 'Simulator', sub: 'replay any minigame', head: 'SIMULATOR — play any mechanism (practice)', accent: PAL.good },
 }
 
 export default class LibraryRoom extends Phaser.Scene {
+  private lobbyObjs: Phaser.GameObjects.GameObject[] = []
+  private stationObjs: Phaser.GameObjects.GameObject[] = []
   private modal: Phaser.GameObjects.GameObject[] = []
   private modalOpen = false
-  private entryObjs: Phaser.GameObjects.GameObject[] = []
-  private browsing = false
+  private modalWheel?: (p: unknown, o: unknown, dx: number, dy: number) => void
+  private glossaryPage = 0
+  private glossaryTiles: Phaser.GameObjects.GameObject[] = []
+  private station?: Station
+  private activePanel?: MechPanel
+  private panelViewObjs: Phaser.GameObjects.GameObject[] = []
 
   constructor() {
     super('LibraryRoom')
   }
 
   create(): void {
+    this.lobbyObjs = []
+    this.stationObjs = []
     this.modal = []
     this.modalOpen = false
-    this.entryObjs = []
-    this.browsing = false
+    this.station = undefined
     this.syncCodex()
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
-    // Show the painted library BRIGHT first; the codex grid only overlays once you engage the shelf.
     if (this.textures.exists('bg_library')) this.add.image(0, 0, 'bg_library').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
 
+    // Persistent exit, present in every view.
     new Button(this, {
       x: 120,
-      y: 510,
-      w: 200,
+      y: 512,
+      w: 190,
       h: 40,
       label: '‹ Back to ward',
       color: PAL.panelHi,
@@ -258,7 +412,15 @@ export default class LibraryRoom extends Phaser.Scene {
       onClick: () => this.backToWard(),
     }).setDepth(20)
 
-    this.showEntry()
+    // ESC steps back one level: panel view → modal → station → ward.
+    this.input.keyboard!.on('keydown-ESC', () => {
+      if (this.activePanel) this.closePanelViewer()
+      else if (this.modalOpen) this.closeModal()
+      else if (this.station) this.closeStation()
+      else this.backToWard()
+    })
+
+    this.showLobby()
   }
 
   // Reveal a card once its case is complete (so clearing a case unlocks its mechanism card).
@@ -269,57 +431,92 @@ export default class LibraryRoom extends Phaser.Scene {
     }
   }
 
-  private showEntry(): void {
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length
-    const card = panel(this, cx, cy, 460, 150)
-    const t1 = label(this, cx, cy - 42, 'Medical Library', 20, PAL.cream)
-    const t2 = label(this, cx, cy - 14, `${unlocked}/${CARDS.length} mechanism cards unlocked`, 13, PAL.muted)
-    const btn = new Button(this, {
-      x: cx,
-      y: cy + 40,
-      w: 320,
-      h: 50,
-      label: '▶  Browse the shelves  (E)',
-      color: PAL.good,
-      textColor: PAL.ink,
-      onClick: () => this.beginBrowse(),
-    })
-    this.entryObjs.push(card, t1, t2, btn)
-    this.input.keyboard!.once('keydown-E', () => this.beginBrowse())
-    this.input.keyboard!.once('keydown-ENTER', () => this.beginBrowse())
+  // ---- Lobby: six station cards, two rows — a "read" row (codex / papers / glossary) over a
+  // "see & do" row (animations / scans / simulator) ----
+  private showLobby(): void {
+    this.station = undefined
+    const unlockedMech = CARDS.filter((c) => State.hasCodex(c.id)).length
+    const unlockedPapers = REF_SECTIONS.filter((s) => State.case(s.caseId).complete).length
+    const unlockedSim = SIMS.filter((s) => State.case(s.case).complete).length
+    const unlockedImg = GALLERY.filter((g) => State.case(g.case).complete).length
+    const unlockedAnim = ANIM.filter((a) => State.case(a.case).complete).length
+
+    // Title on a soft strip so it reads over the bright room.
+    const strip = this.add.rectangle(GAME_W / 2, 34, 480, 46, PAL.ink, 0.72).setDepth(4)
+    const t1 = label(this, GAME_W / 2, 26, 'Medical Library', 20, PAL.cream).setDepth(5)
+    const t2 = label(this, GAME_W / 2, 48, 'Walk up to a station — read the codex, look up the evidence, watch, replay, or review the pictures', 11, PAL.muted).setDepth(5)
+    this.lobbyObjs.push(strip, t1, t2)
+
+    const col = [180, 480, 780]
+    this.stationCard('mech', col[0], 232, `${unlockedMech}/${CARDS.length} unlocked`)
+    this.stationCard('papers', col[1], 232, `${unlockedPapers}/${REF_SECTIONS.length} unlocked`)
+    this.stationCard('glossary', col[2], 232, `${GLOSSARY.length} terms`)
+    this.stationCard('anim', col[0], 370, `${unlockedAnim}/${ANIM.length} unlocked`)
+    this.stationCard('img', col[1], 370, `${unlockedImg}/${GALLERY.length} unlocked`)
+    this.stationCard('sim', col[2], 370, `${unlockedSim}/${SIMS.length} unlocked`)
   }
 
-  private beginBrowse(): void {
-    if (this.browsing) return
-    this.browsing = true
-    this.entryObjs.forEach((o) => o.destroy())
-    this.entryObjs = []
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.52).setOrigin(0).setDepth(-9) // dim so the codex reads
+  private stationCard(kind: Station, cx: number, cy: number, countText: string): void {
+    const m = STATION_META[kind]
+    const w = 214
+    const h = 116
+    const card = panel(this, cx, cy, w, h).setDepth(5).setInteractive({ useHandCursor: true }) as Phaser.GameObjects.Rectangle
+    card.setStrokeStyle(2, PAL.line)
+    const strip = this.add.rectangle(cx, cy - h / 2, w, 4, m.accent).setDepth(6)
+    const emoji = this.add.text(cx, cy - 30, m.emoji, { fontFamily: FONT, fontSize: '28px' }).setOrigin(0.5).setDepth(6)
+    const title = label(this, cx, cy + 4, m.title, 15, PAL.cream).setDepth(6)
+    const sub = label(this, cx, cy + 24, m.sub, 11, PAL.muted).setDepth(6)
+    const cnt = label(this, cx, cy + 44, countText, 11, m.accent).setDepth(6)
 
-    label(this, GAME_W / 2, 30, 'LIBRARY — MECHANISM CARDS', 20, PAL.scrub)
-    const unlocked = CARDS.filter((c) => State.hasCodex(c.id)).length
-    label(
-      this,
-      GAME_W / 2,
-      56,
-      `A reference of treatment mechanisms — ${unlocked}/${CARDS.length} unlocked. Click a card to read it; play its case to unlock the rest.`,
-      12,
-      PAL.muted,
+    card.on('pointerover', () => card.setFillStyle(PAL.panelHi).setStrokeStyle(2, m.accent))
+    card.on('pointerout', () => card.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
+    card.on('pointerdown', () => this.openStation(kind))
+    this.lobbyObjs.push(card, strip, emoji, title, sub, cnt)
+  }
+
+  // ---- Station open / close ----
+  private openStation(kind: Station): void {
+    if (this.station) return
+    this.station = kind
+    this.lobbyObjs.forEach((o) => o.destroy())
+    this.lobbyObjs = []
+    const m = STATION_META[kind]
+
+    const objs: Phaser.GameObjects.GameObject[] = []
+    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.6).setOrigin(0).setDepth(-9)) // dim so the UI reads
+    objs.push(label(this, GAME_W / 2, 30, m.head, 18, m.accent).setDepth(5))
+    objs.push(
+      new Button(this, { x: 328, y: 512, w: 150, h: 40, label: '‹ Library', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeStation() }).setDepth(20),
     )
-    this.buildGrid()
+    this.stationObjs = objs
+
+    if (kind === 'mech') this.buildMechGrid(objs)
+    else if (kind === 'papers') this.buildPapersGrid(objs)
+    else if (kind === 'glossary') this.buildGlossaryGrid(objs)
+    else if (kind === 'sim') this.buildSimGrid(objs)
+    else if (kind === 'img') this.buildImagingGrid(objs)
+    else this.buildAnimGrid(objs)
   }
 
-  // ---- grid of tiles (3 columns × N rows within y ~86..484) ----
-  private buildGrid(): void {
+  private closeStation(): void {
+    if (this.activePanel) this.closePanelViewer(false)
+    if (this.modalOpen) this.closeModal()
+    this.glossaryTiles.forEach((o) => o.destroy())
+    this.glossaryTiles = []
+    this.stationObjs.forEach((o) => o.destroy())
+    this.stationObjs = []
+    this.showLobby()
+  }
+
+  // ---- Mechanisms station: the 3-column grid of text cards ----
+  private buildMechGrid(objs: Phaser.GameObjects.GameObject[]): void {
     const cols = 3
     const rows = Math.ceil(CARDS.length / cols)
     const marginX = 34
     const gapX = 16
-    const gapY = 14
-    const top = 86
-    const bottom = 484
+    const gapY = 12
+    const top = 64
+    const bottom = 486
     const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
     const tileH = (bottom - top - (rows - 1) * gapY) / rows
 
@@ -328,138 +525,589 @@ export default class LibraryRoom extends Phaser.Scene {
       const row = Math.floor(i / cols)
       const x = marginX + col * (tileW + gapX)
       const y = top + row * (tileH + gapY)
-      this.buildTile(card, x, y, tileW, tileH)
+      this.buildCardTile(card, x, y, tileW, tileH, objs)
     })
   }
 
-  private buildTile(card: Card, x: number, y: number, w: number, h: number): void {
+  private buildCardTile(card: Card, x: number, y: number, w: number, h: number, objs: Phaser.GameObjects.GameObject[]): void {
     const unlocked = State.hasCodex(card.id)
     const accent = ACCENT[card.id] ?? PAL.scrub
     const cx = x + w / 2
 
     if (unlocked) {
-      const bg = this.add
-        .rectangle(x, y, w, h, PAL.panel)
-        .setOrigin(0)
-        .setStrokeStyle(2, PAL.line)
-        .setInteractive({ useHandCursor: true })
+      const bg = this.add.rectangle(x, y, w, h, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
       bg.on('pointerover', () => bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, accent))
       bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
       bg.on('pointerdown', () => this.openCard(card))
-
-      this.add.rectangle(x, y, w, 4, accent).setOrigin(0) // accent strip along the top
-      this.add
-        .text(x + 14, y + 16, card.title, {
-          fontFamily: FONT,
-          fontSize: '15px',
-          color: css(PAL.cream),
-          wordWrap: { width: w - 28 },
-          lineSpacing: 2,
-        })
+      const strip = this.add.rectangle(x, y, w, 4, accent).setOrigin(0).setDepth(2)
+      const title = this.add
+        .text(x + 14, y + 14, card.title, { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream), wordWrap: { width: w - 28 }, lineSpacing: 2 })
         .setOrigin(0, 0)
-      this.add
-        .text(x + 14, y + 60, card.subtitle, {
-          fontFamily: FONT,
-          fontSize: '11px',
-          color: css(PAL.muted),
-          wordWrap: { width: w - 28 },
-        })
+        .setDepth(2)
+      const sub = this.add
+        .text(x + 14, y + 54, card.subtitle, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), wordWrap: { width: w - 28 } })
         .setOrigin(0, 0)
-      label(this, x + 14, y + h - 20, 'Open →', 12, accent, 0)
+        .setDepth(2)
+      objs.push(bg, strip, title, sub)
     } else {
-      this.add.rectangle(x, y, w, h, PAL.ink).setOrigin(0).setStrokeStyle(2, PAL.line).setAlpha(0.9)
-      label(this, x + 14, y + 16, 'LOCKED', 10, PAL.muted, 0)
-      label(this, cx, y + h / 2 - 8, '?', 34, PAL.line)
-      label(this, cx, y + h - 24, '🔒 unlock by playing its case', 11, PAL.muted)
+      const bg = this.add.rectangle(x, y, w, h, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
+      const lock = label(this, x + 14, y + 14, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
+      const q = label(this, cx, y + h / 2 - 6, '?', 30, PAL.line).setDepth(2)
+      const hint = label(this, cx, y + h - 20, '🔒 play its case to unlock', 10, PAL.muted).setDepth(2)
+      objs.push(bg, lock, q, hint)
     }
   }
 
-  // ---- readable full-text modal for one card ----
+  // ---- Key Papers station: the landmark trials, grouped by case; a section opens its citations ----
+  private buildPapersGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    const cols = 4
+    const rows = Math.ceil(REF_SECTIONS.length / cols)
+    const marginX = 30
+    const gapX = 14
+    const gapY = 14
+    const top = 66
+    const bottom = 486
+    const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
+    const tileH = (bottom - top - (rows - 1) * gapY) / rows
+    const accent = PAL.antibody
+
+    REF_SECTIONS.forEach((sec, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = marginX + col * (tileW + gapX)
+      const y = top + row * (tileH + gapY)
+      const cx = x + tileW / 2
+      const cites = sec.topics.flatMap((topic) => REFERENCES[topic] ?? [])
+
+      if (State.case(sec.caseId).complete) {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+        bg.on('pointerover', () => bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, accent))
+        bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
+        bg.on('pointerdown', () => this.openPaperSection(sec.label, cites, accent))
+        const strip = this.add.rectangle(x, y, tileW, 4, accent).setOrigin(0).setDepth(2)
+        const title = this.add
+          .text(x + 12, y + 14, sec.label, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), wordWrap: { width: tileW - 24 }, lineSpacing: 3 })
+          .setOrigin(0, 0)
+          .setDepth(2)
+        const n = label(this, x + 12, y + tileH - 46, `${cites.length} key paper${cites.length > 1 ? 's' : ''}`, 12, accent, 0).setDepth(2)
+        objs.push(bg, strip, title, n)
+        const teaser = cites[0]
+        if (teaser)
+          objs.push(
+            this.add
+              .text(x + 12, y + tileH - 28, `${teaser.authors}, ${teaser.journal} ${teaser.year}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: tileW - 24 } })
+              .setOrigin(0, 0)
+              .setDepth(2),
+          )
+      } else {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
+        const lock = label(this, x + 12, y + 14, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
+        const q = label(this, cx, y + tileH / 2 - 4, '?', 26, PAL.line).setDepth(2)
+        const hint = label(this, cx, y + tileH - 18, '🔒 play its case to unlock', 10, PAL.muted).setDepth(2)
+        objs.push(bg, lock, q, hint)
+      }
+    })
+  }
+
+  // Full citation list for one case section — authors/year, title, journal+identifiers, plain-English
+  // why. The list is masked to a viewport and mouse-wheel scrollable, so a section with many papers
+  // (e.g. HER2 has five) never spills past the panel.
+  private openPaperSection(sectionLabel: string, cites: Citation[], accent: number): void {
+    if (this.modalOpen) return
+    this.modalOpen = true
+    const objs: Phaser.GameObjects.GameObject[] = []
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(50).setInteractive()
+    scrim.on('pointerdown', () => this.closeModal())
+    objs.push(scrim)
+
+    const pw = 720
+    const ph = 490
+    const pcx = GAME_W / 2
+    const pcy = 258
+    const top = pcy - ph / 2
+    const left = pcx - pw / 2 + 30
+    const wrap = pw - 72
+
+    objs.push(this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, accent).setDepth(51).setInteractive())
+    objs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52))
+    objs.push(label(this, pcx, top + 24, 'KEY PAPERS', 12, accent).setDepth(52))
+    objs.push(label(this, pcx, top + 48, sectionLabel, 18, PAL.cream).setDepth(52))
+    objs.push(this.add.rectangle(pcx, top + 66, pw - 80, 1, PAL.line).setDepth(52))
+
+    // Scrollable viewport for the citation flow.
+    const vx = pcx - pw / 2 + 24
+    const vy = top + 78
+    const vw = pw - 48
+    const vh = ph - 78 - 48
+    const content = this.add.container(0, 0).setDepth(52)
+    objs.push(content)
+
+    let cy = vy
+    cites.forEach((c) => {
+      const a = this.add.text(left, cy, `${c.authors} (${c.year})`, { fontFamily: FONT, fontSize: '13px', color: css(accent) }).setOrigin(0, 0)
+      cy += a.height + 2
+      const ti = this.add.text(left, cy, c.title, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), fontStyle: 'italic', wordWrap: { width: wrap }, lineSpacing: 2 }).setOrigin(0, 0)
+      cy += ti.height + 2
+      const meta = this.add.text(left, cy, `${c.journal} ${c.volume}:${c.pages} · PMID ${c.pmid} · doi ${c.doi}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: wrap } }).setOrigin(0, 0)
+      cy += meta.height + 3
+      const note = this.add.text(left, cy, c.note, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), wordWrap: { width: wrap }, lineSpacing: 3 }).setOrigin(0, 0)
+      cy += note.height + 16
+      content.add([a, ti, meta, note])
+    })
+    const contentH = cy - vy
+
+    const maskG = this.make.graphics({})
+    maskG.fillStyle(0xffffff).fillRect(vx, vy, vw, vh)
+    content.setMask(maskG.createGeometryMask())
+    objs.push(maskG)
+
+    // Wheel scroll (only needed when the flow overruns the viewport).
+    const minY = Math.min(0, vh - contentH)
+    if (minY < 0) {
+      const hint = label(this, pcx, top + ph - 52, 'scroll for more ▾', 10, PAL.muted).setDepth(53)
+      objs.push(hint)
+      const wheel = (_p: unknown, _o: unknown, _dx: number, dy: number): void => {
+        if (!this.modalOpen) return
+        content.y = Phaser.Math.Clamp(content.y - dy * 0.5, minY, 0)
+        hint.setAlpha(content.y <= minY + 2 ? 0 : 1)
+      }
+      this.input.on('wheel', wheel)
+      this.modalWheel = wheel
+    }
+
+    objs.push(new Button(this, { x: pcx, y: top + ph - 26, w: 180, h: 38, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeModal() }).setDepth(53))
+    this.modal = objs
+  }
+
+  // ---- Glossary station: an always-available, plain-English lookup — a 3-column page, paginated
+  // (fewer per page = more readable) with Prev / Next. ----
+  private static readonly GLOSS_PER_PAGE = 21 // 3 cols × 7 rows
+
+  private buildGlossaryGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    this.glossaryPage = 0
+    this.glossaryTiles = []
+    const pages = Math.max(1, Math.ceil(GLOSSARY.length / LibraryRoom.GLOSS_PER_PAGE))
+
+    const pageLbl = label(this, GAME_W / 2, 512, '', 12, PAL.muted).setDepth(20)
+    const prev = new Button(this, { x: GAME_W / 2 - 150, y: 512, w: 96, h: 34, label: '‹ Prev', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnGlossary(-1, pages, pageLbl, prev, next) }).setDepth(20)
+    const next = new Button(this, { x: GAME_W / 2 + 150, y: 512, w: 96, h: 34, label: 'Next ›', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnGlossary(1, pages, pageLbl, prev, next) }).setDepth(20)
+    objs.push(pageLbl, prev, next)
+    if (pages === 1) {
+      prev.setVisible(false)
+      next.setVisible(false)
+      pageLbl.setVisible(false)
+    }
+    this.renderGlossaryPage(pages, pageLbl, prev, next)
+  }
+
+  private turnGlossary(dir: number, pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+    this.glossaryPage = Phaser.Math.Clamp(this.glossaryPage + dir, 0, pages - 1)
+    this.renderGlossaryPage(pages, pageLbl, prev, next)
+  }
+
+  private renderGlossaryPage(pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+    this.glossaryTiles.forEach((o) => o.destroy())
+    this.glossaryTiles = []
+    const cols = 3
+    const rowsPerPage = 7
+    const marginX = 28
+    const gapX = 14
+    const gapY = 7
+    const top = 56
+    const bottom = 494
+    const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
+    const tileH = (bottom - top - (rowsPerPage - 1) * gapY) / rowsPerPage
+    const accent = PAL.nk
+
+    const start = this.glossaryPage * LibraryRoom.GLOSS_PER_PAGE
+    const slice = GLOSSARY.slice(start, start + LibraryRoom.GLOSS_PER_PAGE)
+    slice.forEach((g, i) => {
+      const col = Math.floor(i / rowsPerPage) // column-major → reads down each column
+      const row = i % rowsPerPage
+      const x = marginX + col * (tileW + gapX)
+      const y = top + row * (tileH + gapY)
+      this.glossaryTiles.push(this.add.rectangle(x, y, tileW, tileH, PAL.panel, 0.55).setOrigin(0).setDepth(1))
+      this.glossaryTiles.push(this.add.rectangle(x, y, 3, tileH, accent).setOrigin(0).setDepth(2))
+      this.glossaryTiles.push(this.add.text(x + 12, y + 6, g.term, { fontFamily: FONT, fontSize: '13px', color: css(accent), fontStyle: 'bold' }).setOrigin(0, 0).setDepth(2))
+      this.glossaryTiles.push(this.add.text(x + 12, y + 23, g.def, { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), wordWrap: { width: tileW - 22 }, lineSpacing: 2 }).setOrigin(0, 0).setDepth(2))
+    })
+
+    pageLbl.setText(`Page ${this.glossaryPage + 1} / ${pages}`)
+    prev.setDisabled(this.glossaryPage === 0)
+    next.setDisabled(this.glossaryPage >= pages - 1)
+  }
+
+  // ---- Simulator station: launch any minigame in practice ----
+  private buildSimGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    const cols = 4
+    const rows = Math.ceil(SIMS.length / cols)
+    const marginX = 34
+    const gapX = 16
+    const gapY = 16
+    const top = 96
+    const bottom = 470
+    const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
+    const tileH = (bottom - top - (rows - 1) * gapY) / rows
+
+    SIMS.forEach((sim, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = marginX + col * (tileW + gapX)
+      const y = top + row * (tileH + gapY)
+      const cx = x + tileW / 2
+      const unlocked = State.case(sim.case).complete
+
+      if (unlocked) {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+        bg.on('pointerover', () => bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, sim.accent))
+        bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
+        bg.on('pointerdown', () => this.playScene(sim.scene))
+        const strip = this.add.rectangle(x, y, tileW, 4, sim.accent).setOrigin(0).setDepth(2)
+        const title = this.add
+          .text(x + 12, y + 16, sim.title, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: tileW - 24 }, lineSpacing: 2 })
+          .setOrigin(0, 0)
+          .setDepth(2)
+        const sub = this.add
+          .text(x + 12, y + tileH - 46, sim.sub, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: tileW - 24 } })
+          .setOrigin(0, 0)
+          .setDepth(2)
+        const play = label(this, x + 12, y + tileH - 20, '▶ Play', 12, sim.accent, 0).setDepth(2)
+        objs.push(bg, strip, title, sub, play)
+      } else {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
+        const lock = label(this, x + 12, y + 14, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
+        const title = this.add
+          .text(x + 12, y + tileH / 2 - 10, sim.title, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted), wordWrap: { width: tileW - 24 } })
+          .setOrigin(0, 0)
+          .setDepth(2)
+        objs.push(bg, lock, title)
+      }
+    })
+  }
+
+  // ---- Imaging station: thumbnail gallery of scans & slides ----
+  private buildImagingGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    const cols = 3
+    const rows = Math.ceil(GALLERY.length / cols)
+    const marginX = 34
+    const gapX = 16
+    const gapY = 16
+    const top = 96
+    const bottom = 470
+    const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
+    const tileH = (bottom - top - (rows - 1) * gapY) / rows
+
+    GALLERY.forEach((item, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = marginX + col * (tileW + gapX)
+      const y = top + row * (tileH + gapY)
+      const unlocked = State.case(item.case).complete
+      const imgH = tileH - 34 // leave a caption strip
+
+      if (unlocked) {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+        bg.on('pointerover', () => bg.setStrokeStyle(2, item.accent))
+        bg.on('pointerout', () => bg.setStrokeStyle(2, PAL.line))
+        bg.on('pointerdown', () => this.openViewer(item))
+        objs.push(bg)
+        // thumbnail: contained image, or a mini schematic for the PET
+        objs.push(this.add.rectangle(x + 6, y + 6, tileW - 12, imgH - 12, 0x05070a).setOrigin(0).setDepth(2))
+        if (item.kind === 'image' && item.texture && this.textures.exists(item.texture)) {
+          const src = this.textures.get(item.texture).getSourceImage() as HTMLImageElement
+          const iw = tileW - 16
+          const ih = imgH - 16
+          const sc = Math.min(iw / src.width, ih / src.height)
+          objs.push(this.add.image(x + tileW / 2, y + 6 + (imgH - 12) / 2, item.texture).setScale(sc).setDepth(3))
+        } else {
+          this.drawPetSchematic(x + 8, y + 8, tileW - 16, imgH - 16, item.findings ?? [], objs, true)
+        }
+        objs.push(this.add.rectangle(x + 6, y + 6, 4, imgH - 12, item.accent).setOrigin(0).setDepth(3))
+        objs.push(label(this, x + tileW / 2, y + tileH - 15, item.title, 12, PAL.cream).setDepth(3))
+      } else {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
+        const lock = label(this, x + 12, y + 14, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
+        const q = label(this, x + tileW / 2, y + tileH / 2 - 4, '🔬', 26, PAL.line).setDepth(2)
+        const hint = label(this, x + tileW / 2, y + tileH - 18, 'play its case to unlock', 10, PAL.muted).setDepth(2)
+        objs.push(bg, lock, q, hint)
+      }
+    })
+  }
+
+  // ---- Cancer-mechanisms station: 2×2 tiles that open a full-screen animated panel ----
+  private buildAnimGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    const cols = 2
+    const rows = Math.ceil(ANIM.length / cols)
+    const marginX = 40
+    const gapX = 20
+    const gapY = 18
+    const top = 92
+    const bottom = 474
+    const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
+    const tileH = (bottom - top - (rows - 1) * gapY) / rows
+
+    ANIM.forEach((item, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = marginX + col * (tileW + gapX)
+      const y = top + row * (tileH + gapY)
+      const unlocked = State.case(item.case).complete
+
+      if (unlocked) {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+        bg.on('pointerover', () => bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, item.accent))
+        bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
+        bg.on('pointerdown', () => this.openPanelViewer(item))
+        const strip = this.add.rectangle(x, y, tileW, 4, item.accent).setOrigin(0).setDepth(2)
+        const title = this.add.text(x + 16, y + 16, item.title, { fontFamily: FONT, fontSize: '17px', color: css(PAL.cream) }).setOrigin(0, 0).setDepth(2)
+        const sub = this.add.text(x + 16, y + 42, item.sub, { fontFamily: FONT, fontSize: '12px', color: css(item.accent) }).setOrigin(0, 0).setDepth(2)
+        const cap = this.add
+          .text(x + 16, y + 70, item.caption, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), wordWrap: { width: tileW - 32 }, lineSpacing: 3 })
+          .setOrigin(0, 0)
+          .setDepth(2)
+        const play = label(this, x + 16, y + tileH - 20, '▶ Watch animation', 12, item.accent, 0).setDepth(2)
+        objs.push(bg, strip, title, sub, cap, play)
+      } else {
+        const bg = this.add.rectangle(x, y, tileW, tileH, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
+        const lock = label(this, x + 16, y + 16, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
+        const title = this.add.text(x + 16, y + tileH / 2 - 10, item.title, { fontFamily: FONT, fontSize: '15px', color: css(PAL.muted) }).setOrigin(0, 0).setDepth(2)
+        const hint = label(this, x + 16, y + tileH - 20, '🔒 play its case to unlock', 10, PAL.muted, 0).setDepth(2)
+        objs.push(bg, lock, title, hint)
+      }
+    })
+  }
+
+  // The animated MechPanels use absolute scene depths (they were built to own a scene), so we give one
+  // the whole screen rather than layering it inside a modal. Tearing down the station grid first keeps
+  // the depth space clear; closing rebuilds the grid.
+  private openPanelViewer(item: AnimItem): void {
+    if (this.activePanel) return
+    this.stationObjs.forEach((o) => o.destroy())
+    this.stationObjs = []
+
+    const objs: Phaser.GameObjects.GameObject[] = []
+    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 1).setOrigin(0).setDepth(-6)) // opaque backdrop
+    objs.push(label(this, GAME_W / 2, 28, STATION_META.anim.head, 16, item.accent).setDepth(60))
+    objs.push(new Button(this, { x: 328, y: 512, w: 170, h: 40, label: '‹ Animations', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closePanelViewer() }).setDepth(60))
+    this.panelViewObjs = objs
+
+    this.activePanel = item.make(this, 70, 56, GAME_W - 140, 396)
+    this.activePanel.play()
+  }
+
+  private closePanelViewer(rebuild = true): void {
+    this.activePanel?.destroy()
+    this.activePanel = undefined
+    this.panelViewObjs.forEach((o) => o.destroy())
+    this.panelViewObjs = []
+    if (rebuild) {
+      this.station = undefined
+      this.openStation('anim')
+    }
+  }
+
+  // ---- readable full-text modal for one mechanism card ----
   private openCard(card: Card): void {
     if (this.modalOpen) return
     this.modalOpen = true
     const accent = ACCENT[card.id] ?? PAL.scrub
     const objs: Phaser.GameObjects.GameObject[] = []
 
-    const scrim = this.add
-      .rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82)
-      .setOrigin(0)
-      .setDepth(50)
-      .setInteractive()
-    scrim.on('pointerdown', () => this.closeCard()) // click outside the panel closes
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(50).setInteractive()
+    scrim.on('pointerdown', () => this.closeModal())
     objs.push(scrim)
 
     const pw = 680
-    const ph = 408
+    const ph = 436
     const pcx = GAME_W / 2
-    const pcy = 260
+    const pcy = 262
     const top = pcy - ph / 2
 
-    const panelRect = this.add
-      .rectangle(pcx, pcy, pw, ph, PAL.panel)
-      .setStrokeStyle(2, accent)
-      .setDepth(51)
-      .setInteractive() // swallow clicks so they don't reach the scrim
+    const panelRect = this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, accent).setDepth(51).setInteractive()
     objs.push(panelRect)
-    objs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52)) // accent header strip
-
+    objs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52))
     objs.push(label(this, pcx, top + 26, 'MECHANISM CARD', 12, accent).setDepth(52))
     objs.push(label(this, pcx, top + 54, card.title, 22, PAL.cream).setDepth(52))
     objs.push(label(this, pcx, top + 82, card.subtitle, 13, PAL.muted).setDepth(52))
     objs.push(this.add.rectangle(pcx, top + 100, pw - 88, 1, PAL.line).setDepth(52))
-
     objs.push(
       this.add
-        .text(pcx, top + 116, card.body, {
-          fontFamily: FONT,
-          fontSize: '14px',
-          color: css(PAL.cream),
-          align: 'left',
-          wordWrap: { width: pw - 80 },
-          lineSpacing: 5,
-        })
+        .text(pcx, top + 112, card.body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'left', wordWrap: { width: pw - 80 }, lineSpacing: 5 })
         .setOrigin(0.5, 0)
         .setDepth(52),
     )
 
-    // Cards with a minigame get a ▶ Play (practice) button; concept cards just close.
-    const sceneKey = CARD_SCENE[card.id]
-    const by = top + ph - 34
-    if (sceneKey) {
-      const play = new Button(this, {
-        x: pcx - 116,
-        y: by,
-        w: 220,
-        h: 42,
-        label: '▶  Play this minigame',
-        color: PAL.good,
-        textColor: PAL.ink,
-        onClick: () => this.playCard(sceneKey),
-      }).setDepth(53)
-      const close = new Button(this, { x: pcx + 116, y: by, w: 180, h: 42, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeCard() }).setDepth(53)
-      objs.push(play, close)
-    } else {
-      objs.push(new Button(this, { x: pcx, y: by, w: 200, h: 42, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeCard() }).setDepth(53))
+    // Footer: surface the single most-pivotal paper for this card's case (full list in Key Papers).
+    const cite = this.topPaperFor(card.id)
+    if (cite) {
+      objs.push(this.add.rectangle(pcx, top + ph - 86, pw - 88, 1, PAL.line).setDepth(52))
+      objs.push(label(this, pcx, top + ph - 72, 'KEY PAPER', 10, accent).setDepth(52))
+      objs.push(
+        this.add
+          .text(pcx, top + ph - 58, `${cite.authors} — ${cite.journal} ${cite.year}. PMID ${cite.pmid}.`, {
+            fontFamily: FONT,
+            fontSize: '11px',
+            color: css(PAL.muted),
+            align: 'center',
+            wordWrap: { width: pw - 80 },
+          })
+          .setOrigin(0.5, 0)
+          .setDepth(52),
+      )
     }
 
+    objs.push(
+      new Button(this, { x: pcx, y: top + ph - 26, w: 200, h: 38, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeModal() }).setDepth(53),
+    )
     this.modal = objs
   }
 
+  // The top citation for a mechanism card, via its case → the first paper of the case's first topic.
+  private topPaperFor(cardId: string): Citation | undefined {
+    const caseId = CARD_CASE[cardId]
+    const sec = REF_SECTIONS.find((s) => s.caseId === caseId)
+    if (!sec) return undefined
+    return (REFERENCES[sec.topics[0]] ?? [])[0]
+  }
+
+  // ---- image / scan viewer modal ----
+  private openViewer(item: GalleryItem): void {
+    if (this.modalOpen) return
+    this.modalOpen = true
+    const objs: Phaser.GameObjects.GameObject[] = []
+
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(50).setInteractive()
+    scrim.on('pointerdown', () => this.closeModal())
+    objs.push(scrim)
+
+    const pw = 760
+    const ph = 470
+    const pcx = GAME_W / 2
+    const pcy = 262
+    const top = pcy - ph / 2
+
+    const panelRect = this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, item.accent).setDepth(51).setInteractive()
+    objs.push(panelRect)
+    objs.push(this.add.rectangle(pcx, top, pw, 4, item.accent).setDepth(52))
+    objs.push(label(this, pcx, top + 24, item.title, 20, PAL.cream).setDepth(52))
+    objs.push(label(this, pcx, top + 46, item.modality, 12, item.accent).setDepth(52))
+
+    // viewport
+    const iw = pw - 48
+    const ih = 296
+    const ix = pcx - iw / 2
+    const iy = top + 62
+    objs.push(this.add.rectangle(ix, iy, iw, ih, 0x05070a).setOrigin(0).setDepth(51).setStrokeStyle(1, PAL.line))
+
+    if (item.kind === 'image' && item.texture && this.textures.exists(item.texture)) {
+      const src = this.textures.get(item.texture).getSourceImage() as HTMLImageElement
+      const sc = Math.min((iw - 16) / src.width, (ih - 16) / src.height)
+      objs.push(this.add.image(ix + iw / 2, iy + ih / 2, item.texture).setScale(sc).setDepth(52))
+      if (item.inset && this.textures.exists(item.inset.texture)) {
+        const tw = 120
+        const th = 90
+        const tx = ix + iw - tw - 10
+        const ty = iy + 10
+        objs.push(this.add.rectangle(tx, ty, tw, th, 0x000000).setOrigin(0).setDepth(53).setStrokeStyle(1, PAL.muted))
+        const tsrc = this.textures.get(item.inset.texture).getSourceImage() as HTMLImageElement
+        const tsc = Math.min(tw / tsrc.width, th / tsrc.height)
+        objs.push(this.add.image(tx + tw / 2, ty + th / 2, item.inset.texture).setScale(tsc).setDepth(53))
+        objs.push(this.add.text(tx + tw / 2, ty + th + 2, item.inset.label, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0.5, 0).setDepth(53))
+      }
+    } else if (item.kind === 'pet') {
+      this.drawPetSchematic(ix + 8, iy + 8, iw - 16, ih - 16, item.findings ?? [], objs, false)
+      objs.push(this.add.text(ix + 10, iy + 8, item.modality, { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(53))
+    } else {
+      objs.push(label(this, ix + iw / 2, iy + ih / 2, 'image unavailable — run: npm run art', 13, PAL.muted).setDepth(52))
+    }
+
+    objs.push(
+      this.add
+        .text(pcx, iy + ih + 10, item.caption, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: pw - 80 }, lineSpacing: 4 })
+        .setOrigin(0.5, 0)
+        .setDepth(52),
+    )
+    objs.push(
+      new Button(this, { x: pcx, y: top + ph - 26, w: 180, h: 38, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeModal() }).setDepth(53),
+    )
+    this.modal = objs
+  }
+
+  // Schematic whole-body Ga-68-DOTATATE PET (a maximum-intensity-projection): a dark anterior body
+  // silhouette on the black scan, with bright pulsing tumour foci and dim physiologic organ uptake.
+  // Coordinates are body-relative (see the Finding interface). `mini` trims labels for the thumbnail.
+  private drawPetSchematic(x: number, y: number, w: number, h: number, findings: Finding[], objs: Phaser.GameObjects.GameObject[], mini: boolean): void {
+    const H = h * 0.92 // body height fills most of the viewport
+    const cx = x + w / 2
+    const top = y + h * 0.04
+    const P = (dx: number, dy: number) => ({ x: cx + dx * H, y: top + dy * H })
+
+    // --- body silhouette (head + neck + torso + two arms + two legs), composed of convex pieces ---
+    const body = this.add.graphics().setDepth(mini ? 3 : 52)
+    body.fillStyle(0x263141, 0.95)
+    const head = P(0, 0.055)
+    body.fillCircle(head.x, head.y, 0.052 * H)
+    body.fillRect(cx - 0.035 * H, top + 0.1 * H, 0.07 * H, 0.05 * H) // neck
+    body.fillPoints([P(-0.15, 0.16), P(0.15, 0.16), P(0.12, 0.55), P(-0.12, 0.55)], true) // torso
+    body.fillPoints([P(-0.15, 0.17), P(-0.19, 0.46), P(-0.145, 0.46), P(-0.105, 0.19)], true) // left arm
+    body.fillPoints([P(0.15, 0.17), P(0.19, 0.46), P(0.145, 0.46), P(0.105, 0.19)], true) // right arm
+    body.fillPoints([P(-0.12, 0.52), P(-0.1, 0.99), P(-0.02, 0.99), P(-0.005, 0.55)], true) // left leg
+    body.fillPoints([P(0.12, 0.52), P(0.1, 0.99), P(0.02, 0.99), P(0.005, 0.55)], true) // right leg
+    objs.push(body)
+
+    for (const f of findings) {
+      const p = P(f.dx, f.dy)
+      const rad = Math.max(mini ? 2 : 3, f.r * H)
+      const g = this.add.graphics().setDepth(mini ? 4 : 53)
+      if (f.physiologic) {
+        // normal organ uptake — dim, steady
+        g.fillStyle(PAL.warn, 0.22).fillCircle(p.x, p.y, rad * 1.5)
+        g.fillStyle(PAL.warn, 0.55).fillCircle(p.x, p.y, rad)
+        objs.push(g)
+      } else {
+        // tumour lesion — bright hot core, layered glow, gentle pulse
+        g.fillStyle(PAL.warn, 0.18).fillCircle(p.x, p.y, rad * 2.1)
+        g.fillStyle(PAL.warn, 0.45).fillCircle(p.x, p.y, rad * 1.35)
+        g.fillStyle(0xfff2c8, 0.98).fillCircle(p.x, p.y, rad)
+        this.tweens.add({ targets: g, alpha: { from: 1, to: 0.68 }, duration: 900, yoyo: true, repeat: -1 })
+        objs.push(g)
+      }
+      if (!mini && f.label) {
+        const left = f.side === 'left'
+        const lx = left ? x + 6 : x + w - 6
+        const lead = this.add.graphics().setDepth(53)
+        lead.lineStyle(1, PAL.warn, 0.6).lineBetween(p.x + (left ? -rad : rad), p.y, lx + (left ? 40 : -40), p.y)
+        objs.push(lead)
+        objs.push(
+          this.add
+            .text(lx, p.y, f.label, { fontFamily: FONT, fontSize: '11px', color: css(f.physiologic ? PAL.muted : PAL.warn), align: left ? 'left' : 'right', wordWrap: { width: 150 } })
+            .setOrigin(left ? 0 : 1, 0.5)
+            .setDepth(53),
+        )
+      }
+    }
+  }
+
   // Launch a minigame in PRACTICE mode (no campaign save changes); returns here on exit.
-  private playCard(sceneKey: string): void {
-    this.closeCard()
+  private playScene(sceneKey: string): void {
     this.cameras.main.fadeOut(180, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(sceneKey, { practice: true, returnScene: 'LibraryRoom' }))
   }
 
-  private closeCard(): void {
+  private closeModal(): void {
     if (!this.modalOpen) return
+    if (this.modalWheel) {
+      this.input.off('wheel', this.modalWheel)
+      this.modalWheel = undefined
+    }
     this.modal.forEach((o) => o.destroy())
     this.modal = []
     this.modalOpen = false
   }
 
   private backToWard(): void {
+    this.activePanel?.destroy()
+    this.activePanel = undefined
     this.cameras.main.fadeOut(180, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
   }

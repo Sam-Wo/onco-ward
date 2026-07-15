@@ -11,8 +11,10 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { howToCard } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
 const CASE4_ID = 'crc_hcc'
@@ -103,6 +105,7 @@ export default class ChemoRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
+    addExitHatch(this, this.launch)
     this.cells = []
     this.marrow = this.gut = this.hair = 0
     this.killEff = 1
@@ -442,40 +445,9 @@ export default class ChemoRoom extends Phaser.Scene {
 
   // ---- intro / end ----
   private showIntro(): void {
-    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(50).setInteractive()
-    const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
-    const bg = this.add.rectangle(0, 0, 660, 320, PAL.panel).setStrokeStyle(2, PAL.scrub)
-    const tag = this.add.text(0, -134, 'CASE 4 — COLORECTAL CANCER', { fontFamily: FONT, fontSize: '12px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -106, 'Cytotoxic chemotherapy', { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
-    const body = this.add
-      .text(
-        0,
-        -72,
-        'A classic cytotoxic kills cells while they replicate DNA in S-phase — and it can’t tell tumour from healthy, ' +
-          'so it hits whatever is dividing: the tumour AND fast-turnover tissue (marrow, gut, hair).\n\n' +
-          'Each cell glows in S-phase. PULSE the drug to strike every glowing cell at once. Tumour cells cycle fast, ' +
-          'healthy tissue cycles slow — so time your pulses to tumour-lit moments. Clean pulses build a combo; efflux ' +
-          'pumps blunt the drug as you go. Max out marrow or gut and it’s over.',
-        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 600 }, lineSpacing: 5 },
-      )
-      .setOrigin(0.5, 0)
-    cont.add([bg, tag, title, body])
-    const start = new Button(this, {
-      x: GAME_W / 2,
-      y: GAME_H / 2 + 128,
-      w: 240,
-      h: 46,
-      label: '▶ Begin treatment',
-      color: PAL.good,
-      textColor: PAL.ink,
-      onClick: () => {
-        scrim.destroy()
-        cont.destroy()
-        start.destroy()
-        this.playing = true
-      },
+    howToCard(this, 'chemo', () => {
+      this.playing = true
     })
-    start.setDepth(52)
   }
 
   private win(): void {

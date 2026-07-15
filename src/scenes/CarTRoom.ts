@@ -2,8 +2,10 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { howToCard } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
 // CAR-T minigame (Case 2, B-ALL) — v2. Mechanism = mechanic on two axes:
@@ -15,19 +17,25 @@ import { Audio } from '../systems/audio'
 //     second lose state). You cool it by holding fire (blasts advance) or spending a rationed dose of
 //     tocilizumab (anti-IL-6R). The patient panel shows the human cost: fever climbing with CRS.
 //     CD19-negative clones can't be targeted at all — antigen-loss resistance.
-// Note: B-ALL blasts ARISE in the marrow and crowd out normal blood production; the vessel/"advance"
-// is a tower-defense abstraction for rising leukaemic burden, not blasts invading from outside.
+// Flow directions are chosen to read biologically: the marrow (left) PRODUCES healthy blood, so the
+// red cells stream OUT of it, down the vessel to the right; the leukaemic blasts home the other way,
+// IN toward the marrow niche (a TD abstraction for rising leukaemic burden crowding out haematopoiesis
+// — real leukaemic homing via CXCR4/CXCL12, not blasts "invading from outside").
 
 const CASE2_ID = 'bcell_all'
 
 // ---- Geometry ----
-const LANE_Y = 262
-const LANE_H = 84
-const GOAL_X = 132 // blasts crowd out the marrow once their centre crosses this line
-const SPAWN_X = GAME_W + 30
-const RANGE = 155
-const PAD_XS = [240, 360, 480, 600, 720, 840]
-const PAD_ROWS = [202, 322]
+// The vessel is a winding marrow sinusoid (a spline) that blasts follow from the right (spawn) to the
+// marrow on the left (goal). Winding + a tighter engagement range makes placement a real decision:
+// a CAR-T on the inside of a bend covers more of the path than one on a straight run.
+const LANE_H = 70 // vessel bore (px)
+const RANGE = 100 // CAR-T engagement radius — tight enough that coverage is a real choice
+const PAD_OFFSET = 55 // how far pads sit off the vessel centreline
+// serpentine control points, RIGHT (spawn) → LEFT (marrow goal). The right entry stays BELOW the
+// patient panel (top-right UI); the path only rises high where x is left of the panel.
+const PATH_PTS = [940, 258, 800, 322, 648, 200, 500, 330, 350, 194, 212, 300, 150, 300]
+const PAD_TS = [0.09, 0.22, 0.35, 0.5, 0.63, 0.8] // where along the path pads are offered (both sides)
+const GOAL = { x: 150, y: 300 } // marrow — path end; blasts crowd it out when they arrive
 const INIT_BUDGET = 4
 const WAVE_BONUS = 2
 
@@ -51,19 +59,55 @@ interface CarCfg {
   crsPerShot: number
   crsPerKill: number
 }
-const CFG_41BB: CarCfg = { domain: '41bb', label: '4-1BB', tint: PAL.scrub, fireCd: 0.7, dmg: 18, crsPerShot: 0.55, crsPerKill: 7 }
-const CFG_CD28: CarCfg = { domain: 'cd28', label: 'CD28', tint: PAL.bad, fireCd: 0.36, dmg: 28, crsPerShot: 0.95, crsPerKill: 10 }
+// Per-shot damage is deliberately LOW relative to blast HP so no single CAR-T can process the whole
+// flow — you need coverage down the vessel, and proliferators survive long enough to actually divide.
+const CFG_41BB: CarCfg = { domain: '41bb', label: '4-1BB', tint: PAL.scrub, fireCd: 0.7, dmg: 10, crsPerShot: 0.55, crsPerKill: 7 }
+const CFG_CD28: CarCfg = { domain: 'cd28', label: 'CD28', tint: PAL.bad, fireCd: 0.44, dmg: 15, crsPerShot: 0.95, crsPerKill: 10 }
 
-// ---- Waves: cd19 = killable blasts, esc = CD19-negative escapees ----
-// Deliberately unhurried: blasts creep so a first-timer can watch the CAR-T acquire, fire, and
-// drive up cytokines — the whole point is to read the CRS mechanism, not twitch-defend.
-const WAVES = [
-  { cd19: 6, esc: 0, speed: 30, interval: 1.3 },
-  { cd19: 8, esc: 0, speed: 35, interval: 1.2 },
-  { cd19: 9, esc: 1, speed: 40, interval: 1.1 },
-  { cd19: 10, esc: 2, speed: 45, interval: 1.0 },
-  { cd19: 11, esc: 3, speed: 50, interval: 0.92 },
-  { cd19: 12, esc: 4, speed: 55, interval: 0.85 },
+// ---- Enemy archetypes — each is on-mechanism (feeds the CRS dial or the resistance point) ----
+//  blast   — standard CD19+ leukaemic blast.
+//  bulky   — high tumour-burden blast: lots of HP, slow; lysing it dumps a big cytokine load (high
+//            disease burden really does drive worse CRS).
+//  prolif  — proliferating blast: if not killed by mid-vessel it DIVIDES into two (leukaemia grows).
+//  escapee — CD19-negative: antigen loss, invisible to the CAR (the resistance point). Un-killable.
+type EnemyKind = 'blast' | 'bulky' | 'prolif' | 'escapee'
+interface KindCfg {
+  hp: number
+  size: number
+  tint: number
+  speedMul: number
+  crsKillMul: number // cytokine dump on lysis, relative to the CAR's base crsPerKill
+  targetable: boolean
+}
+const KIND: Record<EnemyKind, KindCfg> = {
+  blast: { hp: 34, size: 40, tint: PAL.tumor, speedMul: 1.0, crsKillMul: 1.0, targetable: true },
+  bulky: { hp: 115, size: 58, tint: 0x8e2f6f, speedMul: 0.6, crsKillMul: 2.4, targetable: true },
+  prolif: { hp: 30, size: 36, tint: 0xd070bd, speedMul: 1.16, crsKillMul: 1.0, targetable: true },
+  escapee: { hp: 0, size: 44, tint: PAL.tumorLo, speedMul: 1.0, crsKillMul: 0, targetable: false },
+}
+// A proliferating blast divides this many seconds after appearing (unless lysed first). Shorter than
+// one CAR-T's time-to-kill, so a lone tower can't stop it — you must focus fire to prevent division.
+const PROLIF_SPLIT_T = 1.9
+
+// ---- Waves — each has its own character so no two feel the same (label shown in the banner) ----
+// Still deliberately unhurried early on so a first-timer can read the CRS mechanism; the later waves
+// introduce burden and proliferation, and the finale is a surge.
+interface WaveSpec {
+  label: string
+  blast: number
+  bulky: number
+  prolif: number
+  esc: number
+  speed: number
+  interval: number
+}
+const WAVES: WaveSpec[] = [
+  { label: 'First blasts', blast: 6, bulky: 0, prolif: 0, esc: 0, speed: 30, interval: 1.3 },
+  { label: 'More arriving', blast: 8, bulky: 0, prolif: 0, esc: 1, speed: 34, interval: 1.15 },
+  { label: 'A high-burden blast', blast: 7, bulky: 1, prolif: 0, esc: 1, speed: 36, interval: 1.05 },
+  { label: 'Proliferating clones', blast: 5, bulky: 0, prolif: 3, esc: 1, speed: 40, interval: 1.0 },
+  { label: 'Mixed burden', blast: 7, bulky: 1, prolif: 2, esc: 2, speed: 44, interval: 0.95 },
+  { label: 'Burden surge', blast: 9, bulky: 2, prolif: 3, esc: 3, speed: 48, interval: 0.58 },
 ]
 
 interface Tower {
@@ -74,16 +118,19 @@ interface Tower {
   body: Phaser.GameObjects.Image
 }
 interface Enemy {
-  cd19: boolean
+  kind: EnemyKind
+  cd19: boolean // targetable by the CAR (false only for the CD19-negative escapee)
   hp: number
   maxHp: number
   speed: number
+  dist: number // distance travelled along the vessel path (px); breach at pathLen
+  aliveT: number // seconds this enemy has been on the field (drives proliferation timing)
+  split: boolean // (prolif) has it already divided?
   cont: Phaser.GameObjects.Container
   body: Phaser.GameObjects.Image
   hpFill: Phaser.GameObjects.Rectangle | null
   barW: number
   alive: boolean
-  taught: boolean
 }
 interface Pad {
   x: number
@@ -98,7 +145,9 @@ export default class CarTRoom extends Phaser.Scene {
   private towers: Tower[] = []
   private enemies: Enemy[] = []
   private pads: Pad[] = []
-  private rbcs: Phaser.GameObjects.Image[] = []
+  private rbcs: { img: Phaser.GameObjects.Image; d: number }[] = []
+  private path!: Phaser.Curves.Spline
+  private pathLen = 1
 
   private crs = 0
   private stormT = 0
@@ -117,10 +166,11 @@ export default class CarTRoom extends Phaser.Scene {
   private currentWave = -1
   private waveActive = false
   private betweenWaves = false
-  private spawnQueue: boolean[] = []
+  private spawnQueue: EnemyKind[] = []
   private spawnTimer = 0
   private spawnInterval = 1
   private waveSpeed = 40
+  private taughtKinds = new Set<EnemyKind>() // each new archetype flashes a one-time hint
 
   // HUD refs
   private crsFill!: Phaser.GameObjects.Rectangle
@@ -146,6 +196,7 @@ export default class CarTRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
+    addExitHatch(this, this.launch)
     this.cfg = undefined
     this.phase = 'build'
     this.towers = []
@@ -169,16 +220,21 @@ export default class CarTRoom extends Phaser.Scene {
     this.betweenWaves = false
     this.spawnQueue = []
     this.spawnTimer = 0
+    this.taughtKinds.clear()
     this.modalObjs = []
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
+    this.path = new Phaser.Curves.Spline(PATH_PTS)
+    this.pathLen = this.path.getLength()
     this.ensureTextures()
     this.buildVessel()
     this.buildPads()
     this.buildPatient() // before buildHud(): its closing updateHud() drives the patient panel
     this.buildHud()
     this.setupInput()
-    this.showBuildModal()
+    // Onboarding first, then the construct-build choice (4-1BB vs CD28). phase stays 'build' so
+    // nothing spawns behind the card.
+    howToCard(this, 'cart', () => this.showBuildModal())
   }
 
   // ---- Procedural textures ----
@@ -245,63 +301,57 @@ export default class CarTRoom extends Phaser.Scene {
     g.destroy()
   }
 
-  // ---- Blood-vessel backdrop: lumen → marrow sinusoid, endothelial walls, drifting RBCs ----
+  // ---- Blood-vessel backdrop: a winding lumen (spline) → marrow sinusoid, drifting RBCs ----
   private buildVessel(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 22, 'PATIENT ROOM 2 — CAR-T CELL THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Lyse CD19+ blasts before they crowd out the marrow — mind the cytokines.', 11, PAL.muted)
+    label(this, GAME_W / 2, 44, 'Lyse CD19+ blasts as they wind toward the marrow — mind the cytokines.', 11, PAL.muted)
 
-    const top = LANE_Y - LANE_H / 2
-    const bot = LANE_Y + LANE_H / 2
-    // plasma lumen
-    this.add.rectangle(GOAL_X, LANE_Y, GAME_W - GOAL_X + 30, LANE_H, 0x2a1519, 0.9).setOrigin(0, 0.5).setDepth(0)
-    // endothelial walls (top & bottom membrane bands) with faint cell-junction ticks
-    const wall = this.add.graphics().setDepth(1)
-    wall.fillStyle(0x6b4a52, 0.55).fillRect(GOAL_X, top - 7, GAME_W - GOAL_X + 30, 7)
-    wall.fillStyle(0x6b4a52, 0.55).fillRect(GOAL_X, bot, GAME_W - GOAL_X + 30, 7)
-    wall.lineStyle(1, PAL.bg, 0.5)
-    for (let x = GOAL_X + 18; x < GAME_W; x += 30) {
-      wall.lineBetween(x, top - 7, x, top)
-      wall.lineBetween(x + 15, bot, x + 15, bot + 7)
+    // draw the vessel as overlapping discs along the path: a soft endothelial wall, then the plasma
+    // lumen on top — gives a smooth round tube through the bends with no faceted joints.
+    const pts = this.path.getPoints(180)
+    const g = this.add.graphics().setDepth(0)
+    g.fillStyle(0x6b4a52, 0.5)
+    for (const p of pts) g.fillCircle(p.x, p.y, LANE_H / 2 + 6)
+    g.fillStyle(0x2a1519, 0.95)
+    for (const p of pts) g.fillCircle(p.x, p.y, LANE_H / 2)
+    // faint highlight down the middle so the tube reads as a lumen
+    const gh = this.add.graphics().setDepth(0)
+    gh.fillStyle(0x7a3540, 0.18)
+    for (const p of pts) gh.fillCircle(p.x, p.y, LANE_H / 2 - 10)
+
+    // drifting red blood cells flowing along the vessel (spawn → marrow)
+    for (let i = 0; i < 16; i++) {
+      const d = (this.pathLen * i) / 16
+      const pt = this.path.getPoint(d / this.pathLen)
+      const r = this.add.image(pt.x, pt.y, 'cart_rbc').setDisplaySize(15, 15).setTint(0xc0463f).setAlpha(0.5).setDepth(1)
+      this.rbcs.push({ img: r, d })
     }
 
-    // drifting red blood cells (ambient current, right → left)
-    for (let i = 0; i < 14; i++) {
-      const r = this.add
-        .image(Phaser.Math.Between(GOAL_X + 20, GAME_W - 20), Phaser.Math.Between(top + 8, bot - 8), 'cart_rbc')
-        .setDisplaySize(16, 16)
-        .setTint(0xc0463f)
-        .setAlpha(0.5)
-        .setDepth(0)
-      this.rbcs.push(r)
-    }
-
-    // marrow sinusoid on the left — the healthy haematopoiesis you protect
+    // marrow sinusoid at the path end (left) — the healthy haematopoiesis you protect
     this.marrow = this.add
-      .rectangle(66, LANE_Y, 84, LANE_H + 34, 0xd9c27a, 0.14)
+      .rectangle(GOAL.x - 6, GOAL.y, 92, LANE_H + 40, 0xd9c27a, 0.14)
       .setStrokeStyle(2, 0xd9c27a, 0.4)
       .setDepth(1)
-    // a few healthy blood-producing cells inside the marrow
     const marrowCells = [PAL.nk, PAL.antigen, PAL.decoyA, PAL.scrub, PAL.good]
     for (let i = 0; i < 5; i++) {
       this.add
-        .image(50 + (i % 2) * 26, LANE_Y - 26 + i * 13, 'blob')
+        .image(GOAL.x - 20 + (i % 2) * 26, GOAL.y - 26 + i * 13, 'blob')
         .setDisplaySize(11, 11)
         .setTint(marrowCells[i])
         .setAlpha(0.75)
         .setDepth(2)
     }
-    label(this, 66, LANE_Y - LANE_H / 2 - 26, 'HEALTHY MARROW', 11, 0xd9c27a)
-    label(this, 66, LANE_Y + LANE_H / 2 + 24, 'don’t let blasts crowd it out', 10, PAL.muted)
-    // crowd-out line
-    this.add.rectangle(GOAL_X, LANE_Y, 2, LANE_H + 14, PAL.bad, 0.5).setOrigin(0.5).setDepth(1)
-    label(this, GAME_W - 66, LANE_Y - LANE_H / 2 - 14, 'blasts →', 12, PAL.tumor)
+    label(this, GOAL.x, GOAL.y - LANE_H / 2 - 32, 'HEALTHY MARROW', 11, 0xd9c27a)
+    label(this, GOAL.x, GOAL.y + LANE_H / 2 + 30, 'don’t let blasts crowd it out', 10, PAL.muted)
+    // spawn label near the right entry
+    label(this, GAME_W - 40, PATH_PTS[1] - 30, 'blasts →', 12, PAL.tumor)
 
     // legend
     const lx = 176
-    const ly = 418
+    const ly = 428
     this.add.image(lx, ly, 'blob').setDisplaySize(16, 16).setTint(PAL.tumor).setDepth(2)
     label(this, lx + 12, ly, 'CD19+ blast (killable)', 11, PAL.muted, 0)
     this.add.image(lx + 210, ly, 'cart_escape').setDisplaySize(18, 18).setTint(PAL.tumorLo).setDepth(2)
@@ -309,7 +359,7 @@ export default class CarTRoom extends Phaser.Scene {
     // second row: the setting itself
     const ly2 = ly + 22
     this.add.image(lx, ly2, 'cart_rbc').setDisplaySize(15, 15).setTint(0xc0463f).setDepth(2)
-    label(this, lx + 12, ly2, 'erythrocyte (red blood cell)', 11, PAL.muted, 0)
+    label(this, lx + 12, ly2, 'erythrocyte — marrow output', 11, PAL.muted, 0)
     this.add.rectangle(lx + 210, ly2, 18, 12, 0x2a1519).setStrokeStyle(1, 0x6b4a52, 0.9).setDepth(2)
     label(this, lx + 222, ly2, 'blood vessel — the marrow sinusoid', 11, PAL.muted, 0)
 
@@ -320,10 +370,20 @@ export default class CarTRoom extends Phaser.Scene {
     this.crsHaze = this.add.rectangle(0, 0, GAME_W, GAME_H - 60, PAL.bad, 0).setOrigin(0).setDepth(12)
   }
 
+  // Pads flank the vessel: at each sample point along the path, offer a pad on each side, set back
+  // perpendicular to the flow. Bends put some pads on the concave side (they'll cover more path).
   private buildPads(): void {
-    for (const py of PAD_ROWS) {
-      for (const px of PAD_XS) {
-        const img = this.add.image(px, py, 'cart_pad').setDisplaySize(42, 42).setTint(PAL.line).setDepth(2)
+    for (const t of PAD_TS) {
+      const pt = this.path.getPoint(t)
+      const tan = this.path.getTangent(t)
+      const nx = -tan.y
+      const ny = tan.x
+      for (const s of [1, -1]) {
+        const px = pt.x + nx * PAD_OFFSET * s
+        const py = pt.y + ny * PAD_OFFSET * s
+        if (px < 170 || px > GAME_W - 30 || py < 96 || py > 412) continue // keep pads on-field
+        if (px > 718 && py < 216) continue // clear of the patient panel (top-right)
+        const img = this.add.image(px, py, 'cart_pad').setDisplaySize(40, 40).setTint(PAL.line).setDepth(2)
         const pad: Pad = { x: px, y: py, taken: false, img }
         img.setInteractive({ useHandCursor: true })
         img.on('pointerover', () => {
@@ -491,7 +551,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.modalObjs.push(this.add.text(cx, cy - 142, 'Case 2 — B-ALL / B-cell Lymphoma', { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(52))
     this.modalObjs.push(
       this.add
-        .text(cx, cy - 108, 'scFv binder → CD19 (locked): your CAR only recognises CD19. Cells that lose CD19 become invisible to it.', {
+        .text(cx, cy - 116, 'scFv binder → CD19 (locked): your CAR only recognises CD19. Cells that lose CD19 become invisible to it.', {
           fontFamily: FONT,
           fontSize: '13px',
           color: css(PAL.muted),
@@ -501,10 +561,10 @@ export default class CarTRoom extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(52),
     )
-    this.modalObjs.push(this.add.text(cx, cy - 74, 'Choose the costimulatory domain — you’ll feel it in combat:', { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
+    this.modalObjs.push(this.add.text(cx, cy - 86, 'Choose the costimulatory domain — you’ll feel it in combat:', { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
 
-    this.buildCard(cx - 180, cy + 6, '4-1BB (CD137)', 'PERSISTENCE', PAL.scrub, ['Slower kill', 'Gentle cytokine release', 'Easier CRS to manage'])
-    this.buildCard(cx + 180, cy + 6, 'CD28', 'SPEED', PAL.bad, ['Fast, hard-hitting kills', 'Spikes cytokines hard', 'CRS is a real problem'])
+    this.buildCard(cx - 180, cy + 22, '4-1BB (CD137)', 'PERSISTENCE', PAL.scrub, ['Slower kill', 'Gentle cytokine release', 'Easier CRS to manage'])
+    this.buildCard(cx + 180, cy + 22, 'CD28', 'SPEED', PAL.bad, ['Fast, hard-hitting kills', 'Spikes cytokines hard', 'CRS is a real problem'])
 
     const b1 = new Button(this, { x: cx - 180, y: cy + 150, w: 260, h: 46, label: 'Build with 4-1BB', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.chooseDomain(CFG_41BB) })
     b1.setDepth(53)
@@ -541,27 +601,30 @@ export default class CarTRoom extends Phaser.Scene {
     if (!this.betweenWaves || this.waveActive) return
     this.currentWave++
     const w = WAVES[this.currentWave]
-    this.spawnQueue = this.buildQueue(w.cd19, w.esc)
+    this.spawnQueue = this.buildQueue(w)
     this.spawnInterval = w.interval
     this.waveSpeed = w.speed
     this.spawnTimer = 0.6
     this.waveActive = true
     this.betweenWaves = false
     this.nextBtn.setDisabled(true)
-    this.banner(`Wave ${this.currentWave + 1} / ${WAVES.length}`, PAL.scrub)
+    this.banner(`Wave ${this.currentWave + 1} / ${WAVES.length} — ${w.label}`, PAL.scrub)
     this.updateHud()
   }
 
-  private buildQueue(cd19: number, esc: number): boolean[] {
-    const arr: boolean[] = []
-    for (let i = 0; i < cd19; i++) arr.push(true)
-    for (let i = 0; i < esc; i++) arr.push(false)
+  private buildQueue(w: WaveSpec): EnemyKind[] {
+    const arr: EnemyKind[] = []
+    for (let i = 0; i < w.blast; i++) arr.push('blast')
+    for (let i = 0; i < w.bulky; i++) arr.push('bulky')
+    for (let i = 0; i < w.prolif; i++) arr.push('prolif')
+    for (let i = 0; i < w.esc; i++) arr.push('escapee')
     Phaser.Utils.Array.Shuffle(arr)
-    if (arr.length > 0 && !arr[0]) {
-      const j = arr.indexOf(true)
+    // don't lead with an un-killable escapee (reads as a bug)
+    if (arr.length > 0 && arr[0] === 'escapee') {
+      const j = arr.findIndex((k) => k !== 'escapee')
       if (j > 0) {
-        arr[0] = true
-        arr[j] = false
+        arr[0] = arr[j]
+        arr[j] = 'escapee'
       }
     }
     return arr
@@ -585,25 +648,31 @@ export default class CarTRoom extends Phaser.Scene {
     this.updateHud()
   }
 
-  private spawnEnemy(cd19: boolean): void {
-    const cont = this.add.container(SPAWN_X, LANE_Y).setDepth(6)
+  private spawnEnemy(kind: EnemyKind, startDist = 0): void {
+    const k = KIND[kind]
+    const pt = this.path.getPoint(startDist / this.pathLen)
+    const cont = this.add.container(pt.x, pt.y).setDepth(6)
     let body: Phaser.GameObjects.Image
     let hpFill: Phaser.GameObjects.Rectangle | null = null
-    const barW = 32
+    const barW = kind === 'bulky' ? 46 : 32
 
-    if (cd19) {
-      body = this.add.image(0, 0, 'blob').setDisplaySize(40, 40).setTint(PAL.tumor)
+    if (k.targetable) {
+      body = this.add.image(0, 0, 'blob').setDisplaySize(k.size, k.size).setTint(k.tint)
       cont.add(body)
-      for (let k = 0; k < 3; k++) {
-        const a = Phaser.Math.DegToRad(k * 120 + Phaser.Math.Between(0, 40))
-        cont.add(this.add.image(Math.cos(a) * 17, Math.sin(a) * 17, 'pip').setDisplaySize(11, 11).setTint(PAL.antigen))
+      const pipR = k.size * 0.42
+      for (let i = 0; i < 3; i++) {
+        const a = Phaser.Math.DegToRad(i * 120 + Phaser.Math.Between(0, 40))
+        cont.add(this.add.image(Math.cos(a) * pipR, Math.sin(a) * pipR, 'pip').setDisplaySize(11, 11).setTint(PAL.antigen))
       }
-      const hpBg = this.add.rectangle(0, -27, barW, 5, PAL.ink).setStrokeStyle(1, PAL.line)
-      hpFill = this.add.rectangle(-barW / 2, -27, barW, 5, PAL.bad).setOrigin(0, 0.5)
+      const barY = -(k.size / 2 + 7)
+      const hpBg = this.add.rectangle(0, barY, barW, 5, PAL.ink).setStrokeStyle(1, PAL.line)
+      hpFill = this.add.rectangle(-barW / 2, barY, barW, 5, PAL.bad).setOrigin(0, 0.5)
       cont.add(hpBg)
       cont.add(hpFill)
+      if (kind === 'bulky') cont.add(this.add.text(0, k.size / 2 + 4, 'high burden', { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(0.5))
+      if (kind === 'prolif') cont.add(this.add.text(0, k.size / 2 + 4, 'proliferating', { fontFamily: FONT, fontSize: '10px', color: css(PAL.warn) }).setOrigin(0.5))
     } else {
-      body = this.add.image(0, 0, 'cart_escape').setDisplaySize(44, 44).setTint(PAL.tumorLo)
+      body = this.add.image(0, 0, 'cart_escape').setDisplaySize(k.size, k.size).setTint(k.tint)
       cont.add(body)
       const mark = this.add.graphics()
       mark.lineStyle(2.5, PAL.cream, 0.9).strokeCircle(15, -13, 6)
@@ -611,8 +680,9 @@ export default class CarTRoom extends Phaser.Scene {
       cont.add(mark)
       cont.add(this.add.text(0, 26, 'CD19–', { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn) }).setOrigin(0.5))
     }
-    this.tweens.add({ targets: body, scale: body.scale * 1.06, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-    this.enemies.push({ cd19, hp: cd19 ? 26 : 0, maxHp: 26, speed: this.waveSpeed, cont, body, hpFill, barW, alive: true, taught: false })
+    const beat = kind === 'prolif' ? 520 : 900
+    this.tweens.add({ targets: body, scale: body.scale * (kind === 'prolif' ? 1.14 : 1.06), duration: beat, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    this.enemies.push({ kind, cd19: k.targetable, hp: k.hp, maxHp: k.hp || 1, speed: this.waveSpeed * k.speedMul, dist: startDist, aliveT: 0, split: false, cont, body, hpFill, barW, alive: true })
   }
 
   // ---- Main loop ----
@@ -660,15 +730,16 @@ export default class CarTRoom extends Phaser.Scene {
     this.updateHud()
   }
 
+  // RBCs flow OUT of the marrow (the marrow makes them): dist decreases from the marrow end toward the
+  // right. They fade in as they're released and fade out downstream (sin fall-off), which also hides
+  // the wrap. This is the opposite direction to the blasts — healthy output vs. leukaemic homing.
   private driftRbcs(dt: number): void {
-    const top = LANE_Y - LANE_H / 2 + 8
-    const bot = LANE_Y + LANE_H / 2 - 8
     for (const r of this.rbcs) {
-      r.x -= 26 * dt
-      if (r.x < GOAL_X + 10) {
-        r.x = GAME_W - 20
-        r.y = Phaser.Math.Between(top, bot)
-      }
+      r.d -= 26 * dt
+      if (r.d < 0) r.d += this.pathLen
+      const u = r.d / this.pathLen // 1 at the marrow (source), 0 at the far right
+      const pt = this.path.getPoint(u)
+      r.img.setPosition(pt.x, pt.y).setAlpha(0.5 * Math.sin(Math.PI * u))
     }
   }
 
@@ -676,16 +747,40 @@ export default class CarTRoom extends Phaser.Scene {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i]
       if (!e.alive) continue
-      e.cont.x -= e.speed * dt
-      if (!e.cd19 && !e.taught && e.cont.x < 540) {
-        e.taught = true
-        this.flashText(e.cont.x, e.cont.y - 40, 'CD19– : nothing for the CAR to grab', PAL.warn)
-      }
-      if (e.cont.x <= GOAL_X) {
+      e.aliveT += dt
+      e.dist += e.speed * dt
+      if (e.dist >= this.pathLen) {
         this.breach(e)
         if (this.phase !== 'defense') return
+        continue
+      }
+      const pt = this.path.getPoint(e.dist / this.pathLen)
+      e.cont.setPosition(pt.x, pt.y)
+      // proliferating blast divides once ~2s after it appears unless it's been lysed by then — a
+      // single CAR-T can't kill it in time (it must be focused down), so it usually does divide.
+      if (e.kind === 'prolif' && !e.split && e.aliveT >= PROLIF_SPLIT_T) this.splitProlif(e)
+      // teach each new archetype once, shortly after it reaches the field
+      if (e.kind !== 'blast' && !this.taughtKinds.has(e.kind) && e.dist > this.pathLen * 0.06) {
+        this.taughtKinds.add(e.kind)
+        const msg =
+          e.kind === 'escapee'
+            ? 'CD19– escapee — nothing for the CAR to grab'
+            : e.kind === 'bulky'
+              ? 'High-burden blast — heavy HP, and lysing it dumps cytokines'
+              : 'Proliferating blast — lyse it fast or it divides'
+        this.flashText(e.cont.x, e.cont.y - 46, msg, e.kind === 'bulky' ? PAL.bad : PAL.warn)
       }
     }
+  }
+
+  // A proliferating blast that isn't cleared in time buds off a daughter blast (leukaemia grows).
+  private splitProlif(e: Enemy): void {
+    e.split = true
+    this.spawnEnemy('blast', Math.max(8, e.dist - 24)) // a daughter just behind it
+    this.flashText(e.cont.x, e.cont.y - 30, 'divides →', PAL.warn)
+    const puff = this.add.particles(e.cont.x, e.cont.y, 'spark', { speed: { min: 30, max: 90 }, lifespan: 340, scale: { start: 0.6, end: 0 }, quantity: 8, tint: KIND.prolif.tint, blendMode: 'ADD', emitting: false })
+    puff.explode(8)
+    this.time.delayedCall(380, () => puff.destroy())
   }
 
   private updateTowers(dt: number): void {
@@ -738,7 +833,8 @@ export default class CarTRoom extends Phaser.Scene {
     if (!e.alive) return
     e.alive = false
     Audio.sfx('lyse')
-    this.crs = Math.min(100, this.crs + this.cfg!.crsPerKill)
+    const killMul = KIND[e.kind].crsKillMul
+    this.crs = Math.min(100, this.crs + this.cfg!.crsPerKill * killMul)
     this.kills++
     const burst = this.add.particles(e.cont.x, e.cont.y, 'spark', {
       speed: { min: 40, max: 150 },
@@ -751,7 +847,8 @@ export default class CarTRoom extends Phaser.Scene {
     })
     burst.explode(12)
     this.time.delayedCall(440, () => burst.destroy())
-    this.emitCytokines(e.cont.x, e.cont.y, 6) // a lysed blast dumps a burst of cytokines
+    // bulky (high-burden) blasts dump a much bigger cytokine load when they lyse
+    this.emitCytokines(e.cont.x, e.cont.y, e.kind === 'bulky' ? 14 : 6)
     this.tweens.add({ targets: e.cont, scale: 0, alpha: 0, duration: 220, ease: 'Back.in', onComplete: () => e.cont.destroy() })
     this.removeEnemy(e)
   }
@@ -762,11 +859,11 @@ export default class CarTRoom extends Phaser.Scene {
     if (e.cd19) {
       this.integrity -= 12
       this.cd19Through++
-      this.flashText(GOAL_X + 20, LANE_Y - 30, 'CD19+ blast crowds the marrow!', PAL.bad)
+      this.flashText(GOAL.x + 30, GOAL.y - 44, 'CD19+ blast crowds the marrow!', PAL.bad)
     } else {
       this.integrity -= 6
       this.escThrough++
-      this.flashText(GOAL_X + 20, LANE_Y - 30, 'CD19– escapee slipped through', PAL.warn)
+      this.flashText(GOAL.x + 30, GOAL.y - 44, 'CD19– escapee slipped through', PAL.warn)
     }
     this.tweens.add({ targets: this.marrow, fillAlpha: 0.5, duration: 90, yoyo: true })
     this.cameras.main.shake(140, 0.006)
@@ -861,7 +958,10 @@ export default class CarTRoom extends Phaser.Scene {
     if (!isPractice(this.launch)) {
       const c = State.case(CASE2_ID)
       if (!c.roomsCleared.includes('cart')) c.roomsCleared.push('cart')
-      c.complete = true
+      // Act 1 of a two-act case: remission achieved, but NOT cured. A CD19-POSITIVE relapse (loss of
+      // CAR-T persistence) follows in the BiTE act. The Hub routes bed '2' to RelapseRoom while
+      // roomsCleared holds 'cart' but not yet 'bite'; the case completes on the BiTE win.
+      c.complete = false
       c.survivors = this.escThrough
       c.resistance = ['cd19_loss']
       State.save()
@@ -894,7 +994,7 @@ export default class CarTRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 2 — remission. ${this.cfg?.label} CAR-T held; ${this.escThrough} CD19– escapee${this.escThrough === 1 ? '' : 's'} remain. ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Milo’s in remission — the marrow recovered. Keep an eye on his counts.`),
     }).setDepth(62)
   }
 

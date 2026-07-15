@@ -21,6 +21,10 @@ if (onlyIdx >= 0) args.only = process.argv[onlyIdx + 1].split(',').map((s) => s.
 // Shared style so every asset reads as one game: top-down 2.5D, clean clinical palette.
 const STYLE = 'top-down 2.5D pixel art, clean clinical hospital, cohesive limited palette, crisp readable, dark background'
 
+// Side-view style for the Day-1 cold-open ride props (trees, cars, lamps, houses). Warm dawn palette
+// to sit against the peach sky; used with noBg so they come out on clean alpha.
+const SIDE = 'clean side-view pixel art, full side profile, cohesive warm palette (cream, teal, honey wood, sage green, soft dawn tones), crisp readable rounded pixel shapes, gentle shading'
+
 const ASSETS = [
   {
     key: 'tile_floor',
@@ -45,6 +49,152 @@ const ASSETS = [
     path: 'assets/sprites/npc_onc.png',
     size: { width: 48, height: 48 },
     prompt: 'a single nurse character in blue scrubs, seen from a top-down 3/4 view, standing, centered, plain dark background',
+  },
+  // Charge nurse (Nurse Bea) — the lobby greeter you can walk up to. Distinct from npc_onc so she
+  // reads as her own character; top-down 3/4 to match the walkable sprites.
+  {
+    key: 'npc_nurse',
+    path: 'assets/sprites/npc_nurse.png',
+    size: { width: 48, height: 56 },
+    noBg: true, // clean alpha (strip-bg was eating her dark hair → "half bald")
+    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, clear space above the head',
+    prompt:
+      'a single friendly senior charge nurse woman in navy-blue scrubs with a lanyard, neat tied-back dark hair with the whole head fully visible, a warm reassuring look, seen from a top-down 3/4 view, standing full body and centered with headroom',
+  },
+  // Day-1 cold-open cyclist — a SIDE-VIEW sprite (the ride is a side-scroll), on clean alpha. (Chosen
+  // from a batch of candidates; re-run with --force to reroll.)
+  {
+    key: 'cyclist',
+    path: 'assets/sprites/cyclist.png',
+    size: { width: 128, height: 96 },
+    noBg: true,
+    style: 'clean side-view pixel art, cohesive warm palette (cream, teal, honey wood, sage), crisp readable pixel shapes, full side profile',
+    prompt:
+      'a friendly oncologist doctor in a flowing white coat over teal scrubs with short brown hair, riding a city bicycle toward the right, seen in full side profile, legs mid-pedal, a small satchel on the rear rack',
+  },
+  // Drawn mountain-range segments for the cold-open backdrop (overlapped into a range). noBg.
+  {
+    key: 'cx_mtn_a',
+    path: 'assets/sprites/cx_mtn_a.png',
+    size: { width: 256, height: 148 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a distant mountain range segment with several tall snow-capped rocky peaks, soft blue-and-purple dawn haze, layered ridges, side view landscape backdrop, flat base',
+  },
+  {
+    key: 'cx_mtn_b',
+    path: 'assets/sprites/cx_mtn_b.png',
+    size: { width: 256, height: 138 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a distant mountain range segment with a couple of broad snow-dusted peaks and lower foothills, muted lavender and slate dawn haze, side view landscape backdrop, flat base',
+  },
+  // A little dog trotting along — the user loves dogs. Placed roadside in the ride (and the ward).
+  {
+    key: 'cx_dog',
+    path: 'assets/sprites/cx_dog.png',
+    size: { width: 64, height: 48 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a small happy golden-brown dog standing in full side profile facing right, perky ears and a wagging tail, cute and friendly',
+  },
+  // Cold-open ride scenery — drawn side-view props scattered + scrolled through the parallax. All noBg.
+  {
+    key: 'cx_tree_a',
+    path: 'assets/sprites/cx_tree_a.png',
+    size: { width: 112, height: 144 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a lush full round-canopy deciduous tree with a sturdy honey-brown trunk and layered sage-and-green leafy foliage, side view, standing on the ground',
+  },
+  {
+    key: 'cx_tree_b',
+    path: 'assets/sprites/cx_tree_b.png',
+    size: { width: 96, height: 152 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a tall slender poplar-style tree with a narrow rounded leafy top in warm green, a thin brown trunk, side view, standing on the ground',
+  },
+  {
+    key: 'cx_car_a',
+    path: 'assets/sprites/cx_car_a.png',
+    size: { width: 128, height: 72 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a small cute rounded compact city car in warm cherry red with clean windows and round headlights, seen straight from the side, facing right',
+  },
+  {
+    key: 'cx_car_b',
+    path: 'assets/sprites/cx_car_b.png',
+    size: { width: 132, height: 72 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a small cute rounded hatchback city car in soft teal blue with clean windows, seen straight from the side, facing right',
+  },
+  {
+    key: 'cx_lamp',
+    path: 'assets/sprites/cx_lamp.png',
+    size: { width: 56, height: 152 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a single classic curved street lamp post in dark iron with a warm glowing amber lantern at the top, side view, tall and thin',
+  },
+  {
+    key: 'cx_house',
+    path: 'assets/sprites/cx_house.png',
+    size: { width: 176, height: 140 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a cozy small two-storey suburban house with a warm pitched roof, cream and honey-wood walls, a few softly-lit windows and a little chimney, side view',
+  },
+  {
+    key: 'cx_bush',
+    path: 'assets/sprites/cx_bush.png',
+    size: { width: 104, height: 60 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a low rounded leafy green roadside hedge bush, side view, sitting on the ground',
+  },
+  // More town variety (houses shouldn't all look the same) + street furniture for the background.
+  {
+    key: 'cx_house_b',
+    path: 'assets/sprites/cx_house_b.png',
+    size: { width: 168, height: 140 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a cozy small cottage with sage-green walls, a warm red-tiled pitched roof, a little porch and softly-lit windows, side view',
+  },
+  {
+    key: 'cx_house_c',
+    path: 'assets/sprites/cx_house_c.png',
+    size: { width: 148, height: 152 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a narrow tall two-storey townhouse with warm brick-red walls, a grey slate roof, a chimney and small shuttered windows, side view',
+  },
+  {
+    key: 'cx_shop',
+    path: 'assets/sprites/cx_shop.png',
+    size: { width: 164, height: 140 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a small corner bakery shop with a red-and-cream striped awning, a big glowing display window and a little hanging sign, side view',
+  },
+  {
+    key: 'cx_bench',
+    path: 'assets/sprites/cx_bench.png',
+    size: { width: 96, height: 56 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'an empty wooden park bench with dark iron armrests and legs, side view, sitting on the ground',
+  },
+  {
+    key: 'cx_flowers',
+    path: 'assets/sprites/cx_flowers.png',
+    size: { width: 80, height: 52 },
+    noBg: true,
+    style: SIDE,
+    prompt: 'a small low cluster of colourful garden flowers, red yellow and pink blooms with green leaves, side view, sitting on the ground',
   },
 
   // Ward furniture — top-down 3/4 props to replace the procedural placeholders (Stardew-like detail).
@@ -130,13 +280,15 @@ const ASSETS = [
 
 async function exists(p) { try { await access(p); return true } catch { return false } }
 
-async function pixellab(prompt, size) {
+async function pixellab(prompt, size, opts = {}) {
   const key = process.env.PIXELLAB_SECRET
   if (!key) throw new Error('PIXELLAB_SECRET not set in .env')
+  const body = { description: `${prompt}. ${opts.style ?? STYLE}`, image_size: size }
+  if (opts.noBg) body.no_background = true // clean alpha straight out — skips the strip-bg step
   const res = await fetch('https://api.pixellab.ai/v1/generate-image-pixflux', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ description: `${prompt}. ${STYLE}`, image_size: size }),
+    body: JSON.stringify(body),
   })
   if (!res.ok) throw new Error(`PixelLab ${res.status}: ${(await res.text()).slice(0, 500)}`)
   const json = await res.json()
@@ -155,7 +307,7 @@ for (const a of list) {
   if (!args.force && (await exists(out))) { console.log(`· skip ${a.key}`); skipped++; continue }
   try {
     process.stdout.write(`… pixellab ${a.key} `)
-    const png = await pixellab(a.prompt, a.size)
+    const png = await pixellab(a.prompt, a.size, { style: a.style, noBg: a.noBg })
     await mkdir(dirname(out), { recursive: true })
     await writeFile(out, png)
     console.log(`✓ (${(png.length / 1024).toFixed(0)} KB) ${a.path}`)

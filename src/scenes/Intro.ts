@@ -1,8 +1,9 @@
 import Phaser from 'phaser'
-import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
+import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
+import { t, cycleLocale, getLocale, LOCALE_NAMES } from '../i18n'
 
 // Title / load screen (design: set the tone in a few words before the ward). An atmospheric card —
 // drifting cells behind a target motif — with the premise in one line and a way in. Shows Continue
@@ -52,15 +53,15 @@ export default class Intro extends Phaser.Scene {
     // title
     const ty = 200
     const title = this.add
-      .text(tx, ty, 'ONCO-WARD', { fontFamily: FONT, fontSize: '60px', color: css(PAL.cream), fontStyle: 'bold' })
+      .text(tx, ty, t('intro.title'), { fontFamily: FONT, fontSize: '60px', color: css(PAL.cream), fontStyle: 'bold' })
       .setOrigin(0.5)
       .setDepth(2)
     title.setLetterSpacing?.(8)
     this.add.rectangle(tx, ty + 44, 320, 3, PAL.antigen, 0.8).setDepth(2)
 
-    label(this, tx, ty + 74, 'Treat cancer with the mechanisms that actually work.', 18, PAL.cream).setDepth(2)
+    label(this, tx, ty + 74, t('intro.tagline'), 18, PAL.cream).setDepth(2)
     this.add
-      .text(tx, ty + 106, 'Walk the ward, read each case, and match the therapy to the biology —\nthen stay ahead of the resistance as the tumour evolves.', {
+      .text(tx, ty + 106, t('intro.blurb'), {
         fontFamily: FONT,
         fontSize: '14px',
         color: css(PAL.muted),
@@ -74,13 +75,18 @@ export default class Intro extends Phaser.Scene {
     const hasProgress = Object.values(State.data.cases).some((c) => c.briefingDone || c.complete) || State.data.codex.length > 0
     const by = 420
     if (hasProgress) {
-      new Button(this, { x: tx - 132, y: by, w: 244, h: 52, label: '▶ Continue', color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
-      this.newGameBtn = new Button(this, { x: tx + 132, y: by, w: 244, h: 52, label: 'New Game', color: PAL.panel, textColor: PAL.cream, onClick: () => this.onNewGame() })
+      new Button(this, { x: tx - 132, y: by, w: 244, h: 52, label: t('intro.continue'), color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
+      this.newGameBtn = new Button(this, { x: tx + 132, y: by, w: 244, h: 52, label: t('intro.newGame'), color: PAL.panel, textColor: PAL.cream, onClick: () => this.onNewGame() })
     } else {
-      new Button(this, { x: tx, y: by, w: 260, h: 54, label: '▶ Start', color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
+      new Button(this, { x: tx, y: by, w: 260, h: 54, label: t('intro.start'), color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
     }
 
-    label(this, tx, GAME_H - 40, 'WASD / arrows to move  ·  E to interact  ·  a single-player oncology ward', 12, PAL.muted).setDepth(2)
+    label(this, tx, GAME_H - 40, t('intro.controls'), 12, PAL.muted).setDepth(2)
+    this.add
+      .text(GAME_W - 12, GAME_H - 14, t('intro.credit', { version: VERSION }), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
+      .setOrigin(1, 1)
+      .setDepth(2)
+      .setAlpha(0.7)
 
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER).on('down', () => this.enter())
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => this.enter())
@@ -94,10 +100,40 @@ export default class Intro extends Phaser.Scene {
       y: 34,
       w: 100,
       h: 30,
-      label: Audio.muted ? 'Sound: off' : 'Sound: on',
+      label: Audio.muted ? t('common.soundOff') : t('common.soundOn'),
       color: PAL.panel,
       textColor: PAL.cream,
-      onClick: () => mute.setLabel(Audio.toggleMute() ? 'Sound: off' : 'Sound: on'),
+      onClick: () => mute.setLabel(Audio.toggleMute() ? t('common.soundOff') : t('common.soundOn')),
+    })
+
+    // Language switch — cycles EN → DE → FR and restarts the scene so every string re-reads t().
+    new Button(this, {
+      x: 87,
+      y: 70,
+      w: 118,
+      h: 30,
+      label: LOCALE_NAMES[getLocale()],
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => {
+        cycleLocale()
+        this.scene.restart()
+      },
+    })
+
+    // About / credits / feedback / support — quiet corner entry, always reachable from the title.
+    new Button(this, {
+      x: GAME_W - 100,
+      y: 34,
+      w: 168,
+      h: 30,
+      label: 'About · Support ♥',
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => {
+        this.cameras.main.fadeOut(180, 0, 0, 0)
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('AboutRoom', { returnScene: 'Intro' }))
+      },
     })
   }
 
@@ -117,8 +153,13 @@ export default class Intro extends Phaser.Scene {
 
   private enter(): void {
     this.cameras.main.fadeOut(220, 0, 0, 0)
-    // Start in the lobby so the oncologist walks into the hospital.
+    // First playthrough → the Day-1 cold-open (bike ride in), which hands off to the lobby. Once seen
+    // (day1_open marked), skip straight to the lobby so the oncologist just walks into the hospital.
+    const coldOpen = !State.hasBeat('day1_open')
     this.registry.set('hubMode', 'lobby')
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub', { mode: 'lobby' }))
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      if (coldOpen) this.scene.start('Commute')
+      else this.scene.start('Hub', { mode: 'lobby' })
+    })
   }
 }

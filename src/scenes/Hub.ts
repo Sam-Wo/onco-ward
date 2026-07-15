@@ -1,10 +1,15 @@
 import Phaser from 'phaser'
-import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
+import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { CAMPAIGN, caseById } from '../data/campaign'
+import { PATIENT_TALK } from '../data/patients'
+import { caseState, allCasesComplete, dayWorkRemaining, admittableCases, type CaseState } from '../data/schedule'
+import { runDayTransition } from '../systems/dayTransition'
+import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
+import { Dialog, DialogLine } from '../systems/dialog'
 
 // The hospital hub — ONE walkable scene rendered in several modes over full-scene painted backgrounds:
 //   • 'lobby'    — the entrance you walk into first; a door on to the corridor.
@@ -15,7 +20,7 @@ import { Audio } from '../systems/audio'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | 'W' | 'B' | 'C' | 'X' | 'A'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A'
 type StationType = DoorType | '@' | 'N'
 type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB'
 
@@ -25,6 +30,7 @@ interface Door {
   y: number
   name: string
   sign: Phaser.GameObjects.Container
+  state?: CaseState // for case beds: the case's current lifecycle state (cached at build; stable per visit)
 }
 
 const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string }> = {
@@ -43,6 +49,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   '5': { name: 'Greta V. · RLT', color: caseById('nen_sstr')!.color, caseId: 'nen_sstr' },
   '6': { name: 'Mara T. · Surgery', color: caseById('sarcoma_surgery')!.color, caseId: 'sarcoma_surgery' },
   '7': { name: 'Tomas K. · Radiation', color: caseById('pancreatic_rt')!.color, caseId: 'pancreatic_rt' },
+  '8': { name: 'Ravi S. · CML', color: caseById('cml_tki')!.color, caseId: 'cml_tki' },
 }
 
 interface SceneCfg {
@@ -61,8 +68,9 @@ const LOBBY: SceneCfg = {
   bg: 'bg_lobby',
   floor: { x: 70, y: 300, w: 820, h: 178 },
   stations: [
-    { type: 'C', x: 250, y: 312 }, // in front of the painted sliding doors (top-left)
-    { type: '@', x: 470, y: 448 },
+    { type: 'C', x: 250, y: 322 }, // in front of the painted sliding doors (top-left)
+    { type: 'N', x: 700, y: 372 }, // the charge nurse, on the open floor by reception
+    { type: '@', x: 470, y: 424 },
   ],
 }
 
@@ -103,6 +111,7 @@ const WARD_B: SceneCfg = {
     { type: '5', x: 150, y: 288 },
     { type: '6', x: 360, y: 288 },
     { type: '7', x: 560, y: 288 },
+    { type: '8', x: 775, y: 288 },
     { type: 'A', x: 892, y: 300 },
     { type: 'B', x: 66, y: 300 },
     { type: 'N', x: 780, y: 434 },
@@ -121,12 +130,13 @@ export default class Hub extends Phaser.Scene {
   private promptLabel!: Phaser.GameObjects.Text
   private objective!: Phaser.GameObjects.Text
   private activeDoor: Door | null = null
-  private npc!: { x: number; y: number }
+  private npc!: { x: number; y: number; name: string }
   private newGameBtn!: Button
   private muteBtn!: Button
   private resetArmed = false
   private bobT = 0
   private entering = false // brief scripted "walking in" beat in the lobby
+  private beaGreeted = false // lobby: has the doctor checked in with the charge nurse yet this visit?
 
   constructor() {
     super('Hub')
@@ -137,6 +147,7 @@ export default class Hub extends Phaser.Scene {
     this.registry.set('hubMode', this.mode)
     this.doors = []
     this.entering = false
+    this.beaGreeted = false
     this.cameras.main.fadeIn(160, 0, 0, 0)
     const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'wardA' ? WARD_A : this.mode === 'wardB' ? WARD_B : CORRIDOR
     this.buildWorld(cfg)
@@ -144,17 +155,101 @@ export default class Hub extends Phaser.Scene {
     this.setupInput()
 
     const flash = this.registry.get('hubFlash') as string | undefined
-    if (flash) {
-      this.registry.remove('hubFlash')
-      this.toast(flash)
+    if (flash) this.registry.remove('hubFlash')
+
+    // If we just came back from a case we cured, the patient greets us at the bedside first; the
+    // clinical summary toast then follows. (pending is set when a campaign case is entered.)
+    const pending = this.registry.get('hubPendingCase') as string | undefined
+    if (pending) this.registry.remove('hubPendingCase')
+    const winTalk = pending && State.case(pending).complete ? PATIENT_TALK[pending]?.win : undefined
+
+    if (this.mode === 'lobby') {
+      this.beginLobby()
+    } else if (winTalk) {
+      this.entering = true // hold control while the patient thanks us
+      new Dialog(this).run(
+        winTalk,
+        () => {
+          this.entering = false
+          if (flash) this.toast(flash, 3200)
+          this.maybeAdvanceDay() // clearing this case may have finished the day's work
+        },
+        pending ? PATIENT_TALK[pending]?.portrait : undefined,
+      )
+    } else {
+      if (flash) this.toast(flash)
+      this.maybeAdvanceDay()
     }
-    if (this.mode === 'lobby') this.doEntrance()
+
     this.refreshObjective()
     Audio.music('calm') // idempotent; keeps the ward ambience going
   }
 
+  // Play a patient's bedside intro (their worry) then continue; no-op if the case has no lines.
+  private playPatientIntro(caseId: string, then: () => void): void {
+    const talk = PATIENT_TALK[caseId]
+    if (!talk || talk.intro.length === 0) {
+      then()
+      return
+    }
+    this.entering = true // freeze the doctor at the bedside while the patient speaks
+    new Dialog(this).run(talk.intro, then, talk.portrait)
+  }
+
+  // Ward-round day model: once the day's actionable work is done (nothing to admit, no bed to treat
+  // or review), the day turns over — night falls, progress saves, the charge nurse says goodnight and
+  // dawn rises on the next day. When every case is closed, the epilogue plays instead. Only on the
+  // ward, and only when nothing else owns the screen.
+  private maybeAdvanceDay(): void {
+    if (this.mode !== 'wardA' && this.mode !== 'wardB') return
+    if (this.entering) return
+
+    if (allCasesComplete()) {
+      if (State.hasBeat('epilogue')) return
+      this.entering = true
+      runDayTransition(this, {
+        kind: 'epilogue',
+        onDone: () => {
+          this.entering = false
+          State.markBeat('epilogue') // only after it's fully seen, so an interrupted epilogue replays
+          this.refreshObjective()
+        },
+      })
+      return
+    }
+
+    if (dayWorkRemaining()) return // still patients to admit / treat / review today
+
+    // Day's work done and the campaign isn't over → roll into the next day.
+    const toDay = State.day + 1
+    const lastDay = toDay >= Math.max(...CAMPAIGN.map((c) => c.admitDay))
+    this.entering = true
+    runDayTransition(this, {
+      kind: 'rollover',
+      toDay,
+      last: lastDay,
+      onDone: () => {
+        State.advanceDay() // persists the new day (the "Progress saved" cue)
+        // A new morning starts back at the ward hub (by the Tumor Board), not the bedside you ended on —
+        // you go see who's on the board first. The corridor rebuild also matures resistances / new admits.
+        this.registry.set('hubMode', 'corridor')
+        this.enter('Hub', { mode: 'corridor' })
+      },
+    })
+  }
+
+  // Entering the lobby: the doctor just walks in and takes control. No narration fires on its own —
+  // the day's intro comes from the charge nurse, and only when the player walks up and talks to her
+  // (which is also what unlocks the way through to the wards). See talkToBea().
+  private beginLobby(): void {
+    this.registry.remove('fromCommute') // consumed; the greeting is now player-triggered
+    this.entering = true
+    this.doEntrance()
+  }
+
   // The oncologist walks in through the entrance — a short scripted approach before you take control.
-  private doEntrance(): void {
+  // `then` (Day-1 path) runs on arrival and takes over control-release; otherwise control frees here.
+  private doEntrance(then?: () => void): void {
     this.entering = true
     const ty = this.player.y
     this.player.y = ty + 46
@@ -166,11 +261,12 @@ export default class Hub extends Phaser.Scene {
       ease: 'Sine.inOut',
       onUpdate: () => this.player.setScale(PLAYER_SCALE, PLAYER_SCALE * (1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05)),
       onComplete: () => {
-        this.entering = false
         this.player.setScale(PLAYER_SCALE)
+        if (then) then()
+        else this.entering = false
       },
     })
-    this.toast('You arrive for rounds — head in to the wards.', 2800)
+    if (!then) this.toast('You arrive for rounds. Check in with the charge nurse to start.', 3000)
   }
 
   private buildWorld(cfg: SceneCfg): void {
@@ -178,35 +274,75 @@ export default class Hub extends Phaser.Scene {
     this.add.image(0, 0, cfg.bg).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
     this.physics.world.setBounds(cfg.floor.x, cfg.floor.y, cfg.floor.w, cfg.floor.h)
 
+    // Spawn where the player came FROM — the door/bed they last used (set in enter()) — falling back to
+    // the room's default '@' pad. Consumed once so a later ward switch spawns at the pad, not a stale door.
+    const atPad = cfg.stations.find((s) => s.type === '@')
+    const ret = this.registry.get('hubReturnDoor') as StationType | undefined
+    this.registry.remove('hubReturnDoor')
+    const retStation = ret ? cfg.stations.find((s) => s.type === ret) : undefined
+    const spawn = retStation ?? atPad
+
     for (const s of cfg.stations) {
       if (s.type === '@') {
-        this.spawnPlayer(s.x, s.y)
+        continue // spawn is resolved after the loop (may be a return door instead of the pad)
       } else if (s.type === 'N') {
-        this.npc = { x: s.x, y: s.y }
-        this.add.image(s.x, s.y - 10, 'npc_onc').setScale(NPC_SCALE).setDepth(8)
-        this.add.rectangle(s.x, s.y - 32, 70, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(8)
-        label(this, s.x, s.y - 32, 'Dr. Okafor', 10, PAL.muted).setDepth(9)
+        // The roaming colleague: the charge nurse (Nurse Bea) in the lobby, Dr. Okafor on the wards.
+        const who = this.mode === 'lobby' ? { sprite: 'npc_nurse', name: t('story.nurse') } : { sprite: 'npc_onc', name: 'Dr. Okafor' }
+        this.npc = { x: s.x, y: s.y, name: who.name }
+        this.add.image(s.x, s.y - 10, who.sprite).setScale(NPC_SCALE).setDepth(8)
+        // Nameplate sits clear ABOVE the head (the sprite is ~77px tall, so its top is ~s.y-48).
+        this.add.rectangle(s.x, s.y - 58, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
+        label(this, s.x, s.y - 58, who.name, 10, PAL.muted).setDepth(9)
       } else {
         this.makeStation(s.type, s.x, s.y)
+      }
+    }
+
+    if (spawn) {
+      this.spawnPlayer(spawn.x, spawn.y)
+      // A short "stepping back onto the floor" settle when arriving at a return door (not the pad).
+      if (retStation && !this.entering) {
+        const fy = this.player.y
+        this.player.y = fy - 20
+        this.tweens.add({ targets: this.player, y: fy, duration: 320, ease: 'Sine.out' })
       }
     }
   }
 
   // A glowing floor pad + name plate marking an interactable spot in front of a painted door/bed.
+  // Case beds are keyed off the case's day-state: not-yet-referred beds aren't drawn at all; recovering
+  // and relapsing beds get their own colour + plate so the ward reads at a glance.
   private makeStation(type: DoorType, x: number, y: number): void {
     const meta = DOOR_META[type]
-    const locked = meta.caseId ? !State.case(meta.caseId).briefingDone : false
-    const done = meta.caseId ? State.case(meta.caseId).complete : false
-    const color = locked ? PAL.doorLocked : done ? PAL.good : meta.color
+    const st: CaseState | null = meta.caseId ? caseState(meta.caseId) : null
+    if (st === 'locked') return // patient not referred yet — the bed is empty this day
+    // A relapsed patient has been DISCHARGED and readmitted through the Tumor Board — their ward bed is
+    // empty until they're re-presented and re-treated there (so a relapse feels like they left & came back).
+    if (st === 'act2') return
+
+    let color = meta.color
+    let suffix = ''
+    let dim = false
+    if (st === 'admittable') {
+      color = PAL.doorLocked
+      suffix = ' · at the board'
+      dim = true
+    } else if (st === 'pending') {
+      color = PAL.scrub
+      suffix = ' · recovering'
+    } else if (st === 'complete') {
+      color = PAL.good
+    }
+
     const cont = this.add.container(x, y).setDepth(6)
     const pad = this.add.ellipse(0, 0, 44, 22, color, 0.22).setStrokeStyle(2, color, 0.85)
     this.tweens.add({ targets: pad, scaleX: 1.12, scaleY: 1.12, alpha: 0.45, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-    const nm = done ? `${meta.name} ✓` : meta.name
+    const nm = st === 'complete' ? `${meta.name} ✓` : `${meta.name}${suffix}`
     const plateW = nm.length * 6 + 14
     const plate = this.add.rectangle(0, -26, plateW, 16, PAL.ink, 0.9).setStrokeStyle(1, color)
-    const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(locked ? PAL.muted : PAL.cream) }).setOrigin(0.5)
+    const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.cream) }).setOrigin(0.5)
     cont.add([pad, plate, txt])
-    this.doors.push({ type, x, y, name: meta.name, sign: cont })
+    this.doors.push({ type, x, y, name: meta.name, sign: cont, state: st ?? undefined })
   }
 
   private spawnPlayer(x: number, y: number): void {
@@ -263,6 +399,13 @@ export default class Hub extends Phaser.Scene {
       onClick: () => this.muteBtn.setLabel(Audio.toggleMute() ? 'Sound: off' : 'Sound: on'),
     })
     this.muteBtn.setDepth(17)
+
+    // Build version — small + muted, top-right corner, so playtesters can quote what they played.
+    this.add
+      .text(GAME_W - 8, 6, VERSION, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
+      .setOrigin(1, 0)
+      .setDepth(16)
+      .setAlpha(0.7)
   }
 
   private onNewGame(): void {
@@ -283,21 +426,34 @@ export default class Hub extends Phaser.Scene {
   }
 
   private refreshObjective(): void {
-    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
+    if (this.mode === 'lobby') {
+      this.objective.setText(this.beaGreeted ? 'The charge nurse waved you through — head to the wards →' : 'Day one — check in with the charge nurse before you start.')
+      return
+    }
+    const day = State.day
+    const inWard = this.mode === 'wardA' || this.mode === 'wardB'
     let msg: string
-    if (!active) {
+    if (allCasesComplete()) {
       msg = 'Every case cleared. ✓  The ward is quiet — nice work.'
     } else {
-      const p = State.case(active.id)
-      if (!p.briefingDone) {
-        msg = `Case ${active.n} — ${active.patient}  ›  review the case at the Tumor Board.`
-      } else if (active.id === CASE1_ID && p.roomsCleared.includes('mab')) {
-        msg = 'Case 1 — resistance emerging. Return to the Patient Wing and switch to the ADC.'
-      } else {
-        const inWard = this.mode === 'wardA' || this.mode === 'wardB'
+      const act2 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act2')
+      const admit = admittableCases()
+      const act1 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act1')
+      if (act2.length >= 2) {
+        msg = `Day ${day} — two patients are back on the board. Re-present them at the Tumor Board.`
+      } else if (act2.length === 1) {
+        msg =
+          act2[0].id === CASE1_ID
+            ? `Day ${day} — Dana’s back on the board (HER2-low rebiopsy). Re-present her at the Tumor Board.`
+            : `Day ${day} — Milo has relapsed and is back on the board. Re-present him at the Tumor Board.`
+      } else if (admit.length) {
+        msg = `Day ${day} — new admissions on the board. Admit them at the Tumor Board.`
+      } else if (act1.length) {
         msg = inWard
-          ? `Case ${active.n} — ${active.patient} is briefed. Walk to their bed to treat.`
-          : `Case ${active.n} — ${active.patient} is briefed. Patient Wing → Beds ${active.n <= 4 ? '1–4' : '5–7'}.`
+          ? `Day ${day} — treat your admitted patients at the bedside.`
+          : `Day ${day} — your patients are admitted. Head to the Patient Wing →`
+      } else {
+        msg = `Day ${day} — the ward settles. Look in on anyone recovering, then rest for tomorrow.`
       }
     }
     this.objective.setText(msg)
@@ -340,30 +496,66 @@ export default class Hub extends Phaser.Scene {
       }
     }
     this.activeDoor = near
+    const npcNear = !!this.npc && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y) < 46
     if (near) {
       const meta = DOOR_META[near.type]
-      const done = meta.caseId ? State.case(meta.caseId).complete : false
-      const unlocked = this.doorUnlocked(near)
-      this.promptLabel.setText(done ? `Press E — ↻ Replay ${near.name}` : unlocked ? `Press E — ${near.name}` : `${near.name} · review at the board first`)
-      this.promptLabel.setColor(css(unlocked ? PAL.cream : PAL.muted))
+      const st = near.state
+      const who = meta.caseId ? caseById(meta.caseId)?.patient ?? near.name : near.name
+      const beaLock = near.type === 'C' && this.mode === 'lobby' && !this.beaGreeted
+      let text: string
+      let ok: boolean
+      if (beaLock) {
+        text = `${near.name} · speak to the charge nurse first`
+        ok = false
+      } else if (st === 'admittable') {
+        text = `${near.name} · review at the Tumor Board first`
+        ok = false
+      } else if (st === 'complete') {
+        text = `Press E — ↻ Replay ${near.name}`
+        ok = true
+      } else if (st === 'act2') {
+        text = `Press E — ⚠ see ${who}`
+        ok = true
+      } else if (st === 'pending') {
+        text = `Press E — look in on ${who}`
+        ok = true
+      } else {
+        ok = this.doorUnlocked(near) // act1 bed, or a non-case door
+        text = ok ? `Press E — ${near.name}` : `${near.name} · review at the board first`
+      }
+      this.promptLabel.setText(text)
+      this.promptLabel.setColor(css(ok ? PAL.cream : PAL.muted))
       this.prompt.setPosition(Phaser.Math.Clamp(near.x, 90, GAME_W - 90), near.y + 34).setVisible(true)
+    } else if (npcNear && this.npc) {
+      this.promptLabel.setText(`Press E — speak to ${this.npc.name}`).setColor(css(PAL.cream))
+      this.prompt.setPosition(Phaser.Math.Clamp(this.npc.x, 90, GAME_W - 90), this.npc.y + 24).setVisible(true)
     } else {
       this.prompt.setVisible(false)
     }
 
-    if (this.npc) {
-      const dn = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y)
-      if (dn < 42 && Phaser.Input.Keyboard.JustDown(this.keyInteract)) this.talkToNpc()
-    }
+    if (npcNear && Phaser.Input.Keyboard.JustDown(this.keyInteract)) this.talkToNpc()
   }
 
   private doorUnlocked(d: Door): boolean {
     const meta = DOOR_META[d.type]
-    if (meta.caseId) return State.case(meta.caseId).briefingDone
+    if (meta.caseId) {
+      const st = d.state ?? caseState(meta.caseId)
+      // Everything except 'admittable' (review at the board first) and 'locked' (not drawn) is enterable.
+      return st === 'act1' || st === 'act2' || st === 'pending' || st === 'complete'
+    }
     return true
   }
 
+  // A single bedside line from a recovering patient (the day before their disease turns), with their
+  // portrait — a beat of narration so the pending state isn't a silent "nothing happens".
+  private patientLine(caseId: string, text: string): void {
+    this.entering = true
+    const name = caseById(caseId)?.patient ?? ''
+    new Dialog(this).run([{ name, text }], () => (this.entering = false), PATIENT_TALK[caseId]?.portrait)
+  }
+
   private tryInteract(): void {
+    if (this.entering) return // a dialogue (intro / patient / lobby) owns input right now
     const d = this.activeDoor
     if (!d) return
     if (!this.doorUnlocked(d)) {
@@ -391,22 +583,52 @@ export default class Hub extends Phaser.Scene {
         break
       case 'B':
       case 'C':
+        if (this.mode === 'lobby' && !this.beaGreeted) {
+          this.toast('Have a word with the charge nurse before you head through.', 2800)
+          return
+        }
         this.registry.set('hubMode', 'corridor')
         this.enter('Hub', { mode: 'corridor' })
         break
       case 'P': {
-        const c = State.case(CASE1_ID)
-        if (c.complete) this.replay('MabRoom') // replay Dana's mAb game (the ADC is replayable from the Library)
-        else if (c.roomsCleared.includes('mab')) this.enter('AdcRoom')
-        else this.enter('MabRoom')
+        // Two-act case (day-gated): mAb (Act 1) → [overnight] → HER2-low relapse, re-presented at the
+        // Tumor Board (RebiopsyRoom bridge → ADC). 'act2' has no ward bed (discharged), so only act1 /
+        // pending (recovering, the day of treatment) / complete are reachable here.
+        switch (caseState(CASE1_ID)) {
+          case 'complete':
+            this.replay('MabRoom') // replay Dana's mAb game (the ADC is replayable from the Library)
+            break
+          case 'pending':
+            this.patientLine(CASE1_ID, t('story.pending.her2'))
+            break
+          default: // act1
+            this.registry.set('hubPendingCase', CASE1_ID)
+            this.playPatientIntro(CASE1_ID, () => this.enter('MabRoom'))
+        }
         break
       }
-      case '2':
+      case '2': {
+        // Two-act case (day-gated): CAR-T (Act 1) → [overnight] → CD19+ relapse, re-presented at the
+        // Tumor Board (RelapseRoom bridge → BiTE). 'act2' has no ward bed; only act1 / pending / complete here.
+        switch (caseState('bcell_all')) {
+          case 'complete':
+            this.replay('CarTRoom') // finished → replay Act 1 (the BiTE is replayable from the Library)
+            break
+          case 'pending':
+            this.patientLine('bcell_all', t('story.pending.bcell'))
+            break
+          default: // act1
+            this.registry.set('hubPendingCase', 'bcell_all')
+            this.playPatientIntro('bcell_all', () => this.enter('CarTRoom'))
+        }
+        break
+      }
       case '3':
       case '4':
       case '5':
       case '6':
       case '7':
+      case '8':
         this.enterCase(DOOR_META[d.type].caseId!)
         break
     }
@@ -419,31 +641,68 @@ export default class Hub extends Phaser.Scene {
       this.replay(def.entryScene) // finished → replay the minigame in practice mode
       return
     }
-    this.enter(def.entryScene)
+    this.registry.set('hubPendingCase', id) // so the patient can thank us on return
+    this.playPatientIntro(id, () => this.enter(def.entryScene))
+  }
+
+  // Engaging the charge nurse in the lobby: she gives the day's intro (first time) or a quick word
+  // (returning), and — crucially — checking in with her is what opens the way through to the wards.
+  private talkToBea(): void {
+    if (this.entering) return
+    this.entering = true
+    const first = !State.hasBeat('day1_greeted')
+    const lines: DialogLine[] = first
+      ? [
+          { name: t('story.nurse'), text: t('story.day1.l1') },
+          { name: t('story.nurse'), text: t('story.day1.l2') },
+        ]
+      : [{ name: t('story.nurse'), text: t('story.day1.back') }]
+    new Dialog(this).run(
+      lines,
+      () => {
+        this.entering = false
+        if (first) State.markBeat('day1_greeted')
+        this.beaGreeted = true
+        this.refreshObjective()
+        this.toast('The way through to the wards is open →', 2600)
+      },
+      'portrait_bea',
+    )
   }
 
   private talkToNpc(): void {
-    const active = CAMPAIGN.find((cd) => !State.case(cd.id).complete)
+    if (this.mode === 'lobby') {
+      this.talkToBea()
+      return
+    }
+    // Dr. Okafor keys her steer off the most urgent day-state: relapse first, then new admits, then
+    // the patients waiting to be treated, then a quiet "call it a day".
+    const her2 = caseState(CASE1_ID)
+    const bcell = caseState('bcell_all')
+    const admit = admittableCases()
+    const act1 = CAMPAIGN.find((cd) => caseState(cd.id) === 'act1')
     let line: string
-    if (!active) {
+    if (allCasesComplete()) {
       line = '“Board’s clear. Every clone accounted for — go home, doctor.”'
-    } else if (active.id === CASE1_ID) {
-      const c = State.case(CASE1_ID)
-      line = !c.briefingDone
-        ? '“Dana’s panel is up in the Tumor Board. HER2 is loud on this one — start there.”'
-        : !c.roomsCleared.includes('mab')
-          ? '“Trastuzumab first — she’s in the Patient Wing. Antibody on the HER2 receptors, then the NK cells.”'
-          : '“The quiet HER2-low clones regrew. Switch to the ADC — its payload splashes onto the neighbours.”'
+    } else if (her2 === 'act2') {
+      line = '“Dana’s back — a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”'
+    } else if (bcell === 'act2') {
+      line = '“Milo relapsed overnight — his mum brought him straight in. He’s back on the Tumor Board; take a look and we’ll bring in blinatumomab.”'
+    } else if (her2 === 'pending' || bcell === 'pending') {
+      line = '“A couple of them are only a day out from treatment — resting, but I’d look in. These are the ones that come back.”'
+    } else if (admit.length) {
+      line = `“Fresh names on the board this morning — ${admit[0].patient} among them. Admit at the Tumor Board, then treat them here.”`
+    } else if (act1) {
+      line = `“${act1.patient} is prepped in the Patient Wing whenever you’re ready.”`
     } else {
-      const p = State.case(active.id)
-      line = !p.briefingDone
-        ? `“${active.patient}’s case is up on the board — read it, then treat them in the Patient Wing.”`
-        : `“${active.patient} is prepped in the Patient Wing whenever you’re ready.”`
+      line = '“Quiet for now — everyone’s settled. Call it a day, and we’ll see what the morning brings.”'
     }
     this.toast(line, 3200)
   }
 
   private enter(scene: string, data?: object): void {
+    // Remember the door we're stepping through (a room/bed, not a ward switch) so we spawn back at it.
+    if (scene !== 'Hub' && this.activeDoor) this.registry.set('hubReturnDoor', this.activeDoor.type)
     this.cameras.main.fadeOut(160, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, data))
   }

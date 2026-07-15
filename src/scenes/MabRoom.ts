@@ -3,8 +3,10 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
+import { howToCard } from '../ui/howto'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
 // Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind — the
@@ -61,6 +63,7 @@ export default class MabRoom extends Phaser.Scene {
   private adccBtn!: Button
   private ending = false // durable threshold reached; freeze further kills → the rest survive
   private done = false
+  private started = false // held false behind the How-to-play card
 
   // Asteroids-style keyboard pilot: fly + fire antibodies. Mouse drag still works in parallel.
   private pilot!: AsteroidsPilot
@@ -73,11 +76,13 @@ export default class MabRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
+    addExitHatch(this, this.launch)
     this.cells = []
     this.pips = []
     this.killed = 0
     this.flaggedCount = 0
     this.done = false
+    this.started = false
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
@@ -93,6 +98,11 @@ export default class MabRoom extends Phaser.Scene {
     this.buildTray()
     this.setupDragging()
     this.setupKeyboard()
+
+    // Onboarding: hold the field behind the shared How-to-play card until the player hits Begin.
+    howToCard(this, 'mab', () => {
+      this.started = true
+    })
   }
 
   // ---- Asteroids-style keyboard pilot (coexists with the mouse) ----
@@ -117,7 +127,7 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   update(_t: number, delta: number): void {
-    if (!this.pilot) return
+    if (!this.pilot || !this.started) return
     this.pilot.enabled = !this.done
     this.pilot.update(delta / 1000)
     if (Phaser.Input.Keyboard.JustDown(this.keyAdcc) && this.flaggedCount > 0 && !this.ending) this.triggerAdcc()

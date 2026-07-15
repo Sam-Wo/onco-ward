@@ -2,6 +2,8 @@
 // to localStorage. Tracks campaign progress, per-case tumor/clone state, unlocked codex cards,
 // and the difficulty mode. Keep everything here plain data so a save is just JSON.stringify.
 
+import { CAMPAIGN } from '../data/campaign'
+
 export type Difficulty = 'general' | 'attending'
 
 // A resistance flag names *why* a surviving clone resisted — drives the diegetic tooltips and
@@ -22,6 +24,8 @@ export interface SaveData {
   difficulty: Difficulty
   cases: Record<string, CaseProgress>
   codex: string[] // unlocked Mechanism Card ids
+  storyBeats: string[] // narration interludes already played (fire-once day framing / epilogue)
+  day: number // current ward day (1-based); drives which cases are admittable / matured (ward-round model)
 }
 
 const SAVE_KEY = 'tumor-board:save:v1'
@@ -32,7 +36,7 @@ function freshCase(): CaseProgress {
 }
 
 function freshSave(): SaveData {
-  return { version: SAVE_VERSION, difficulty: 'general', cases: {}, codex: [] }
+  return { version: SAVE_VERSION, difficulty: 'general', cases: {}, codex: [], storyBeats: [], day: 1 }
 }
 
 class GameStateStore {
@@ -48,6 +52,20 @@ class GameStateStore {
       if (!raw) return freshSave()
       const parsed = JSON.parse(raw) as SaveData
       if (parsed.version !== SAVE_VERSION) return freshSave()
+      // Backfill fields added after v1 shipped (no version bump — absence is harmless, defaults empty).
+      if (!parsed.storyBeats) parsed.storyBeats = []
+      // `day` (ward-round model) landed after the count-based flow. Backfill it to cover the progress an
+      // existing save already holds, so no admitted/matured bed suddenly reads as 'locked' on first load.
+      if (typeof parsed.day !== 'number') {
+        let d = 1
+        for (const cd of CAMPAIGN) {
+          const c = parsed.cases?.[cd.id]
+          if (!c) continue
+          if (c.complete || c.briefingDone) d = Math.max(d, cd.admitDay)
+          if (cd.resistanceDay && cd.act1Key && c.roomsCleared?.includes(cd.act1Key)) d = Math.max(d, cd.resistanceDay)
+        }
+        parsed.day = d
+      }
       return parsed
     } catch {
       return freshSave()
@@ -89,6 +107,37 @@ class GameStateStore {
 
   hasCodex(id: string): boolean {
     return this.data.codex.includes(id)
+  }
+
+  // --- Story arc: fire-once narration beats (day framing, coffee, epilogue) ---
+
+  hasBeat(id: string): boolean {
+    return this.data.storyBeats.includes(id)
+  }
+
+  markBeat(id: string): boolean {
+    if (this.data.storyBeats.includes(id)) return false
+    this.data.storyBeats.push(id)
+    this.save()
+    return true
+  }
+
+  // How many campaign cases the player has fully completed — the clock the story arc runs on.
+  completedCount(): number {
+    return Object.values(this.data.cases).filter((c) => c.complete).length
+  }
+
+  // --- Ward day (ward-round sequencing model) ---
+
+  get day(): number {
+    return this.data.day
+  }
+
+  // Advance to the next ward day; new first-acts appear and matured resistances surface. Persists.
+  advanceDay(): number {
+    this.data.day += 1
+    this.save()
+    return this.data.day
   }
 }
 

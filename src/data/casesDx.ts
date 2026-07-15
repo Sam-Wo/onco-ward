@@ -69,6 +69,29 @@ const bcellAll = (): Beat[] => [
 
 const melanomaCheckpoint = (): Beat[] => [
   {
+    title: 'The lesion',
+    body:
+      'Sofia points out the changing mole on her shoulder. Up close it breaks every rule: ASYMMETRIC, with an ' +
+      'irregular notched BORDER, several COLOURS at once (tan, brown, black and a patch of blue-grey), and well ' +
+      'over 6 mm across. It is excised for histology.',
+    visual: {
+      kind: 'imaging',
+      spec: {
+        modality: 'Dermatoscopy · schematic',
+        caption: 'Melanoma — asymmetry, an irregular border, and several colours at once (the ABCDE warning signs).',
+        findings: [],
+        image: 'derm_melanoma',
+        legend: [
+          'A — the two halves do not match (asymmetric)',
+          'B — ragged, notched border',
+          'C — several colours: tan, brown, black + blue-grey',
+          'D — diameter well over 6 mm',
+        ],
+      },
+    },
+    explain: 'In plain terms: the mole is lopsided, ragged-edged and many-coloured — the classic warning signs of melanoma.',
+  },
+  {
     title: 'Biopsy & IHC',
     body:
       'The excised lesion shows sheets of atypical melanocytes. Immunostains SOX10, S100 and HMB-45 confirm ' +
@@ -123,10 +146,26 @@ const melanomaCheckpoint = (): Beat[] => [
 
 const crcHcc = (): Beat[] => [
   {
-    title: 'Colonoscopy & biopsy',
+    title: 'Colonoscopy',
     body:
-      'Colonoscopy for iron-deficiency anaemia found an obstructing mass; biopsy shows invasive adenocarcinoma. ' +
-      'The tumour marker CEA is raised — useful as a baseline to track response later.',
+      'Colonoscopy — done for iron-deficiency anaemia — finds the culprit: a fungating, ulcerated mass bulging into ' +
+      'the lumen of the sigmoid colon, friable and bleeding on contact. Biopsies are taken from its edge.',
+    visual: {
+      kind: 'imaging',
+      spec: {
+        modality: 'Colonoscopy',
+        caption: 'Fungating colorectal adenocarcinoma — an ulcerated mass narrowing the bowel lumen.',
+        findings: [],
+        image: 'endo_crc',
+      },
+    },
+    explain: 'In plain terms: the camera inside the bowel finds a bleeding tumour blocking the way.',
+  },
+  {
+    title: 'Biopsy & tumour marker',
+    body:
+      'The biopsy confirms invasive adenocarcinoma. The tumour marker CEA is raised — not diagnostic, but a useful ' +
+      'baseline to track response later.',
     visual: {
       kind: 'labs',
       spec: {
@@ -210,8 +249,12 @@ const nenSstr = (): Beat[] => [
     visual: {
       kind: 'imaging',
       spec: {
-        modality: 'Ga-68-DOTATATE PET/CT',
+        image: 'pet_dotatate',
+        modality: 'Ga-68-DOTATATE PET (MIP)',
         caption: 'Intense SSTR2 uptake — the tumour is receptor-avid → an RLT candidate',
+        orient: 'coronal',
+        legend: ['Bright foci — SSTR2-avid tumour + liver mets', 'Kidneys, spleen, bladder — physiologic uptake'],
+        // Fallback schematic hot-spots (only drawn if the real PET texture fails to load).
         findings: [
           { nx: 0.4, ny: 0.42, r: 0.07, label: 'SSTR-avid primary', hot: true, side: 'left' },
           { nx: 0.62, ny: 0.58, r: 0.045, label: 'Avid nodal deposit', hot: true, side: 'right' },
@@ -296,10 +339,78 @@ const pancreaticRt = (): Beat[] => [
         image: 'ct_pancreas',
         modality: 'CT — pancreatic protocol',
         caption: 'Hypodense pancreatic-head mass encasing the SMA >180° → locally advanced, unresectable → chemoradiation.',
+        orient: 'axial',
+        legend: ['Centre — mass encasing the SMA', 'Back centre — vertebral body', 'Both flanks — kidneys (spare)', 'One side — liver'],
         findings: [],
       },
     },
     explain: 'In plain terms: it has wrapped a major artery, so we aim radiation instead of operating — but its low-oxygen core resists it.',
+  },
+]
+
+const cmlTki = (): Beat[] => [
+  {
+    title: 'Complete blood count',
+    body:
+      'Ravi came in tired, with a heavy fullness under the left ribs — an enlarged spleen. His white count is ' +
+      'strikingly high, but packed with the FULL spectrum of maturing myeloid cells (neutrophils, myelocytes, ' +
+      'metamyelocytes) plus a basophilia — not a wall of blasts. That “left-shifted” myeloid picture with basophilia ' +
+      'is the fingerprint of chronic-phase CML.',
+    visual: {
+      kind: 'labs',
+      spec: {
+        title: 'Complete blood count + differential',
+        rows: [
+          { name: 'White cells (WBC)', value: '184 ×10⁹/L', ref: '4–11', flag: 'high' },
+          { name: 'Myeloid precursors', value: 'left-shifted', ref: 'mature only', flag: 'pos' },
+          { name: 'Basophils', value: '7%', ref: '<2', flag: 'high' },
+          { name: 'Circulating blasts', value: '2%', ref: '<5 (chronic phase)', flag: 'neg' },
+          { name: 'Platelets', value: '512 ×10⁹/L', ref: '150–400', flag: 'high' },
+        ],
+        footnote: 'A vast, MATURING myeloid population with basophilia — myeloproliferative, not a blast crisis.',
+      },
+    },
+    explain: 'In plain terms: the marrow is over-making white cells that still grow up normally — the classic look of chronic-phase CML.',
+  },
+  {
+    title: 'The Philadelphia chromosome',
+    body:
+      'Cytogenetics gives the answer: a reciprocal swap between chromosomes 9 and 22, t(9;22) — the Philadelphia ' +
+      'chromosome. It fuses the BCR gene to ABL1, gluing two genes into one: BCR-ABL1.',
+    visual: {
+      kind: 'labs',
+      spec: {
+        title: 'Cytogenetics / FISH',
+        rows: [
+          { name: 'Karyotype', value: 't(9;22)(q34;q11)', ref: 'normal 46,XY', flag: 'pos' },
+          { name: 'Philadelphia chromosome', value: 'present', ref: 'absent', flag: 'pos' },
+          { name: 'BCR-ABL1 fusion (FISH)', value: 'positive', flag: 'target' },
+        ],
+        footnote: 'One swapped pair of chromosomes fuses two genes into a single driver — BCR-ABL1.',
+      },
+    },
+    explain: 'In plain terms: two chromosomes have traded pieces, gluing two genes into one troublemaker gene.',
+  },
+  {
+    title: 'BCR-ABL1 — the driver, and the target',
+    body:
+      'BCR-ABL1 encodes a tyrosine kinase that is CONSTITUTIVELY ON — it never switches off, so it drives the myeloid ' +
+      'cells to divide relentlessly. Quantitative PCR confirms and quantifies the transcript. Because a single, defined ' +
+      'kinase drives the whole disease, it is the ideal drug target: a tyrosine-kinase inhibitor (TKI) that plugs its ATP ' +
+      'pocket. (Watch for the T315I gatekeeper mutation, which resists imatinib and the 2nd-generation ATP-site drugs.)',
+    visual: {
+      kind: 'labs',
+      spec: {
+        title: 'Molecular — quantitative PCR',
+        rows: [
+          { name: 'BCR-ABL1 transcript (IS)', value: '82% IS', ref: 'goal <0.1%', flag: 'high' },
+          { name: 'Kinase activity', value: 'constitutive', ref: 'regulated', flag: 'pos' },
+          { name: 'Target', value: 'ATP pocket → TKI', flag: 'target' },
+        ],
+        footnote: 'One always-on kinase drives everything → jam its ATP pocket with a TKI.',
+      },
+    },
+    explain: 'In plain terms: one broken “on-switch” protein drives the leukaemia — so we jam that exact switch with a targeted pill.',
   },
 ]
 
@@ -311,4 +422,5 @@ export const caseDx: Record<string, (d: Difficulty) => Beat[]> = {
   nen_sstr: nenSstr,
   sarcoma_surgery: sarcomaSurgery,
   pancreatic_rt: pancreaticRt,
+  cml_tki: cmlTki,
 }

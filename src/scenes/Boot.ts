@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { PAL, TILE } from '../config'
+import { drawMelanomaSchematic } from '../systems/dermSchematic'
 
 // Boot does two jobs, in order:
 //   1. preload() — load any REAL art that exists under /assets (PixelLab PNGs). Nothing there
@@ -24,6 +25,33 @@ const ART_MAP: Record<string, string> = {
   tile_wall: 'assets/tiles/tile_wall.png',
   player: 'assets/sprites/player.png',
   npc_onc: 'assets/sprites/npc_onc.png',
+  npc_nurse: 'assets/sprites/npc_nurse.png', // charge nurse (Nurse Bea) — lobby greeter
+  cyclist: 'assets/sprites/cyclist.png', // side-view cyclist for the Day-1 cold-open ride
+  // Day-1 cold-open ride scenery (side-view sprites scrolled through the parallax)
+  cx_tree_a: 'assets/sprites/cx_tree_a.png',
+  cx_tree_b: 'assets/sprites/cx_tree_b.png',
+  cx_car_a: 'assets/sprites/cx_car_a.png',
+  cx_car_b: 'assets/sprites/cx_car_b.png',
+  cx_lamp: 'assets/sprites/cx_lamp.png',
+  cx_house: 'assets/sprites/cx_house.png',
+  cx_house_b: 'assets/sprites/cx_house_b.png',
+  cx_house_c: 'assets/sprites/cx_house_c.png',
+  cx_shop: 'assets/sprites/cx_shop.png',
+  cx_bench: 'assets/sprites/cx_bench.png',
+  cx_bush: 'assets/sprites/cx_bush.png',
+  cx_flowers: 'assets/sprites/cx_flowers.png',
+  cx_mtn_a: 'assets/sprites/cx_mtn_a.png', // pixel-drawn snow-capped mountain ranges (distant parallax)
+  cx_mtn_b: 'assets/sprites/cx_mtn_b.png',
+  cx_dog: 'assets/sprites/cx_dog.png', // a roadside dog on the ride (and a ward therapy dog, later)
+  // patient bust portraits (PixelLab pixflux, transparent) shown in the bedside Dialog box
+  portrait_dana: 'assets/sprites/portrait_dana.png',
+  portrait_milo: 'assets/sprites/portrait_milo.png',
+  portrait_sofia: 'assets/sprites/portrait_sofia.png',
+  portrait_arun: 'assets/sprites/portrait_arun.png',
+  portrait_greta: 'assets/sprites/portrait_greta.png',
+  portrait_mara: 'assets/sprites/portrait_mara.png',
+  portrait_tomas: 'assets/sprites/portrait_tomas.png',
+  portrait_bea: 'assets/sprites/portrait_bea.png', // charge nurse bust for the dialog box
   // ward furniture (pixel-art props, background-stripped)
   prop_bed: 'assets/props/prop_bed.png',
   prop_plant: 'assets/props/prop_plant.png',
@@ -41,6 +69,9 @@ const ART_MAP: Record<string, string> = {
   // Radiology (Imagen-generated greyscale scans) shown in the ImagingViewer.
   mri_sarcoma: 'assets/imaging/mri_sarcoma.png',
   ct_pancreas: 'assets/imaging/ct_pancreas.png',
+  pet_dotatate: 'assets/imaging/pet_dotatate.png', // real Ga-68-DOTATATE PET MIP (RLT case) — replaces the schematic
+  endo_crc: 'assets/imaging/endo_crc.png', // real colonoscopy of a fungating colorectal adenocarcinoma (CRC case)
+  // derm_melanoma is NOT a file — it is drawn procedurally as an ABCDE schematic (see drawMelanomaSchematic).
   // Full-scene painted room backgrounds (Imagen; the sibling project's art direction).
   bg_ward: 'assets/backgrounds/bg_ward.png',
   bg_corridor: 'assets/backgrounds/bg_corridor.png',
@@ -49,6 +80,7 @@ const ART_MAP: Record<string, string> = {
   bg_tumorboard: 'assets/backgrounds/bg_tumorboard.png',
   bg_library: 'assets/backgrounds/bg_library.png',
   bg_pharmacy: 'assets/backgrounds/bg_pharmacy.png',
+  bg_commute: 'assets/backgrounds/bg_commute.png', // exterior establishing shot for the Day-1 cold-open
 }
 
 export default class Boot extends Phaser.Scene {
@@ -67,6 +99,14 @@ export default class Boot extends Phaser.Scene {
 
   create(): void {
     this.makePlaceholders()
+    drawMelanomaSchematic(this) // ABCDE dermatoscopy schematic for the melanoma briefing
+    // Dev-only URL entry: #dev opens the launcher; #<SceneKey> boots straight into that scene in
+    // practice mode (e.g. localhost:5177/#CarTRoom). Stripped from the shipped build.
+    if (import.meta.env.DEV) {
+      const hash = location.hash.replace(/^#/, '')
+      if (hash === 'dev') return void this.scene.start('DevMenu')
+      if (hash && this.game.scene.getScene(hash)) return void this.scene.start(hash, { practice: true, returnScene: 'DevMenu' })
+    }
     this.scene.start('Intro')
   }
 

@@ -6,6 +6,10 @@ export const GAME_W = 960
 export const GAME_H = 540
 export const TILE = 32 // hub tile size (px)
 
+// Build version — shown small on the title + ward so playtesters can quote what they played.
+// Bump this on every deploy (kept in step with package.json "version").
+export const VERSION = 'v0.5.0'
+
 // Palette (LOCKED). A calm 2.5D hospital — cool clinical teals and slate, warm human accents,
 // and vivid magenta tumor biology so clone blobs pop against the ward.
 export const PAL = {

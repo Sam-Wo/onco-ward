@@ -302,21 +302,49 @@ export class GeneScape {
     if (highlight) s.tweens.add({ targets: box, alpha: { from: 0.5, to: 0.2 }, duration: 700, yoyo: true, repeat: -1 })
   }
 
-  // One cell that pinches into two daughters, resets, and repeats — the visible proliferation.
+  // A cell that doubles again and again — 1 → 2 → 4 → 8 — so exponential proliferation is felt, not
+  // just stated. Each generation is a row that buds from the one above it (cells shrink so the whole
+  // cascade fits the column), then the tree resets and grows again.
   private divisionLoop(c: Phaser.GameObjects.Container, cx: number, cy: number, accent: number): void {
     const s = this.scene
-    const left = s.add.circle(cx, cy, 16, accent, 0.85).setStrokeStyle(2, PAL.cream, 0.5).setDepth(3)
-    const right = s.add.circle(cx, cy, 16, accent, 0.85).setStrokeStyle(2, PAL.cream, 0.5).setDepth(3)
-    c.add([left, right])
+    const GENS = 4 // 1, 2, 4, 8 — three rounds of doubling
+    const rowY = [cy - 64, cy - 26, cy + 14, cy + 56]
+    const rowR = [15, 11, 8, 6]
+    const rowSpread = [0, 34, 80, 122]
+    const rows: Phaser.GameObjects.Arc[][] = []
+    for (let g = 0; g < GENS; g++) {
+      const n = 1 << g // 1, 2, 4, 8
+      const arr: Phaser.GameObjects.Arc[] = []
+      for (let i = 0; i < n; i++) {
+        const x = n === 1 ? cx : cx - rowSpread[g] / 2 + (i / (n - 1)) * rowSpread[g]
+        const cell = s.add.circle(x, rowY[g], rowR[g], accent, 0.85).setStrokeStyle(1.5, PAL.cream, 0.5).setDepth(3)
+        arr.push(cell)
+        c.add(cell)
+      }
+      rows.push(arr)
+    }
+    const STEP = 620
     const run = () => {
-      left.setPosition(cx, cy).setScale(1)
-      right.setPosition(cx, cy).setScale(1).setAlpha(0)
-      s.tweens.add({ targets: right, alpha: 0.85, duration: 200 })
-      s.tweens.add({ targets: left, x: cx - 19, duration: 900, ease: 'Back.out' })
-      s.tweens.add({ targets: right, x: cx + 19, duration: 900, ease: 'Back.out' })
+      rows.forEach((row) =>
+        row.forEach((cell) => {
+          s.tweens.killTweensOf(cell)
+          cell.setVisible(false).setScale(1).setAlpha(0.85)
+        }),
+      )
+      rows[0][0].setVisible(true)
+      s.tweens.add({ targets: rows[0][0], scale: { from: 0.4, to: 1 }, duration: 300, ease: 'Back.out' })
+      for (let g = 1; g < GENS; g++) {
+        s.time.delayedCall(g * STEP, () => {
+          rows[g - 1].forEach((p) => s.tweens.add({ targets: p, scale: { from: 1, to: 1.28 }, duration: 150, yoyo: true }))
+          rows[g].forEach((cell) => {
+            cell.setVisible(true).setScale(0.35)
+            s.tweens.add({ targets: cell, scale: 1, duration: 300, ease: 'Back.out' })
+          })
+        })
+      }
     }
     run()
-    s.time.addEvent({ delay: 1700, loop: true, callback: run })
+    s.time.addEvent({ delay: GENS * STEP + 1500, loop: true, callback: run })
   }
 
   // ---- CD19-style antigen loss: surface target fading away ----
