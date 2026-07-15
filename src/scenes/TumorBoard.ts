@@ -170,7 +170,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.push(bg)
     this.entryObjs.push(this.add.rectangle(left + 5, cy, 6, h - 22, accent).setDepth(3))
 
-    // Portrait bust (guarded — Ravi's portrait isn't in the loaded set; his row falls back to text-only).
+    // Portrait bust (guarded — falls back to text-only if a patient's portrait texture isn't loaded).
     let textX = left + 24
     const talk = PATIENT_TALK[def.id]
     if (talk && this.textures.exists(talk.portrait)) {

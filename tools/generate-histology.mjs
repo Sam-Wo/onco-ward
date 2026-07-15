@@ -84,6 +84,28 @@ const ASSETS = [
       'smooth chromatin and only a thin rim of pale blue-grey cytoplasm. The bold deep-purple blast ' +
       'nuclei stand out dramatically against the salmon-pink red-cell background',
   },
+  // CML chronic-phase smear candidates — the OPPOSITE picture to B-ALL: not a wall of big blasts but a
+  // busy, hypercellular field of small-to-medium maturing granulocytes at every stage + basophilia.
+  // Colour-dominant (salmon-pink RBCs + many deep-purple lobed nuclei). Positive-only wording (no
+  // "avoid"/"not" clauses — the :predict endpoint would render those words). Generate 1/2/3, pick one.
+  ...[1, 2, 3].map((n) => ({
+    key: `smear_cml_${n}`,
+    aspect: '4:3',
+    path: `assets/histology/smear_cml_${n}.png`,
+    style:
+      'high-resolution brightfield microscopy of a Wright-Giemsa stained peripheral blood smear, ' +
+      'oil-immersion high magnification, sharp focus, a thin monolayer of dispersed individual blood ' +
+      'cells spread on a glass slide, realistic haematology-atlas quality',
+    prompt:
+      'Peripheral blood smear of chronic-phase chronic myeloid leukaemia (CML), Wright-Giemsa stained. ' +
+      'A SEA OF PALE SALMON-PINK red blood cells fills the background, and scattered densely across the ' +
+      'whole field are MANY MATURE and MATURING GRANULOCYTES: neutrophils with segmented, multi-lobed ' +
+      'DEEP-PURPLE nuclei and pale pink cytoplasm; slightly earlier myelocytes and metamyelocytes with ' +
+      'rounder purple nuclei and more blue-grey cytoplasm; and several distinctive BASOPHILS packed with ' +
+      'COARSE DARK BLUE-BLACK granules. The white cells are numerous, small-to-medium sized, and varied ' +
+      'in nuclear shape — a full spectrum of maturing granulocytes — giving a busy, hypercellular smear ' +
+      'dominated by many purple-nucleated granulocytes crowding the salmon-pink red-cell background',
+  })),
   {
     // Radiology, not microscopy — its own greyscale style. Realism cues: circular limb cross-section,
     // central bone, a discrete mass. Keeping it a clean axial slice stops Imagen drifting to a full-body render.

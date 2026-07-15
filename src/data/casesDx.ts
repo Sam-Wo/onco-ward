@@ -350,6 +350,20 @@ const pancreaticRt = (): Beat[] => [
 
 const cmlTki = (): Beat[] => [
   {
+    title: 'Peripheral blood smear',
+    body:
+      'First, a look down the microscope. Ravi’s smear is crowded — a salmon-pink sea of red cells packed with ' +
+      'FAR TOO MANY white cells of the myeloid line, caught at every stage of maturation: segmented neutrophils, ' +
+      'earlier myelocytes and metamyelocytes, and a scattering of dark-granuled BASOPHILS. Not a wall of blasts — ' +
+      'a teeming, still-maturing myeloid population. That is chronic-phase CML spilling into the blood.',
+    visual: {
+      kind: 'slide',
+      texture: 'smear_cml',
+      caption: 'Wright–Giemsa peripheral smear — a hypercellular, left-shifted myeloid population with basophilia.',
+    },
+    explain: 'In plain terms: the blood is flooded with white cells at every stage of growing up — the classic look of chronic-phase CML.',
+  },
+  {
     title: 'Complete blood count',
     body:
       'Ravi came in tired, with a heavy fullness under the left ribs — an enlarged spleen. His white count is ' +

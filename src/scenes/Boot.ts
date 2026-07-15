@@ -51,6 +51,7 @@ const ART_MAP: Record<string, string> = {
   portrait_greta: 'assets/sprites/portrait_greta.png',
   portrait_mara: 'assets/sprites/portrait_mara.png',
   portrait_tomas: 'assets/sprites/portrait_tomas.png',
+  portrait_ravi: 'assets/sprites/portrait_ravi.png',
   portrait_bea: 'assets/sprites/portrait_bea.png', // charge nurse bust for the dialog box
   // ward furniture (pixel-art props, background-stripped)
   prop_bed: 'assets/props/prop_bed.png',
@@ -66,6 +67,7 @@ const ART_MAP: Record<string, string> = {
   ihc_her2_0: 'assets/histology/ihc_her2_0.png',
   he_breast: 'assets/histology/he_breast_carcinoma.png',
   smear_ball: 'assets/histology/smear_ball.png',
+  smear_cml: 'assets/histology/smear_cml.png', // chronic-phase CML peripheral smear (Ravi)
   // Radiology (Imagen-generated greyscale scans) shown in the ImagingViewer.
   mri_sarcoma: 'assets/imaging/mri_sarcoma.png',
   ct_pancreas: 'assets/imaging/ct_pancreas.png',
