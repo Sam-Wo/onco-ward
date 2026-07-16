@@ -26,6 +26,7 @@ const ART_MAP: Record<string, string> = {
   player: 'assets/sprites/player.png',
   npc_onc: 'assets/sprites/npc_onc.png',
   npc_nurse: 'assets/sprites/npc_nurse.png', // charge nurse (Nurse Bea) - lobby greeter
+  npc_mum: 'assets/sprites/npc_mum.png', // Milo's mum - family-member cutscene
   cyclist: 'assets/sprites/cyclist.png', // side-view cyclist for the Day-1 cold-open ride
   // Day-1 cold-open ride scenery (side-view sprites scrolled through the parallax)
   cx_tree_a: 'assets/sprites/cx_tree_a.png',
@@ -53,6 +54,7 @@ const ART_MAP: Record<string, string> = {
   portrait_tomas: 'assets/sprites/portrait_tomas.png',
   portrait_ravi: 'assets/sprites/portrait_ravi.png',
   portrait_bea: 'assets/sprites/portrait_bea.png', // charge nurse bust for the dialog box
+  portrait_milomum: 'assets/sprites/portrait_milomum.png', // Milo's mum bust (family cutscene)
   // ward furniture (pixel-art props, background-stripped)
   prop_bed: 'assets/props/prop_bed.png',
   prop_plant: 'assets/props/prop_plant.png',
@@ -96,6 +98,7 @@ const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
   player: { frames: 4, fps: 8 }, // the doctor
   npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor (ward colleague)
   npc_nurse: { frames: 4, fps: 8 }, // Nurse Bea
+  npc_mum: { frames: 4, fps: 8 }, // Milo's mum (walks up in her cutscene)
 }
 
 export default class Boot extends Phaser.Scene {

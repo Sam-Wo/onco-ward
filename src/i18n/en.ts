@@ -175,6 +175,18 @@ export const en = {
   // Only the morning CARD is shown at dawn now (no spoken line); the day's first words come from the
   // charge nurse back in the lobby (story.day1.back), so the transition doesn't double the greeting.
   'story.dawn.title': 'Day {n} · morning',
+
+  // --- Milo's mum: a family-member cutscene. She walks up to the doctor on the ward.
+  // Beat 1 (pre) catches you just before Milo's first treatment; beat 2 (post) after he's cured.
+  // The "bad cells lost" line calls back to Milo's own win line. Doctor's replies stay faceless (NO_PORTRAIT).
+  'story.mum.name': 'Milo’s mum',
+  'story.mum.pre1': 'Doctor - sorry, have you got a second? I’m Milo’s mum. They said you’re the one taking him in today. The one who fixes up his own blood cells to go after it.',
+  'story.mum.pre2': 'He’s nine. He still sleeps with the landing light on. I shan’t fall apart on you, I promise - I just need you to be straight with me. Is this going to work?',
+  'story.mum.predoc': 'I won’t dress it up for you. It’s a serious illness, and I won’t promise you a number. But it’s a good plan, aimed right at his leukaemia, and I’ll look after him like he’s my own. Go and sit with him - I’ll come and find you the moment there’s anything to tell.',
+  'story.mum.post1': 'The nurse told me his counts came back clean. I made her say it twice. He’s sat up in bed asking for chips and he won’t stop talking.',
+  'story.mum.post2': 'I haven’t the words, doctor. You gave me my boy back. He made me promise to tell you - the bad cells lost.',
+  'story.mum.postdoc': 'He did the hard part, honestly. Go on in - he’s asking for you.',
+
   // Bedside "recovering" lines - a two-act patient the day after their first treatment, before it turns.
   'story.pending.her2': '“The first scan looked brighter. You saw it too, didn’t you? I’m just so tired again. They’ve sent off another biopsy…”',
   'story.pending.bcell': '“I feel okay! Honest. The nurse keeps taking my blood, though. That means something’s wrong, doesn’t it?”',

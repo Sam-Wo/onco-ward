@@ -9,7 +9,7 @@ import { runDayTransition } from '../systems/dayTransition'
 import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { Dialog, DialogLine } from '../systems/dialog'
+import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 
 // The hospital hub - ONE walkable scene rendered in several modes over full-scene painted backgrounds:
 //   • 'lobby' - the entrance you walk into first; a door on to the corridor.
@@ -174,9 +174,14 @@ export default class Hub extends Phaser.Scene {
       new Dialog(this).run(
         winTalk,
         () => {
-          this.entering = false
-          if (flash) this.toast(flash, 3200)
-          this.maybeAdvanceDay() // clearing this case may have finished the day's work
+          const done = () => {
+            this.entering = false
+            if (flash) this.toast(flash, 3200)
+            this.maybeAdvanceDay() // clearing this case may have finished the day's work
+          }
+          // Once Milo's arc is finished, his mum comes to find the doctor after his own thank-you (once).
+          if (pending === 'bcell_all' && State.markBeat('mum:milo:post')) this.playMumScene('post', done)
+          else done()
         },
         pending ? PATIENT_TALK[pending]?.portrait : undefined,
       )
@@ -308,6 +313,43 @@ export default class Hub extends Phaser.Scene {
   // A single spoken line from the charge nurse (her portrait), as a Promise for the scripted cut.
   private sayBea(text: string): Promise<void> {
     return new Promise((resolve) => new Dialog(this).run([{ name: t('story.nurse'), text }], () => resolve(), 'portrait_bea'))
+  }
+
+  // A family-member cutscene: Milo's mum walks onto the ward, comes to the doctor at the bedside and
+  // says her piece, then steps away. Beat 'pre' catches you before his first treatment (frightened);
+  // beat 'post' after he's cured (grateful, calling back to Milo's own "the bad cells lost"). Her lines
+  // use her bust; the doctor's replies stay faceless (NO_PORTRAIT), matching the relapse cutscenes.
+  // Presentation only - control is already frozen by the caller; `then` runs once she's gone.
+  private async playMumScene(beat: 'pre' | 'post', then: () => void): Promise<void> {
+    this.entering = true
+    this.prompt.setVisible(false)
+    const lane = Phaser.Math.Clamp(this.player.y, 300, 464)
+    // She enters from whichever side edge the doctor isn't near, and leaves that way again.
+    const fromLeft = this.player.x > GAME_W / 2
+    const edgeX = fromLeft ? -50 : GAME_W + 50
+    const mumTex = this.anims.exists('npc_mum_walk') ? 'npc_mum_walk' : 'npc_mum'
+    const mum = this.add.sprite(edgeX, lane, mumTex, 0).setDepth(11)
+    const mumScale = CHAR_H / mum.height // match the doctor's on-screen height (art sizes differ)
+    mum.setScale(mumScale)
+    await this.walkSprite(mum, this.player.x + (fromLeft ? -80 : 80), lane, 950, mumScale)
+    mum.setFlipX(this.player.x < mum.x) // turn to face the doctor
+    const name = t('story.mum.name')
+    const lines: DialogLine[] =
+      beat === 'pre'
+        ? [
+            { name, text: t('story.mum.pre1') },
+            { name, text: t('story.mum.pre2') },
+            { name: t('story.you'), text: t('story.mum.predoc'), portrait: NO_PORTRAIT },
+          ]
+        : [
+            { name, text: t('story.mum.post1') },
+            { name, text: t('story.mum.post2') },
+            { name: t('story.you'), text: t('story.mum.postdoc'), portrait: NO_PORTRAIT },
+          ]
+    await new Promise<void>((resolve) => new Dialog(this).run(lines, () => resolve(), 'portrait_milomum'))
+    await this.walkSprite(mum, edgeX, lane, 900, mumScale) // she steps back out the way she came
+    mum.destroy()
+    then()
   }
 
   // Entering the lobby: the doctor just walks in and takes control. No narration fires on its own - 
@@ -711,9 +753,13 @@ export default class Hub extends Phaser.Scene {
           case 'pending':
             this.patientLine('bcell_all', t('story.pending.bcell'))
             break
-          default: // act1
+          default: {
+            // act1: before his very first treatment, his mum catches the doctor at the bedside (once).
             this.registry.set('hubPendingCase', 'bcell_all')
-            this.playPatientIntro('bcell_all', () => this.enter('CarTRoom'))
+            const go = () => this.playPatientIntro('bcell_all', () => this.enter('CarTRoom'))
+            if (State.markBeat('mum:milo:pre')) this.playMumScene('pre', go)
+            else go()
+          }
         }
         break
       }
