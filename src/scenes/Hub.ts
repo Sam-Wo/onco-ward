@@ -61,7 +61,8 @@ interface SceneCfg {
 // Every character renders to the SAME on-screen height (CHAR_H), so the doctor and the nurses read as
 // the same height regardless of their source art. The art sizes differ (doctor 48px tall, nurse 56px),
 // so a shared SCALE factor would make them different heights; scale each sprite by CHAR_H / its own
-// texture height instead. PLAYER_SCALE is the doctor's factor (48px art), used by the walk bob.
+// texture height instead. The doctor's LIVE scale is this.playerScale (computed from its sprite height
+// in spawnPlayer, so any art size works); PLAYER_SCALE is only the initial default.
 const CHAR_H = 120
 const PLAYER_SCALE = CHAR_H / 48
 
@@ -124,6 +125,7 @@ const WARD_B: SceneCfg = {
 export default class Hub extends Phaser.Scene {
   private mode: Mode = 'corridor'
   private player!: Phaser.Physics.Arcade.Sprite
+  private playerScale = PLAYER_SCALE // the doctor's live on-screen scale; set from the sprite height in spawnPlayer
   private doors: Door[] = []
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private keyWASD!: Record<string, Phaser.Input.Keyboard.Key>
@@ -257,7 +259,7 @@ export default class Hub extends Phaser.Scene {
     await this.walkSprite(bea, Math.max(this.player.x - 78, 150), lane, 950, beaScale)
     await this.sayBea(t('story.dusk.fetch'))
     // She turns and leads back the way she came; the doctor falls in a step behind her.
-    this.walkSprite(this.player, 74, lane, 1500, PLAYER_SCALE)
+    this.walkSprite(this.player, 74, lane, 1500, this.playerScale)
     await this.walkSprite(bea, -60, lane, 1400, beaScale)
     bea.destroy()
     arrived() // the break-room image (depth 848) fades in over the emptied ward
@@ -329,9 +331,9 @@ export default class Hub extends Phaser.Scene {
       y: ty,
       duration: 1000,
       ease: 'Sine.inOut',
-      onUpdate: () => this.player.setScale(PLAYER_SCALE, PLAYER_SCALE * (1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05)),
+      onUpdate: () => this.player.setScale(this.playerScale, this.playerScale * (1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05)),
       onComplete: () => {
-        this.player.setScale(PLAYER_SCALE)
+        this.player.setScale(this.playerScale)
         if (then) then()
         else this.entering = false
       },
@@ -417,16 +419,17 @@ export default class Hub extends Phaser.Scene {
   }
 
   private spawnPlayer(x: number, y: number): void {
-    // Use the doctor's walk sheet if one is present (frame 0 = idle); else the static bust. Either way
-    // the on-screen height is normalized (CHAR_H) so it matches the NPCs.
+    // Use the doctor's walk sheet if one is present (frame 0 = idle); else the static sprite. Scale is
+    // derived from the sprite's own height so any art size renders at the shared CHAR_H (matches the NPCs).
     const animated = this.anims.exists('player_walk')
     this.player = this.physics.add.sprite(x, y, animated ? 'player_walk' : 'player', 0).setDepth(10)
-    this.player.setScale(animated ? CHAR_H / this.player.height : PLAYER_SCALE)
+    this.playerScale = CHAR_H / this.player.height
+    this.player.setScale(this.playerScale)
     this.player.setCollideWorldBounds(true)
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    // Feet box near the bottom-centre. The 48px static sprite and the 64px walk frame need different boxes.
+    // Feet box near the bottom-centre. The 64px walk frame and the 48x56 static sprite need different boxes.
     if (animated) body.setSize(22, 16).setOffset(21, 44)
-    else body.setSize(18, 14).setOffset(15, 28)
+    else body.setSize(16, 12).setOffset(16, 42)
   }
 
   private setupInput(): void {
@@ -570,11 +573,11 @@ export default class Hub extends Phaser.Scene {
     } else if (moving) {
       this.bobT += delta
       const s = Math.sin(this.bobT * 0.02)
-      this.player.setScale(PLAYER_SCALE * (1 + Math.abs(s) * 0.04), PLAYER_SCALE * (1 - Math.abs(s) * 0.06))
+      this.player.setScale(this.playerScale * (1 + Math.abs(s) * 0.04), this.playerScale * (1 - Math.abs(s) * 0.06))
       this.player.setRotation(s * 0.05)
     } else if (this.bobT !== 0) {
       this.bobT = 0
-      this.player.setScale(PLAYER_SCALE).setRotation(0)
+      this.player.setScale(this.playerScale).setRotation(0)
     }
 
     let near: Door | null = null

@@ -38,11 +38,17 @@ const ASSETS = [
     size: { width: 32, height: 32 },
     prompt: 'hospital wall block tile, light clinical grey-blue wall panel with a subtle top highlight bevel',
   },
+  // The walkable doctor. Uses Nurse Bea's recipe (noBg clean alpha, full-body head-to-toe style, taller
+  // headroom canvas) since a terser 48x48 pass read as flat. Wardrobe kept coherent with the cyclist:
+  // white coat + teal scrubs + short brown hair.
   {
     key: 'player',
     path: 'assets/sprites/player.png',
-    size: { width: 48, height: 48 },
-    prompt: 'a single oncologist doctor character in a white coat over teal scrubs, short brown hair, seen from a top-down 3/4 view, standing, centered, plain dark background',
+    size: { width: 48, height: 56 },
+    noBg: true,
+    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, clear space above the head',
+    prompt:
+      'a single friendly oncologist doctor in a crisp open white coat over teal scrubs, a stethoscope around the neck, neat short brown hair with the whole head fully visible, a warm confident look, seen from a top-down 3/4 view, standing full body and centered with headroom',
   },
   {
     key: 'npc_onc',
