@@ -86,6 +86,18 @@ const ART_MAP: Record<string, string> = {
   bg_breakroom: 'assets/backgrounds/bg_breakroom.png', // end-of-day staff break room (day-rollover interlude)
 }
 
+// Optional walk-cycle spritesheets (task #60). Convention: assets/sprites/<key>_walk.png is a HORIZONTAL
+// strip of square WALK_CELL x WALK_CELL frames (PixelLab's 64 canvas; on-screen height is normalized by
+// Hub.CHAR_H, so the cell size need not match the static sprite's). Drop a matching sheet in and the
+// character animates when it moves; with no sheet the ward falls back to the static sprite + squash bob.
+// Idle uses frame 0. Keep the standing pose readable as frame 0 so a stopped character looks right.
+const WALK_CELL = 64
+const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
+  player: { frames: 4, fps: 8 }, // the doctor
+  npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor (ward colleague)
+  npc_nurse: { frames: 4, fps: 8 }, // Nurse Bea
+}
+
 export default class Boot extends Phaser.Scene {
   constructor() {
     super('Boot')
@@ -98,10 +110,18 @@ export default class Boot extends Phaser.Scene {
       const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
       if (hit) this.load.image(key, hit[1])
     }
+    // Optional walk-cycle sheets: loaded as spritesheets only when the art is actually present.
+    for (const key of Object.keys(WALK_SHEETS)) {
+      const suffix = `assets/sprites/${key}_walk.png`
+      const webp = suffix.replace(/\.png$/i, '.webp')
+      const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
+      if (hit) this.load.spritesheet(`${key}_walk`, hit[1], { frameWidth: WALK_CELL, frameHeight: WALK_CELL })
+    }
   }
 
   create(): void {
     this.makePlaceholders()
+    this.registerWalkAnims()
     drawMelanomaSchematic(this) // ABCDE dermatoscopy schematic for the melanoma briefing
     // Dev-only URL entry: #dev opens the launcher; #<SceneKey> boots straight into that scene in
     // practice mode (e.g. localhost:5177/#CarTRoom). Stripped from the shipped build.
@@ -111,6 +131,20 @@ export default class Boot extends Phaser.Scene {
       if (hash && this.game.scene.getScene(hash)) return void this.scene.start(hash, { practice: true, returnScene: 'DevMenu' })
     }
     this.scene.start('Intro')
+  }
+
+  // Register a looping walk anim for every character whose _walk sheet actually loaded. No-op when the
+  // art is absent, so the ward keeps its static-sprite + squash-bob fallback (see Hub).
+  private registerWalkAnims(): void {
+    for (const [key, cfg] of Object.entries(WALK_SHEETS)) {
+      if (!this.textures.exists(`${key}_walk`) || this.anims.exists(`${key}_walk`)) continue
+      this.anims.create({
+        key: `${key}_walk`,
+        frames: this.anims.generateFrameNumbers(`${key}_walk`, { start: 0, end: cfg.frames - 1 }),
+        frameRate: cfg.fps,
+        repeat: -1,
+      })
+    }
   }
 
   // ---- Procedural placeholders (only for keys real art didn't supply) ----

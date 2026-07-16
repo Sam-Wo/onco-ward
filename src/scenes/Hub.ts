@@ -248,9 +248,11 @@ export default class Hub extends Phaser.Scene {
     const pbody = this.player.body as Phaser.Physics.Arcade.Body
     pbody.enable = false // free the doctor from world-bounds so the walk can carry them off-frame
     const lane = Phaser.Math.Clamp(this.player.y, 300, 464)
-    // Bea enters from the corridor (left) edge and comes to the doctor's side.
-    const bea = this.add.sprite(-50, lane, 'npc_nurse').setDepth(11)
-    const beaScale = CHAR_H / bea.height // match the doctor's on-screen height (the nurse art is taller)
+    // Bea enters from the corridor (left) edge and comes to the doctor's side. Use her walk sheet if
+    // one exists (then walkSprite animates her); otherwise her static bust + the squash bob.
+    const beaTex = this.anims.exists('npc_nurse_walk') ? 'npc_nurse_walk' : 'npc_nurse'
+    const bea = this.add.sprite(-50, lane, beaTex, 0).setDepth(11)
+    const beaScale = CHAR_H / bea.height // match the doctor's on-screen height (art sizes differ)
     bea.setScale(beaScale)
     await this.walkSprite(bea, Math.max(this.player.x - 78, 150), lane, 950, beaScale)
     await this.sayBea(t('story.dusk.fetch'))
@@ -261,10 +263,19 @@ export default class Hub extends Phaser.Scene {
     arrived() // the break-room image (depth 848) fades in over the emptied ward
   }
 
-  // Tween a character across the floor with the same little walk bob the live movement uses, facing
-  // the direction of travel. Resolves when the walk finishes.
+  // The registered walk-anim key for a sprite's texture ('player'/'player_walk' -> 'player_walk'), or
+  // null when no walk sheet was loaded for it (fall back to the squash bob).
+  private walkAnimFor(textureKey: string): string | null {
+    const k = textureKey.replace(/_walk$/, '') + '_walk'
+    return this.anims.exists(k) ? k : null
+  }
+
+  // Tween a character across the floor, facing the direction of travel. Plays its frame-based walk
+  // cycle if one exists; otherwise the little squash bob the live movement uses. Resolves when done.
   private walkSprite(s: Phaser.GameObjects.Sprite, toX: number, toY: number, dur: number, base: number): Promise<void> {
     s.setFlipX(toX < s.x) // sprites face right by default; flip when heading left
+    const anim = this.walkAnimFor(s.texture.key)
+    if (anim) s.play(anim, true)
     return new Promise((resolve) => {
       this.tweens.add({
         targets: s,
@@ -272,13 +283,20 @@ export default class Hub extends Phaser.Scene {
         y: toY,
         duration: dur,
         ease: 'Sine.inOut',
-        onUpdate: () => {
-          const w = Math.sin(this.time.now * 0.02)
-          s.setScale(base * (1 + Math.abs(w) * 0.04), base * (1 - Math.abs(w) * 0.06))
-          s.setRotation(w * 0.05)
-        },
+        onUpdate: anim
+          ? undefined
+          : () => {
+              const w = Math.sin(this.time.now * 0.02)
+              s.setScale(base * (1 + Math.abs(w) * 0.04), base * (1 - Math.abs(w) * 0.06))
+              s.setRotation(w * 0.05)
+            },
         onComplete: () => {
-          s.setScale(base).setRotation(0)
+          if (anim) {
+            s.stop()
+            s.setFrame(0)
+          } else {
+            s.setScale(base).setRotation(0)
+          }
           resolve()
         },
       })
@@ -399,10 +417,16 @@ export default class Hub extends Phaser.Scene {
   }
 
   private spawnPlayer(x: number, y: number): void {
-    this.player = this.physics.add.sprite(x, y, 'player').setDepth(10).setScale(PLAYER_SCALE)
+    // Use the doctor's walk sheet if one is present (frame 0 = idle); else the static bust. Either way
+    // the on-screen height is normalized (CHAR_H) so it matches the NPCs.
+    const animated = this.anims.exists('player_walk')
+    this.player = this.physics.add.sprite(x, y, animated ? 'player_walk' : 'player', 0).setDepth(10)
+    this.player.setScale(animated ? CHAR_H / this.player.height : PLAYER_SCALE)
     this.player.setCollideWorldBounds(true)
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    body.setSize(18, 14).setOffset(15, 28) // feet box near the bottom-centre of the sprite
+    // Feet box near the bottom-centre. The 48px static sprite and the 64px walk frame need different boxes.
+    if (animated) body.setSize(22, 16).setOffset(21, 44)
+    else body.setSize(18, 14).setOffset(15, 28)
   }
 
   private setupInput(): void {
@@ -535,7 +559,15 @@ export default class Hub extends Phaser.Scene {
     if (right) this.player.setFlipX(false)
     if (left) this.player.setFlipX(true)
 
-    if (left || right || up || down) {
+    const moving = left || right || up || down
+    if (this.anims.exists('player_walk')) {
+      // Frame-based walk cycle: play while moving, rest on the idle frame when stopped.
+      if (moving) this.player.anims.play('player_walk', true)
+      else if (this.player.anims.isPlaying) {
+        this.player.anims.stop()
+        this.player.setFrame(0)
+      }
+    } else if (moving) {
       this.bobT += delta
       const s = Math.sin(this.bobT * 0.02)
       this.player.setScale(PLAYER_SCALE * (1 + Math.abs(s) * 0.04), PLAYER_SCALE * (1 - Math.abs(s) * 0.06))
