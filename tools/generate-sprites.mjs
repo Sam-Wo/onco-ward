@@ -50,11 +50,16 @@ const ASSETS = [
     prompt:
       'a single friendly oncologist doctor in a crisp open white coat over teal scrubs, a stethoscope around the neck, neat short brown hair with the whole head fully visible, a warm confident look, seen from a top-down 3/4 view, standing full body and centered with headroom',
   },
+  // Dr. Okafor - the senior ward colleague (a distinct character from the player doctor). Same recipe as
+  // the doctor/Bea so the cast reads as one game; a Black senior oncologist to fit the name + broaden the cast.
   {
     key: 'npc_onc',
     path: 'assets/sprites/npc_onc.png',
-    size: { width: 48, height: 48 },
-    prompt: 'a single nurse character in blue scrubs, seen from a top-down 3/4 view, standing, centered, plain dark background',
+    size: { width: 48, height: 56 },
+    noBg: true,
+    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, clear space above the head',
+    prompt:
+      'a friendly senior oncologist doctor with warm dark brown skin and short black hair, wearing a crisp open white coat over slate-blue scrubs, a stethoscope around the neck, a calm reassuring look, seen from a top-down 3/4 view, standing full body and centered with headroom',
   },
   // Charge nurse (Nurse Bea) — the lobby greeter you can walk up to. Distinct from npc_onc so she
   // reads as her own character; top-down 3/4 to match the walkable sprites.
