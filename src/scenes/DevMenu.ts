@@ -18,6 +18,8 @@ const MINIGAMES: [string, string][] = [
   ['Case 5 · RLT', 'RltRoom'],
   ['Case 6 · Surgery', 'SurgeryRoom'],
   ['Case 7 · Radiation', 'RadiationRoom'],
+  ['Emergency · Sepsis', 'SepsisRoom'],
+  ['Finale · Ward round', 'WardRound'],
 ]
 const ROOMS: [string, string][] = [
   ['Tumor Board', 'TumorBoard'],
@@ -57,14 +59,14 @@ export default class DevMenu extends Phaser.Scene {
     this.section('MINIGAMES', 92)
     this.grid(MINIGAMES, 108, 4, 218, 42, (k) => this.launchScene(k))
 
-    this.section('ROOMS', 214)
-    this.grid(ROOMS, 230, 3, 180, 42, (k) => this.launchScene(k))
+    this.section('ROOMS', 264)
+    this.grid(ROOMS, 280, 3, 180, 42, (k) => this.launchScene(k))
 
-    this.section('WARD (walkable hub)', 300)
-    this.grid(WARD, 316, 4, 180, 42, (k) => this.ward(k))
+    this.section('WARD (walkable hub)', 342)
+    this.grid(WARD, 358, 4, 180, 42, (k) => this.ward(k))
 
-    this.section('SAVE', 386)
-    this.grid(UTILS, 402, 4, 180, 42, (k) => this.util(k))
+    this.section('SAVE', 416)
+    this.grid(UTILS, 432, 4, 180, 42, (k) => this.util(k))
   }
 
   private section(title: string, y: number): void {

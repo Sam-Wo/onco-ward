@@ -68,7 +68,39 @@ const BREAKROOM_PROMPT =
   'pools of light; a corkboard of notes and a leafy potted plant in the corner; restful, homely and ' +
   'quiet, with plenty of open floor in the middle'
 
+// A quiet hospital TERRACE at night - the nightshift backdrop: a place off the corridor for the doctor to
+// step out, sit on a bench under the stars and breathe. It's an EXTERIOR (like the commute) so it takes
+// its own framing hint; the starry sky sells "night" while warm lantern light + honey-wood keep it inside
+// our cozy palette (the breakroom already proved night lighting reads fine under the locked warm palette).
+const NIGHT_TERRACE_HINT =
+  '. Seen from a gentle pulled-back top-down three-quarter view taking in the whole terrace, a low railing ' +
+  'across the back with the bench set against it; generous open paved floor across the lower-middle to ' +
+  'walk on; the deep starry night sky filling the upper third beyond the railing; nothing cropped at the ' +
+  'borders; full-bleed, no people, wide 16:9.'
+const NIGHT_TERRACE_PROMPT =
+  'a peaceful little rooftop garden terrace of the friendly hospital late at night, a quiet place to step ' +
+  'out and breathe: a warm honey-wood bench with a soft cushion set against a low railing at the back, ' +
+  'wooden planters of soft sage-green shrubs and a small potted tree beside it, a warm glowing lantern and ' +
+  'a string of tiny warm fairy-lights along the railing casting cozy amber pools of light, the same ' +
+  'honey-wood and sage-green tones as indoors; a warm-stone paved terrace floor with plenty of open space ' +
+  'in front to walk; beyond the railing a calm deep midnight-blue sky filling the upper half, full of soft ' +
+  'glowing stars and a gentle crescent moon, distant warm town lights low on the horizon; still, hushed, ' +
+  'contemplative and cozy'
+
+// The staff canteen / cantina - a warm communal room for a colleague beat (a possible home for the Okafor
+// scene). Same daytime warm palette; a servery + dining tables read it instantly as "the canteen".
+const CANTINA_PROMPT =
+  'a warm, welcoming hospital staff canteen at lunchtime: a servery counter along the back wall with a ' +
+  'glass guard over trays of colourful food, a coffee and drinks station beside it and a neat stack of ' +
+  'trays; several light honey-wood dining tables with chairs spread across the room, a couple set with ' +
+  'mugs and lunch trays; a chalk menu board on the wall, a leafy potted plant in the corner, tall windows ' +
+  'spilling soft daylight; homely, communal and relaxed, with plenty of open tiled floor in the middle to walk'
+
 const ASSETS = [
+  // Night-terrace candidates for the nightshift - pick the best and copy to bg_terrace.
+  ...[1, 2, 3].map((n) => ({ key: `bg_terrace_${n}`, path: `assets/backgrounds/bg_terrace_${n}.png`, prompt: NIGHT_TERRACE_PROMPT, hint: NIGHT_TERRACE_HINT })),
+  // Staff-cantina candidates - pick the best and copy to bg_cantina.
+  ...[1, 2, 3].map((n) => ({ key: `bg_cantina_${n}`, path: `assets/backgrounds/bg_cantina_${n}.png`, prompt: CANTINA_PROMPT })),
   {
     key: 'bg_ward',
     path: 'assets/backgrounds/bg_ward.png',

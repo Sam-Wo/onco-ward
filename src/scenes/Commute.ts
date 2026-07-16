@@ -69,7 +69,7 @@ export default class Commute extends Phaser.Scene {
     this.scrollers = []
     this.bobT = 0
     this.cameras.main.fadeIn(600, 0, 0, 0)
-    Audio.music('calm')
+    Audio.music(this.home ? 'melancholy' : 'calm') // the ride HOME (epilogue) gets the reflective bed
     this.buildRide()
     this.showTitle()
     this.time.delayedCall(1400, () => this.spawnCar())
@@ -139,8 +139,8 @@ export default class Commute extends Phaser.Scene {
     this.cyclist = this.add.image(340, CYCLIST_Y, 'cyclist').setDepth(16).setScale(CYCLIST_SCALE)
 
     // Near foreground: hedges and dense grass tufts along the bottom verge (fast parallax), plus proper
-    // little pixel wildflowers - stems, petals and a bright centre - scattered sparsely so no two clumps
-    // look alike (four colourways + never-repeat picking).
+    // little pixel wildflowers - stems, petals and a bright center - scattered sparsely so no two clumps
+    // look alike (four colorways + never-repeat picking).
     this.addField(['cx_bush', 'cx_bush', 'cx_tuft'], GAME_H + 4, 18, 2.7, 0.6, 0.95, 120, 250, 0, { flip: true })
     this.addField(['cx_tuft'], GAME_H + 2, 17, 2.7, 0.9, 1.5, 26, 58, 0, { flip: true })
     this.makeFlowerTex('cx_fl_a', 0xf4f4f4) // daisy white
@@ -214,7 +214,7 @@ export default class Commute extends Phaser.Scene {
   }
 
   // Lines advance on their own after a dwell so the ride plays as an unhurried journey; a click or SPACE
-  // skips to the next line early. The pending auto-advance is cancelled/rescheduled on every transition.
+  // skips to the next line early. The pending auto-advance is canceled/rescheduled on every transition.
   private runCaption(lines: string[], onDone: () => void): void {
     // Auto-advance dwell scales with line length so even a fast reader isn't rushed (a click/SPACE still
     // skips early). ~2.8s base + ~52ms/char → a long line lingers ~11s, a short one ~6s.
@@ -334,7 +334,8 @@ export default class Commute extends Phaser.Scene {
       // every case is closed). Mark 'epilogue' only now, so an interrupted ride replays next ward visit.
       if (!isPractice(this.launch)) State.markBeat('epilogue')
       if (isPractice(this.launch)) return void this.scene.start(this.launch.returnScene ?? 'DevMenu', this.launch.returnData)
-      return void this.scene.start('TumorBoard')
+      // the ward-round recap (roster of everyone treated) then hands on to the campaign summary
+      return void this.scene.start('WardRound')
     }
     if (!isPractice(this.launch)) State.markBeat('day1_open')
     this.cameras.main.fadeOut(500, 0, 0, 0)
@@ -378,7 +379,7 @@ export default class Commute extends Phaser.Scene {
     }
   }
 
-  // A rolling-hill silhouette (single sine hump per tile → seamless), lifted from flat colour with a
+  // A rolling-hill silhouette (single sine hump per tile → seamless), lifted from flat color with a
   // sunlit crest ribbon and scattered shrub speckle for texture. bush speckle stays off the tile seams
   // so the tileSprite still repeats cleanly.
   private makeHillTex(key: string, w: number, h: number, color: number, crest: number, bush: number, bushes: number): void {
@@ -485,7 +486,7 @@ export default class Commute extends Phaser.Scene {
   }
 
   // A small clump of pixel wildflowers: three stems of different heights, each topped with a ring of
-  // petals around a bright centre, plus a leaf or two. One colourway per texture.
+  // petals around a bright center, plus a leaf or two. One colorway per texture.
   private makeFlowerTex(key: string, petal: number): void {
     if (this.textures.exists(key)) return
     const w = 20

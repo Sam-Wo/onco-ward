@@ -5,8 +5,8 @@
 export type AlterationKind =
   | 'amplification' // more gene copies → more protein (ERBB2/HER2, MYC, MET)
   | 'overexpression' // more protein without copy gain
-  | 'loss' // tumour-suppressor knocked out (TP53, RB1, PTEN, B2M)
-  | 'activating' // point mutation jams a signalling switch ON (KRAS, BRAF, EGFR)
+  | 'loss' // tumor-suppressor knocked out (TP53, RB1, PTEN, B2M)
+  | 'activating' // point mutation jams a signaling switch ON (KRAS, BRAF, EGFR)
   | 'antigen_loss' // surface target disappears under pressure (CD19, HER2-low)
 
 export interface GeneAlteration {
@@ -18,7 +18,7 @@ export interface GeneAlteration {
   copies?: number // amplification: how many copies to draw (normal = 2)
   headline: string // one-line "what happened"
   consequence: string // plain-language "so what"
-  // colour the schematic keys off (defaults to the tumour magenta if omitted)
+  // color the schematic keys off (defaults to the tumor magenta if omitted)
   accent?: number
 }
 
@@ -54,7 +54,7 @@ export const FUTURE_ALTERATIONS: Record<string, GeneAlteration> = {
     protein: 'KRAS switch',
     headline: 'KRAS G12 mutation - the growth switch is jammed ON.',
     consequence:
-      'KRAS is a signalling switch that should flick on only when told to. A G12 mutation freezes it ' +
+      'KRAS is a signaling switch that should flick on only when told to. A G12 mutation freezes it ' +
       'ON, so growth signals never stop - and blocking receptors upstream no longer helps.',
   },
   cd19_loss: {
@@ -81,10 +81,10 @@ export const FUTURE_ALTERATIONS: Record<string, GeneAlteration> = {
     gene: 'MEN1',
     kind: 'loss',
     locus: '11q13',
-    protein: 'menin (tumour suppressor)',
-    headline: 'MEN1 is lost - a common driver of neuroendocrine tumours.',
+    protein: 'menin (tumor suppressor)',
+    headline: 'MEN1 is lost - a common driver of neuroendocrine tumors.',
     consequence:
-      'Loss of the menin tumour suppressor is the classic NET driver. It does not change the treatment ' +
+      'Loss of the menin tumor suppressor is the classic NET driver. It does not change the treatment ' +
       "here - what matters is that the cells still display somatostatin receptors, the RLT target.",
   },
 }

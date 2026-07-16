@@ -47,6 +47,8 @@ const ART_MAP: Record<string, string> = {
   // patient bust portraits (PixelLab pixflux, transparent) shown in the bedside Dialog box
   portrait_dana: 'assets/sprites/portrait_dana.png',
   portrait_milo: 'assets/sprites/portrait_milo.png',
+  portrait_milo_strained: 'assets/sprites/portrait_milo_strained.png', // pale/exhausted (moderate distress) - derived from portrait_milo
+  portrait_milo_flushed: 'assets/sprites/portrait_milo_flushed.png', // feverish/flushed (severe distress) - derived from portrait_milo
   portrait_sofia: 'assets/sprites/portrait_sofia.png',
   portrait_arun: 'assets/sprites/portrait_arun.png',
   portrait_greta: 'assets/sprites/portrait_greta.png',
@@ -70,7 +72,7 @@ const ART_MAP: Record<string, string> = {
   he_breast: 'assets/histology/he_breast_carcinoma.png',
   smear_ball: 'assets/histology/smear_ball.png',
   smear_cml: 'assets/histology/smear_cml.png', // chronic-phase CML peripheral smear (Ravi)
-  // Radiology (Imagen-generated greyscale scans) shown in the ImagingViewer.
+  // Radiology (Imagen-generated grayscale scans) shown in the ImagingViewer.
   mri_sarcoma: 'assets/imaging/mri_sarcoma.png',
   ct_pancreas: 'assets/imaging/ct_pancreas.png',
   pet_dotatate: 'assets/imaging/pet_dotatate.png', // real Ga-68-DOTATATE PET MIP (RLT case) - replaces the schematic
@@ -86,6 +88,7 @@ const ART_MAP: Record<string, string> = {
   bg_pharmacy: 'assets/backgrounds/bg_pharmacy.png',
   bg_commute: 'assets/backgrounds/bg_commute.png', // exterior establishing shot for the Day-1 cold-open
   bg_breakroom: 'assets/backgrounds/bg_breakroom.png', // end-of-day staff break room (day-rollover interlude)
+  bg_terrace: 'assets/backgrounds/bg_terrace.png', // hospital terrace at night - nightshift contemplation beat
 }
 
 // Optional walk-cycle spritesheets (task #60). Convention: assets/sprites/<key>_walk.png is a HORIZONTAL
@@ -194,7 +197,7 @@ export default class Boot extends Phaser.Scene {
       g.generateTexture('npc_onc', 26, 30)
     }
 
-    // Tumor cell blob - drawn WHITE so each clone is tinted at runtime (body colour = antigen
+    // Tumor cell blob - drawn WHITE so each clone is tinted at runtime (body color = antigen
     // level). Soft highlight + shadow so it reads as a 3D-ish cell. 64×64.
     if (need('blob')) {
       g.clear()

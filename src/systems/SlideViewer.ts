@@ -2,9 +2,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 
 // Reusable annotated-slide viewer. Shows a histology image (real photomicrograph or a swapped-in
-// reference plate - the annotations don't care which) inside a bezel, with labelled pins pointing
+// reference plate - the annotations don't care which) inside a bezel, with labeled pins pointing
 // at features, and an optional small comparator inset. Used by the Tumor Board; any case can drive
-// it. Annotation positions are normalised (0..1) within the image so they survive image swaps.
+// it. Annotation positions are normalized (0..1) within the image so they survive image swaps.
 
 export interface Annotation {
   nx: number // 0..1 within the image

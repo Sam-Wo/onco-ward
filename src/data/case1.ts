@@ -17,7 +17,7 @@ export type BeatVisual =
   | { kind: 'slide'; texture: string; caption: string; annotations?: Annotation[]; inset?: { texture: string; label: string } }
   | { kind: 'genes'; alteration: GeneAlteration }
   | { kind: 'binding' } // antibody↔antigen lock-and-key specificity schematic
-  | { kind: 'labs'; spec: LabsSpec } // tumour markers / flow cytometry / molecular panel
+  | { kind: 'labs'; spec: LabsSpec } // tumor markers / flow cytometry / molecular panel
   | { kind: 'imaging'; spec: ImagingSpec } // CT / MRI / functional PET
 
 export interface Beat {
@@ -45,14 +45,14 @@ export const briefing = (d: Difficulty): Beat[] => [
   {
     title: 'Pathology (H&E)',
     body:
-      'Invasive ductal carcinoma. Nests of tumour cells infiltrate the stroma - but morphology alone ' +
+      'Invasive ductal carcinoma. Nests of tumor cells infiltrate the stroma - but morphology alone ' +
       "won't tell us how to treat it. We need to know what's driving these cells.",
     visual: {
       kind: 'slide',
       texture: 'he_breast',
-      caption: 'H&E - haematoxylin (blue nuclei) & eosin (pink cytoplasm/stroma)',
+      caption: 'H&E - hematoxylin (blue nuclei) & eosin (pink cytoplasm/stroma)',
       annotations: [
-        { nx: 0.5, ny: 0.42, text: 'Nests of tumour cells', side: 'right', color: PAL.tumor },
+        { nx: 0.5, ny: 0.42, text: 'Nests of tumor cells', side: 'right', color: PAL.tumor },
         { nx: 0.28, ny: 0.24, text: 'Enlarged, irregular nuclei', side: 'left' },
         { nx: 0.2, ny: 0.72, text: 'Pink desmoplastic stroma', side: 'left', color: PAL.decoyB },
       ],
@@ -102,15 +102,15 @@ export const MECHANISM_CARDS: Record<string, { title: string; body: string }> = 
     title: 'Monoclonal Antibodies & ADCC',
     body:
       'A monoclonal antibody is a Y-shaped protein engineered to bind one specific surface antigen - ' +
-      "here, HER2. Binding does two things: it dampens HER2's growth signalling, and its Fc tail acts " +
-      'as a flag. Natural-killer cells and macrophages recognise that flag and lyse the tagged cell - ' +
+      "here, HER2. Binding does two things: it dampens HER2's growth signaling, and its Fc tail acts " +
+      'as a flag. Natural-killer cells and macrophages recognize that flag and lyse the tagged cell - ' +
       'antibody-dependent cellular cytotoxicity (ADCC). Specificity is the whole game: the antibody only ' +
       'works on cells that actually display enough HER2.',
   },
   antigen_heterogeneity: {
     title: 'Antigen Heterogeneity & Target Loss',
     body:
-      'A tumour is not one clone - it is a mixed population. Some cells carry less HER2 than others, and ' +
+      'A tumor is not one clone - it is a mixed population. Some cells carry less HER2 than others, and ' +
       'under antibody pressure the high-expressers die first while HER2-low clones survive and repopulate. ' +
       "That is why a pure HER2 antibody's response is rarely complete: the cells left standing are the ones " +
       "it can barely see. The fix is a weapon that still hits low-expressers - which is where ADCs come in.",

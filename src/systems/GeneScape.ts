@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
 import type { GeneAlteration } from '../data/genetics'
 
-// Reusable genetics visualiser. Give it any GeneAlteration and it renders an intuitive, animated
+// Reusable genetics visualizer. Give it any GeneAlteration and it renders an intuitive, animated
 // schematic - built once, reused per case (HER2 amplification wired; TP53 loss, KRAS activation,
 // CD19 antigen-loss supported so later cases just pass a spec). Shared visual vocabulary: a gene
 // locus (ticks), mRNA squiggles, and receptors on a membrane, so the same shapes recur everywhere.
@@ -245,7 +245,7 @@ export class GeneScape {
   //   so the cascade fires non-stop WITHOUT any upstream signal → constant proliferation. ----
   private renderActivating(c: Phaser.GameObjects.Container, alt: GeneAlteration, accent: number): void {
     const s = this.scene
-    const colL = this.x + this.w * 0.3 // signalling cascade column
+    const colL = this.x + this.w * 0.3 // signaling cascade column
     const colR = this.x + this.w * 0.72 // proliferation column
 
     // idle surface receptor (no growth factor bound) - the point is BRAF fires without it
@@ -292,7 +292,7 @@ export class GeneScape {
     this.divisionLoop(c, colR, this.y + 180, accent)
   }
 
-  // A labelled pill for a signalling node; highlighted nodes glow in the accent.
+  // A labeled pill for a signaling node; highlighted nodes glow in the accent.
   private pathNode(c: Phaser.GameObjects.Container, cx: number, cy: number, label: string, color: number, highlight: boolean): void {
     const s = this.scene
     const w = Math.max(64, label.length * 7 + 20)

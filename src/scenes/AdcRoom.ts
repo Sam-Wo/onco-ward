@@ -9,12 +9,12 @@ import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 
 // Treatment Room 2 - the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
-// the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumour is
+// the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumor is
 // now a heterogeneous mix. Mechanism = mechanic:
 //   • The ADC still binds HER2 - so it only latches onto HER2-HIGH cells (low cells have too little).
 //   • "Release payload": bound cells internalise → lysosomal cleavage → a cytotoxic payload bursts
 //     with a BYSTANDER splash radius that also kills adjacent HER2-LOW cells the antibody couldn't
-//     touch. That splash is the whole reason an ADC beats a bare antibody against a mixed tumour.
+//     touch. That splash is the whole reason an ADC beats a bare antibody against a mixed tumor.
 
 type PipType = 'her2' | 'decoyA' | 'decoyB'
 
@@ -83,7 +83,7 @@ export default class AdcRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 - ANTIBODY-DRUG CONJUGATE', 18, PAL.scrub)
-    label(this, GAME_W / 2, 48, 'T-DXd: bind HER2-high cells, then release the payload - the splash hits HER2-low neighbours.', 12, PAL.muted)
+    label(this, GAME_W / 2, 48, 'T-DXd: bind HER2-high cells, then release the payload - the splash hits HER2-low neighbors.', 12, PAL.muted)
 
     this.buildMeter()
     this.buildCluster()
@@ -311,7 +311,7 @@ export default class AdcRoom extends Phaser.Scene {
     this.releaseBtn.setDisabled(true)
     // Paced slowly and one cell at a time so a non-specialist can follow the whole ADC mechanism:
     // conjugate is internalised → (beat) → the cytotoxic payload bursts and its splash reaches the
-    // HER2-low neighbours the antibody could never bind. A 300ms blur hid exactly the payoff step.
+    // HER2-low neighbors the antibody could never bind. A 300ms blur hid exactly the payoff step.
     armed.forEach((cell, k) => {
       cell.internalized = true
       this.boundCount = Math.max(0, this.boundCount - 1)
@@ -325,7 +325,7 @@ export default class AdcRoom extends Phaser.Scene {
   private burst(cell: Cell): void {
     if (!cell.alive) return
     this.flashText(cell.x, cell.y - 30, 'payload released', PAL.bad)
-    // expanding cytotoxic splash - slow enough to see it sweep out over the neighbours
+    // expanding cytotoxic splash - slow enough to see it sweep out over the neighbors
     const ring = this.add.circle(cell.x, cell.y, 4).setStrokeStyle(3, PAL.bad, 0.9).setDepth(6)
     this.tweens.add({ targets: ring, radius: BYSTANDER_R, alpha: 0, duration: 950, ease: 'Cubic.out', onComplete: () => ring.destroy() })
     const burst = this.add.particles(cell.x, cell.y, 'spark', {
@@ -346,7 +346,7 @@ export default class AdcRoom extends Phaser.Scene {
     for (const other of this.cells) {
       if (!other.alive || other.her2 !== 'low') continue
       if (Phaser.Math.Distance.Between(cell.x, cell.y, other.x, other.y) <= BYSTANDER_R) {
-        // wait for the splash to visibly reach the neighbour before it dies (sequenced, not simultaneous)
+        // wait for the splash to visibly reach the neighbor before it dies (sequenced, not simultaneous)
         this.time.delayedCall(700, () => {
           if (other.alive) {
             this.flashText(other.x, other.y - 26, 'bystander ✓', PAL.bad)
@@ -391,11 +391,11 @@ export default class AdcRoom extends Phaser.Scene {
       .text(
         0,
         -78,
-        `Trastuzumab cleared the HER2-high bulk - but ${patient.name}'s tumour regrew from clones that make ` +
+        `Trastuzumab cleared the HER2-high bulk - but ${patient.name}'s tumor regrew from clones that make ` +
           `little HER2. It's now a MIX: some cells still HER2-high, many HER2-low. A bare antibody can't ` +
           `see the low ones.\n\nSwitch weapon - same HER2 target, different delivery: an antibody-drug ` +
           `conjugate (T-DXd). It binds the HER2-high cells, then releases a payload whose splash also ` +
-          `kills the HER2-low neighbours.${fresh ? '\n\n★ Mechanism Card unlocked: ' + MECHANISM_CARDS.antigen_heterogeneity.title : ''}`,
+          `kills the HER2-low neighbors.${fresh ? '\n\n★ Mechanism Card unlocked: ' + MECHANISM_CARDS.antigen_heterogeneity.title : ''}`,
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -441,7 +441,7 @@ export default class AdcRoom extends Phaser.Scene {
       .text(
         0,
         -80,
-        'Trastuzumab reduced the tumour burden but antigen-low clones persisted and regrew. ' +
+        'Trastuzumab reduced the tumor burden but antigen-low clones persisted and regrew. ' +
           "The ADC's bystander payload reached those HER2-low cells the antibody alone could not - clearing the heterogeneous population.\n\n" +
           'Real-world grounding: HER2+ breast-cancer patients who progress on trastuzumab-based regimens are often moved to ' +
           'T-DXd (trastuzumab deruxtecan) - partly for exactly this bystander effect against heterogeneous, HER2-low disease.',
@@ -457,7 +457,7 @@ export default class AdcRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Case 1 complete - T-DXd cleared the heterogeneous tumour. ✓'),
+      onClick: () => leaveRoom(this, this.launch, 'Case 1 complete - T-DXd cleared the heterogeneous tumor. ✓'),
     }).setDepth(62)
   }
 

@@ -273,7 +273,7 @@ export default class CarTConstruct implements MechPanel {
     this.pop(costim, 1500)
     beat.add(this.mkText(labX, this.costimY, '4-1BB costim', 10, PAL.good, 0, 0.5))
 
-    // CD3ζ signalling tail - box with three ITAM ticks that will phosphorylate (flash) on engagement
+    // CD3ζ signaling tail - box with three ITAM ticks that will phosphorylate (flash) on engagement
     const cd3z = s.add.rectangle(carX, this.cd3zY, 46, 30, PAL.panelHi).setStrokeStyle(2, PAL.scrub).setDepth(4)
     this.cd3zBox = cd3z
     beat.add(cd3z)
@@ -300,11 +300,11 @@ export default class CarTConstruct implements MechPanel {
     const s = this.scene
     const { tcrX } = this
 
-    // --- native TCR side (right): an antigen-presenting/tumour cell shows peptide in an MHC groove ---
+    // --- native TCR side (right): an antigen-presenting/tumor cell shows peptide in an MHC groove ---
     const apcY = this.scFvY - Math.round(this.h * 0.08)
     const apc = s.add.rectangle(tcrX, apcY - 6, 128, 12, PAL.tumor, 0.85).setStrokeStyle(1, PAL.ink).setDepth(3)
     g.add(apc)
-    g.add(this.mkText(tcrX, apcY - 16, 'tumour / APC', 10, PAL.tumor, 0.5, 1))
+    g.add(this.mkText(tcrX, apcY - 16, 'tumor / APC', 10, PAL.tumor, 0.5, 1))
     // MHC platform + a processed peptide sitting in its groove
     const mhc = s.add.rectangle(tcrX, apcY + 6, 30, 9, PAL.panelHi).setStrokeStyle(2, PAL.line).setDepth(4)
     const peptide = s.add.circle(tcrX, apcY + 4, 3.6, PAL.antigen).setDepth(5)
@@ -351,7 +351,7 @@ export default class CarTConstruct implements MechPanel {
     g.add(blast)
     const label = this.mkText(carX, this.blastStartY - blastR - 4, 'CD19+ blast (B-ALL)', 10, PAL.tumor, 0.5, 1)
     g.add(label)
-    // antigen nubs around the lower rim; the centre nub is the one the scFv will clamp
+    // antigen nubs around the lower rim; the center nub is the one the scFv will clamp
     const nubs = s.add.container(0, 0)
     g.add(nubs)
     for (let i = -2; i <= 2; i++) {
@@ -404,12 +404,12 @@ export default class CarTConstruct implements MechPanel {
 
     // the bound CD19+ blast is lysed - shrinks and fades
     this.at(2700, () => {
-      this.tw({ targets: blast, alpha: 0, scale: 0.3, duration: 700, ease: 'Cubic.in' }) // scales about its own centre
+      this.tw({ targets: blast, alpha: 0, scale: 0.3, duration: 700, ease: 'Cubic.in' }) // scales about its own center
       this.tw({ targets: [nubs, label], alpha: 0, duration: 500 })
     })
   }
 
-  // A small labelled inset where one CAR-T cell doubles to several (in-vivo expansion).
+  // A small labeled inset where one CAR-T cell doubles to several (in-vivo expansion).
   private expansionInset(g: Phaser.GameObjects.Container): void {
     const s = this.scene
     const cx = this.expX

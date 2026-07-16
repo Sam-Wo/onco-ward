@@ -194,7 +194,7 @@ export default class TkiRoom extends Phaser.Scene {
 
     this.buildKinase()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, COLX, 60, COLW, 'Ravi S., 58', ['fatigue', 'nausea'])
+    this.patient = new PatientVitals(this, COLX, 60, COLW, 'Ravi S., 58', ['fatigue', 'nausea'], 'portrait_ravi')
     this.patient.setVital('Blasts', ' - ', 'good')
     this.buildTray()
     this.setupInput()

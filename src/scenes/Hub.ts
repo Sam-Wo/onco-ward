@@ -65,6 +65,10 @@ interface SceneCfg {
 // in spawnPlayer, so any art size works); PLAYER_SCALE is only the initial default.
 const CHAR_H = 120
 const PLAYER_SCALE = CHAR_H / 48
+// Scripted-cutscene walk pace (px/sec). Deliberately a slow, unhurried stroll - well under the player's
+// own 180 px/s run - so characters walk ONTO a scene rather than sprint. walkSprite derives its tween
+// duration from the distance at this speed, so every scripted walk reads at the same calm pace.
+const WALK_SPEED = 85
 
 // Lobby: the entrance you walk into first; one door on to the corridor/wards.
 const LOBBY: SceneCfg = {
@@ -73,7 +77,7 @@ const LOBBY: SceneCfg = {
   stations: [
     { type: 'C', x: 250, y: 322 }, // in front of the painted sliding doors (top-left)
     { type: 'N', x: 700, y: 372 }, // the charge nurse, on the open floor by reception
-    { type: '@', x: 470, y: 424 },
+    { type: '@', x: 330, y: 450 }, // open tiled floor left-of-center (clear of the center plant)
   ],
 }
 
@@ -140,6 +144,7 @@ export default class Hub extends Phaser.Scene {
   private resetArmed = false
   private bobT = 0
   private entering = false // brief scripted "walking in" beat in the lobby
+  private wasEntering = false // edge tracker: freeze the player once when a beat begins (see update)
   private beaGreeted = false // lobby: has the doctor checked in with the charge nurse yet this visit?
 
   constructor() {
@@ -261,11 +266,11 @@ export default class Hub extends Phaser.Scene {
     const bea = this.add.sprite(-50, lane, beaTex, 0).setDepth(11)
     const beaScale = CHAR_H / bea.height // match the doctor's on-screen height (art sizes differ)
     bea.setScale(beaScale)
-    await this.walkSprite(bea, Math.max(this.player.x - 78, 150), lane, 950, beaScale)
+    await this.walkSprite(bea, Math.max(this.player.x - 78, 150), lane, beaScale)
     await this.sayBea(t('story.dusk.fetch'))
     // She turns and leads back the way she came; the doctor falls in a step behind her.
-    this.walkSprite(this.player, 74, lane, 1500, this.playerScale)
-    await this.walkSprite(bea, -60, lane, 1400, beaScale)
+    this.walkSprite(this.player, 74, lane, this.playerScale)
+    await this.walkSprite(bea, -60, lane, beaScale)
     bea.destroy()
     arrived() // the break-room image (depth 848) fades in over the emptied ward
   }
@@ -278,11 +283,14 @@ export default class Hub extends Phaser.Scene {
   }
 
   // Tween a character across the floor, facing the direction of travel. Plays its frame-based walk
-  // cycle if one exists; otherwise the little squash bob the live movement uses. Resolves when done.
-  private walkSprite(s: Phaser.GameObjects.Sprite, toX: number, toY: number, dur: number, base: number): Promise<void> {
+  // cycle if one exists; otherwise the little squash bob the live movement uses. The duration is derived
+  // from the distance at WALK_SPEED, so a long entrance takes proportionally longer and every scripted
+  // walk reads at the same calm, deliberate pace (never a sprint). Resolves when done.
+  private walkSprite(s: Phaser.GameObjects.Sprite, toX: number, toY: number, base: number): Promise<void> {
     s.setFlipX(toX < s.x) // sprites face right by default; flip when heading left
     const anim = this.walkAnimFor(s.texture.key)
     if (anim) s.play(anim, true)
+    const dur = Math.max(500, (Phaser.Math.Distance.Between(s.x, s.y, toX, toY) / WALK_SPEED) * 1000)
     return new Promise((resolve) => {
       this.tweens.add({
         targets: s,
@@ -293,9 +301,8 @@ export default class Hub extends Phaser.Scene {
         onUpdate: anim
           ? undefined
           : () => {
-              const w = Math.sin(this.time.now * 0.02)
-              s.setScale(base * (1 + Math.abs(w) * 0.04), base * (1 - Math.abs(w) * 0.06))
-              s.setRotation(w * 0.05)
+              const w = Math.abs(Math.sin(this.time.now * 0.017))
+              s.setScale(base, base * (1 - w * 0.03))
             },
         onComplete: () => {
           if (anim) {
@@ -331,7 +338,7 @@ export default class Hub extends Phaser.Scene {
     const mum = this.add.sprite(edgeX, lane, mumTex, 0).setDepth(11)
     const mumScale = CHAR_H / mum.height // match the doctor's on-screen height (art sizes differ)
     mum.setScale(mumScale)
-    await this.walkSprite(mum, this.player.x + (fromLeft ? -80 : 80), lane, 950, mumScale)
+    await this.walkSprite(mum, this.player.x + (fromLeft ? -80 : 80), lane, mumScale)
     mum.setFlipX(this.player.x < mum.x) // turn to face the doctor
     const name = t('story.mum.name')
     const lines: DialogLine[] =
@@ -347,7 +354,7 @@ export default class Hub extends Phaser.Scene {
             { name: t('story.you'), text: t('story.mum.postdoc'), portrait: NO_PORTRAIT },
           ]
     await new Promise<void>((resolve) => new Dialog(this).run(lines, () => resolve(), 'portrait_milomum'))
-    await this.walkSprite(mum, edgeX, lane, 900, mumScale) // she steps back out the way she came
+    await this.walkSprite(mum, edgeX, lane, mumScale) // she steps back out the way she came
     mum.destroy()
     then()
   }
@@ -373,7 +380,9 @@ export default class Hub extends Phaser.Scene {
       y: ty,
       duration: 1000,
       ease: 'Sine.inOut',
-      onUpdate: () => this.player.setScale(this.playerScale, this.playerScale * (1 - Math.abs(Math.sin(this.time.now * 0.02)) * 0.05)),
+      // One gentle squash keyed to tween progress (0→1→0), not a per-frame sine of the clock (which
+      // oscillated ~3× a second and read as a vibration).
+      onUpdate: (tw) => this.player.setScale(this.playerScale, this.playerScale * (1 - Math.sin(tw.progress * Math.PI) * 0.05)),
       onComplete: () => {
         this.player.setScale(this.playerScale)
         if (then) then()
@@ -426,7 +435,7 @@ export default class Hub extends Phaser.Scene {
 
   // A glowing floor pad + name plate marking an interactable spot in front of a painted door/bed.
   // Case beds are keyed off the case's day-state: not-yet-referred beds aren't drawn at all; recovering
-  // and relapsing beds get their own colour + plate so the ward reads at a glance.
+  // and relapsing beds get their own color + plate so the ward reads at a glance.
   private makeStation(type: DoorType, x: number, y: number): void {
     const meta = DOOR_META[type]
     const st: CaseState | null = meta.caseId ? caseState(meta.caseId) : null
@@ -469,7 +478,7 @@ export default class Hub extends Phaser.Scene {
     this.player.setScale(this.playerScale)
     this.player.setCollideWorldBounds(true)
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    // Feet box near the bottom-centre. The 64px walk frame and the 48x56 static sprite need different boxes.
+    // Feet box near the bottom-center. The 64px walk frame and the 48x56 static sprite need different boxes.
     if (animated) body.setSize(22, 16).setOffset(21, 44)
     else body.setSize(16, 12).setOffset(16, 42)
   }
@@ -528,6 +537,35 @@ export default class Hub extends Phaser.Scene {
       .setOrigin(1, 0)
       .setDepth(16)
       .setAlpha(0.7)
+
+    this.buildProgressMeter()
+  }
+
+  // A small, glanceable campaign anchor (top-left): one pip per case in its door colour, filled once the
+  // case is fully treated, with an N/total count. Lets a player orient - "how far am I, how much is left" -
+  // without opening anything. Rebuilt each time the Hub is created, so it reflects current progress.
+  private buildProgressMeter(): void {
+    const total = CAMPAIGN.length
+    const done = CAMPAIGN.filter((c) => State.case(c.id).complete).length
+    const x = 10
+    const y = 8
+    const h = 28
+    const padX = 12
+    const gap = 14
+    const pipStart = x + padX + 52
+    const w = pipStart - x + total * gap + 44
+    this.add.rectangle(x, y, w, h, PAL.ink, 0.8).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(16)
+    this.add.text(x + padX, y + h / 2, 'TREATED', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setOrigin(0, 0.5).setDepth(17)
+    for (let i = 0; i < total; i++) {
+      const cx = pipStart + i * gap
+      const complete = State.case(CAMPAIGN[i].id).complete
+      const dot = this.add.circle(cx, y + h / 2, 5, complete ? CAMPAIGN[i].color : PAL.panel, complete ? 1 : 0.5).setDepth(17)
+      dot.setStrokeStyle(1.5, complete ? CAMPAIGN[i].color : PAL.line)
+    }
+    this.add
+      .text(x + w - padX, y + h / 2, `${done}/${total}`, { fontFamily: FONT, fontSize: '12px', color: css(done === total ? PAL.good : PAL.cream) })
+      .setOrigin(1, 0.5)
+      .setDepth(17)
   }
 
   private onNewGame(): void {
@@ -588,9 +626,27 @@ export default class Hub extends Phaser.Scene {
   }
 
   update(_t: number, delta: number): void {
-    if (!this.player || this.entering) return
-    const speed = 180
+    if (!this.player) return
     const b = this.player.body as Phaser.Physics.Arcade.Body
+    if (this.entering) {
+      // A dialogue / scripted beat owns input. Freeze the doctor once on the rising edge so she comes to
+      // a clean stop (pressing E mid-stride used to leave her drifting with the walk cycle still looping).
+      // Only on the edge, so scripted walks that drive the player themselves (e.g. leadToBreakroom) are
+      // free to play their own walk anim afterwards.
+      if (!this.wasEntering) {
+        this.wasEntering = true
+        b.setVelocity(0)
+        if (this.anims.exists('player_walk') && this.player.anims.isPlaying) {
+          this.player.anims.stop()
+          this.player.setFrame(0)
+        }
+        this.player.setScale(this.playerScale).setRotation(0)
+        this.bobT = 0
+      }
+      return
+    }
+    this.wasEntering = false
+    const speed = 180
     b.setVelocity(0)
     const left = this.cursors.left.isDown || this.keyWASD.A.isDown
     const right = this.cursors.right.isDown || this.keyWASD.D.isDown
@@ -613,10 +669,10 @@ export default class Hub extends Phaser.Scene {
         this.player.setFrame(0)
       }
     } else if (moving) {
+      // No frame walk sheet: a SUBTLE vertical step-bob (no side-to-side tilt - that read as a waddle).
       this.bobT += delta
-      const s = Math.sin(this.bobT * 0.02)
-      this.player.setScale(this.playerScale * (1 + Math.abs(s) * 0.04), this.playerScale * (1 - Math.abs(s) * 0.06))
-      this.player.setRotation(s * 0.05)
+      const s = Math.abs(Math.sin(this.bobT * 0.017))
+      this.player.setScale(this.playerScale, this.playerScale * (1 - s * 0.03))
     } else if (this.bobT !== 0) {
       this.bobT = 0
       this.player.setScale(this.playerScale).setRotation(0)
@@ -827,7 +883,7 @@ export default class Hub extends Phaser.Scene {
     } else if (her2 === 'act2') {
       line = '“Dana’s back - a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”'
     } else if (bcell === 'act2') {
-      line = '“Milo relapsed overnight - his mum brought him straight in. He’s back on the Tumor Board; take a look and we’ll bring in blinatumomab.”'
+      line = '“Milo relapsed overnight - his mom brought him straight in. He’s back on the Tumor Board; take a look and we’ll bring in blinatumomab.”'
     } else if (her2 === 'pending' || bcell === 'pending') {
       line = '“A couple of them are only a day out from treatment - resting, but I’d look in. These are the ones that come back.”'
     } else if (admit.length) {

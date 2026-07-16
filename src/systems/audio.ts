@@ -3,13 +3,24 @@
 // covers UI/game SFX plus a small generative ambient music bed. Browsers block audio until a user
 // gesture, so call Audio.unlock() from the first pointer/key event.
 
-type Mood = 'calm' | 'focus'
+type Mood = 'calm' | 'focus' | 'melancholy'
 type Sfx =
   | 'click' | 'hover' | 'confirm' | 'back' | 'type'
   | 'bind' | 'lyse' | 'pulse' | 'fire' | 'hit' | 'alarm'
   | 'win' | 'lose' | 'unlock'
 
 const MUTE_KEY = 'onco-ward:muted'
+
+// Generative music beds. Each mood = a root pitch + a loop of chords (semitone offsets from the root)
+// + the beat interval (ms) + how often a bell note sparkles (every Nth step). 'calm'/'focus' are the
+// warm ward/minigame beds; 'melancholy' is the reflective ending - a slow minor lament with a
+// descending A-G-F-E bass and the harmonic-minor leading tone (E major), sparse lonely bells.
+type MoodCfg = { root: number; chords: number[][]; beat: number; bellEvery: number }
+const MUSIC: Record<Mood, MoodCfg> = {
+  calm: { root: 220, chords: [[0, 7, 12, 16], [-3, 4, 9, 12], [5, 12, 16, 19], [-5, 2, 7, 11]], beat: 3600, bellEvery: 2 },
+  focus: { root: 196, chords: [[0, 3, 7, 12], [-2, 5, 10, 12], [3, 7, 10, 15], [-4, 3, 8, 12]], beat: 2600, bellEvery: 2 },
+  melancholy: { root: 220, chords: [[0, 3, 7, 12], [-2, 2, 5, 10], [-4, 0, 3, 8], [-5, -1, 2, 7]], beat: 4200, bellEvery: 4 },
+}
 
 class AudioEngine {
   private ctx: AudioContext | null = null
@@ -177,27 +188,11 @@ class AudioEngine {
     this.stopMusic()
     this.mood = mood
     this.ensure()
-    const root = mood === 'calm' ? 220 : 196 // A3 vs G3
-    // semitone offsets (soft, mostly consonant); 'focus' leans a touch more minor/urgent
-    const chords =
-      mood === 'calm'
-        ? [
-            [0, 7, 12, 16],
-            [-3, 4, 9, 12],
-            [5, 12, 16, 19],
-            [-5, 2, 7, 11],
-          ]
-        : [
-            [0, 3, 7, 12],
-            [-2, 5, 10, 12],
-            [3, 7, 10, 15],
-            [-4, 3, 8, 12],
-          ]
-    const beat = mood === 'calm' ? 3600 : 2600
+    const { root, chords, beat, bellEvery } = MUSIC[mood]
     const play = () => {
       const chord = chords[this.step % chords.length]
       for (const semi of chord) this.pad(root * Math.pow(2, semi / 12), beat / 1000 + 0.6)
-      if (this.step % 2 === 0) {
+      if (this.step % bellEvery === 0) {
         const semi = chord[Math.floor(Math.random() * chord.length)] + 12
         this.bell(root * Math.pow(2, semi / 12), 1.4)
       }

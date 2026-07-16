@@ -3,16 +3,16 @@
 // next, all under one BLEEDING CLOCK (blood-loss meter climbs; maxing out = LOSE - the intra-operative
 // dose-limiting event). Crucially the clock is CAUSAL and rewards good surgical ORDER, not speed:
 //   STEP 1 INCISE & EXPOSE - drag the scalpel along the dashed incision, then place two self-retaining
-//           retractors to open the field and REVEAL the anatomy (fat → muscle → tumour + pseudocapsule,
+//           retractors to open the field and REVEAL the anatomy (fat → muscle → tumor + pseudocapsule,
 //           neurovascular bundle along one edge).
 //   STEP 2 CONTROL THE BLOOD SUPPLY - clip each feeding vessel. Every clip DROPS the bleed rate; every
 //           un-ligated feeder makes the dissection bleed faster. (Control inflow BEFORE you dissect.)
-//   STEP 3 DISSECT THE MARGIN - trace around the tumour keeping WITHIN the margin band (a cuff outside
+//   STEP 3 DISSECT THE MARGIN - trace around the tumor keeping WITHIN the margin band (a cuff outside
 //           the pseudocapsule), sparing the neurovascular bundle. In-band → clean R0 arc; into the
 //           capsule → POSITIVE margin (R1, residual disease); into the bundle → complication (big bleed).
 //           A clean path genuinely exists for a careful, slow, precise trace - R0 is achievable.
-//   STEP 4 EXCISE & INSPECT - lift the specimen; its margin rim is colour-coded green (R0) / red (R1).
-//   STEP 5 HAEMOSTASIS & CLOSE - cauterize the bleeding points to bring the rate to zero, then trace the
+//   STEP 4 EXCISE & INSPECT - lift the specimen; its margin rim is color-coded green (R0) / red (R1).
+//   STEP 5 HEMOSTASIS & CLOSE - cauterize the bleeding points to bring the rate to zero, then trace the
 //           closure. WIN = specimen out + closed + blood loss controlled. R0 if no positive margins.
 // Any positive margins run the RESISTANCE beat (residual disease → local recurrence risk) before the win.
 import Phaser from 'phaser'
@@ -33,13 +33,13 @@ const FX = 24
 const FY = 64
 const FW = 648
 const FH = 410
-const TX = 336 // field / tumour centre
+const TX = 336 // field / tumor center
 const TY = 286
 const WOUND_W = 524 // elliptical fenestration
 const WOUND_H = 360
 const OPEN = 186 // how far each skin flap slides on retraction
 
-const TUMOR_R = 60 // visual tumour radius
+const TUMOR_R = 60 // visual tumor radius
 const CAP_R = 68 // pseudocapsule outer
 const MARGIN_IN = 80 // band inner edge (just outside the capsule) - inside this = POSITIVE margin
 const MARGIN_OUT = 114 // band outer edge - beyond this you leave the plane (collateral)
@@ -69,7 +69,7 @@ const COLLAT = 0.4 // one-off, straying just outside the band
 const NV_HIT = 16 // one-off SPIKE, nicking the neurovascular bundle
 const NV_CD = 0.45 // s between bundle strikes
 
-// muted tissue tones (kept near the palette; the semantic colours - tumour, blood, nerve, clean margin - 
+// muted tissue tones (kept near the palette; the semantic colors - tumor, blood, nerve, clean margin - 
 // all pull from PAL below)
 const T_DRAPE = 0x14313a
 const T_DRAPE2 = 0x1c4450
@@ -89,7 +89,7 @@ type Phase =
   | 'dissect'
   | 'excise'
   | 'inspect'
-  | 'haemostasis'
+  | 'hemostasis'
   | 'close'
   | 'ending'
 
@@ -127,11 +127,11 @@ const PHASE_STEP: Record<Phase, number> = {
   dissect: 3,
   excise: 4,
   inspect: 4,
-  haemostasis: 5,
+  hemostasis: 5,
   close: 5,
   ending: 5,
 }
-const STEP_TITLE = ['Incise & expose', 'Control the blood supply', 'Dissect the margin', 'Excise & inspect', 'Haemostasis & close']
+const STEP_TITLE = ['Incise & expose', 'Control the blood supply', 'Dissect the margin', 'Excise & inspect', 'Hemostasis & close']
 const PHASE_PROMPT: Record<Phase, string> = {
   intro: '',
   incise: 'Drag the scalpel along the dashed incision line',
@@ -140,7 +140,7 @@ const PHASE_PROMPT: Record<Phase, string> = {
   dissect: 'Trace the margin: stay in the green band, spare the bundle',
   excise: 'Lift out the specimen',
   inspect: 'Reviewing the specimen margins…',
-  haemostasis: 'Cauterize each bleeding point in the wound bed',
+  hemostasis: 'Cauterize each bleeding point in the wound bed',
   close: 'Trace the closure to suture the wound',
   ending: '',
 }
@@ -152,7 +152,7 @@ const PHASE_TOOL: Record<Phase, string> = {
   dissect: 'DISSECTOR',
   excise: 'FORCEPS',
   inspect: 'FORCEPS',
-  haemostasis: 'CAUTERY',
+  hemostasis: 'CAUTERY',
   close: 'NEEDLE DRIVER',
   ending: '',
 }
@@ -284,7 +284,7 @@ export default class SurgeryRoom extends Phaser.Scene {
 
     this.buildField()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, COLX, 64, COLW, 'Mara T., 54', ['fatigue', 'nausea'])
+    this.patient = new PatientVitals(this, COLX, 64, COLW, 'Mara T., 54', ['fatigue', 'nausea'], 'portrait_mara')
     this.patient.setVital('Blood loss', '0%', 'good')
     this.buildBottomHud()
     this.setupInput()
@@ -293,7 +293,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.showIntro()
   }
 
-  // ---- procedural textures (muscle bed + lobulated tumour + blood drop) ----
+  // ---- procedural textures (muscle bed + lobulated tumor + blood drop) ----
   private makeTextures(): void {
     const g = this.add.graphics()
 
@@ -410,7 +410,7 @@ export default class SurgeryRoom extends Phaser.Scene {
       .setLineSpacing(1)
       .setDepth(20)
 
-    // feeding vessels entering the tumour (step 2 targets)
+    // feeding vessels entering the tumor (step 2 targets)
     const angs = [90, 150, 210, 300]
     const feedG = this.add.graphics().setDepth(6)
     for (let i = 0; i < angs.length; i++) {
@@ -430,7 +430,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.ringG = this.add.graphics().setDepth(9)
     for (let i = 0; i < N_SEG; i++) this.segs.push({ cut: false, positive: false })
 
-    // tumour + pseudocapsule
+    // tumor + pseudocapsule
     this.capsuleG = this.add.graphics().setDepth(5)
     this.capsuleG.lineStyle(4, T_CAPSULE, 0.9).strokeCircle(TX, TY, CAP_R)
     this.tumorImg = this.add.image(TX, TY, 'surg_tumor').setDisplaySize(TUMOR_R * 2.5, TUMOR_R * 2.5).setDepth(6)
@@ -475,7 +475,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.cursorG = this.add.graphics().setDepth(40)
   }
 
-  // one skin flap: side = -1 (left) or +1 (right). Filled a little past the centre so the seam is hidden.
+  // one skin flap: side = -1 (left) or +1 (right). Filled a little past the center so the seam is hidden.
   private paintCover(g: Phaser.GameObjects.Graphics, side: number): void {
     const x0 = side < 0 ? TX - WOUND_W / 2 - 20 : TX - 8
     const w = WOUND_W / 2 + 28
@@ -597,7 +597,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     label(this, COLX, 280, 'BLOOD LOSS', 12, PAL.cream, 0)
     label(this, COLX + 96, 281, 'the bleeding clock', 9, PAL.muted, 0)
     this.add.rectangle(COLX, 296, COLW, 16, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
-    this.add.rectangle(COLX + COLW - 3, 296, 3, 16, PAL.bad).setOrigin(0) // haemorrhage cap
+    this.add.rectangle(COLX + COLW - 3, 296, 3, 16, PAL.bad).setOrigin(0) // hemorrhage cap
     this.bloodFill = this.add.rectangle(COLX, 296, 0, 16, PAL.good).setOrigin(0)
     this.bloodTxt = this.add.text(COLX + COLW, 280, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
 
@@ -672,7 +672,7 @@ export default class SurgeryRoom extends Phaser.Scene {
       case 'excise':
         this.tryLift(x, y)
         break
-      case 'haemostasis':
+      case 'hemostasis':
         this.tryCauterize(x, y)
         break
       default:
@@ -864,7 +864,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     if (S.cut) return
 
     if (d < MARGIN_IN) {
-      // into the pseudocapsule / tumour - a POSITIVE margin (residual disease)
+      // into the pseudocapsule / tumor - a POSITIVE margin (residual disease)
       S.cut = true
       S.positive = true
       this.cutCount++
@@ -953,7 +953,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     const cont = this.add.container(TX, TY - 6).setDepth(42)
     const bg = this.add.rectangle(0, 0, 420, 300, PAL.panel).setStrokeStyle(2, PAL.line)
     const tag = this.add.text(0, -128, 'SPECIMEN - WIDE LOCAL EXCISION', { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0.5)
-    // specimen: tumour with a colour-coded margin rim
+    // specimen: tumor with a color-coded margin rim
     const spec = this.add.image(0, -14, 'surg_tumor').setDisplaySize(120, 120)
     const rim = this.add.graphics()
     const RR = 74
@@ -993,9 +993,9 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.specimenBtn = btn
   }
 
-  // ---- STEP 5: haemostasis + closure ----
-  private toHaemostasis(): void {
-    this.setPhase('haemostasis')
+  // ---- STEP 5: hemostasis + closure ----
+  private toHemostasis(): void {
+    this.setPhase('hemostasis')
     const spots = [
       { x: TX - 26, y: TY - 8 },
       { x: TX + 22, y: TY + 18 },
@@ -1024,11 +1024,11 @@ export default class SurgeryRoom extends Phaser.Scene {
         break
       }
     }
-    if (this.bleeders.every((b) => b.done)) this.onHaemostasisDone()
+    if (this.bleeders.every((b) => b.done)) this.onHemostasisDone()
   }
 
-  private onHaemostasisDone(): void {
-    if (this.phase !== 'haemostasis') return
+  private onHemostasisDone(): void {
+    if (this.phase !== 'hemostasis') return
     this.setPhase('close')
     this.lineVisited = new Array(NL).fill(false)
     this.closeProgress = 0
@@ -1100,7 +1100,7 @@ export default class SurgeryRoom extends Phaser.Scene {
         return 'Lift the specimen free of the wound bed.'
       case 'inspect':
         return 'The pathologist inks the specimen margins.'
-      case 'haemostasis':
+      case 'hemostasis':
         return 'Cauterize each bleeder to bring the bleed rate to zero.'
       case 'close':
         return 'Run the suture line down the closure to finish the operation.'
@@ -1128,7 +1128,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     const openFeeders = this.feeders.filter((f) => !f.ligated).length
     if (this.phase === 'ligate') r += openFeeders * FEEDER_OOZE
     else if (this.phase === 'dissect' || this.phase === 'excise' || this.phase === 'inspect') r += openFeeders * FEEDER_DISSECT
-    if (this.phase === 'haemostasis' || this.phase === 'close') r += this.bleeders.filter((b) => !b.done).length * BLEEDER_RATE
+    if (this.phase === 'hemostasis' || this.phase === 'close') r += this.bleeders.filter((b) => !b.done).length * BLEEDER_RATE
     return r
   }
 
@@ -1170,7 +1170,7 @@ export default class SurgeryRoom extends Phaser.Scene {
       case 'excise':
       case 'inspect':
         return this.specimenLifted ? 1 : 0
-      case 'haemostasis':
+      case 'hemostasis':
         return this.bleeders.length ? this.cauterized / this.bleeders.length : 0
       case 'close':
         return this.closeProgress
@@ -1256,7 +1256,7 @@ export default class SurgeryRoom extends Phaser.Scene {
         // forceps pinching at the tip
         g.lineStyle(3, T_METAL, 1).lineBetween(x, y, x + 14, y - 16).lineBetween(x + 2, y, x + 16, y - 14)
         break
-      case 'haemostasis':
+      case 'hemostasis':
         // cautery pen with a hot tip
         g.lineStyle(4, T_METAL, 1).lineBetween(x + 4, y - 4, x + 18, y - 18)
         g.fillStyle(PAL.warn, 1).fillCircle(x, y, 4)
@@ -1341,7 +1341,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     for (let i = 0; i < N_SEG; i++) if (this.segs[i].positive) positives.push(i)
     if (positives.length === 0) return then()
     const banner = this.add
-      .text(GAME_W / 2, 116, '⚠ Residual tumour at the margin - local recurrence risk', {
+      .text(GAME_W / 2, 116, '⚠ Residual tumor at the margin - local recurrence risk', {
         fontFamily: FONT,
         fontSize: '16px',
         color: css(PAL.tumor),
@@ -1391,7 +1391,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     const bg = this.add.rectangle(0, 0, 668, 356, PAL.panel).setStrokeStyle(2, r0 ? PAL.good : PAL.warn)
     const tag = this.add.text(0, -150, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
     const title = this.add
-      .text(0, -122, r0 ? 'R0 resection - negative margins' : 'Tumour out - but margins came back positive', {
+      .text(0, -122, r0 ? 'R0 resection - negative margins' : 'Tumor out - but margins came back positive', {
         fontFamily: FONT,
         fontSize: '21px',
         color: css(r0 ? PAL.good : PAL.warn),
@@ -1405,7 +1405,7 @@ export default class SurgeryRoom extends Phaser.Scene {
         0,
         -88,
         `${summary}Blood loss ${Math.round(this.bloodLoss)}%, ${this.complications} neurovascular strike${this.complications === 1 ? '' : 's'}.\n\n` +
-          'Real-world grounding: a wide local excision cures a LOCALIZED sarcoma by taking the tumour with a cuff of normal ' +
+          'Real-world grounding: a wide local excision cures a LOCALIZED sarcoma by taking the tumor with a cuff of normal ' +
           'tissue - an R0 (negative) margin. The order is the operation: expose, then CONTROL THE INFLOW (ligate the feeders) ' +
           'so the field is dry before you dissect, then take a clean margin while sparing the neurovascular bundle, then close. ' +
           'Cut too tight and you leave a POSITIVE margin (R1) - microscopic residual disease that drives local recurrence and ' +
@@ -1423,7 +1423,7 @@ export default class SurgeryRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, r0 ? 'Surgery: R0 resection - clean margins, bundle intact. ✓' : `Surgery: tumour out, but ${this.positiveCount} positive margin${this.positiveCount === 1 ? '' : 's'} (recurrence risk).`),
+      onClick: () => leaveRoom(this, this.launch, r0 ? 'Surgery: R0 resection - clean margins, bundle intact. ✓' : `Surgery: tumor out, but ${this.positiveCount} positive margin${this.positiveCount === 1 ? '' : 's'} (recurrence risk).`),
     }).setDepth(62)
   }
 
@@ -1437,7 +1437,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 604, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -114, 'Uncontrolled haemorrhage', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
+    const title = this.add.text(0, -114, 'Uncontrolled hemorrhage', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const cause =
       this.complications > 0
         ? `Blood loss maxed out - ${this.complications} neurovascular strike${this.complications === 1 ? '' : 's'}, and the field bled faster than it could be controlled.`
@@ -1528,7 +1528,7 @@ export default class SurgeryRoom extends Phaser.Scene {
   public liftSpecimenNow(): void {
     if (this.phase === 'excise') this.liftSpecimen()
   }
-  /** Advance past the specimen inspection to haemostasis (also the tray button's action). */
+  /** Advance past the specimen inspection to hemostasis (also the tray button's action). */
   public proceedToClose(): void {
     if (this.phase !== 'inspect') return
     this.specimenScrim?.destroy()
@@ -1538,7 +1538,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.specimenCont = undefined
     this.specimenBtn = undefined
     this.tumorImg.setVisible(false)
-    this.toHaemostasis()
+    this.toHemostasis()
   }
   /** Cauterize every bleeding point. */
   public cauterizeAll(): void {
@@ -1567,7 +1567,7 @@ export default class SurgeryRoom extends Phaser.Scene {
       this.closeWound()
     })
   }
-  /** Force the losing haemorrhage path. */
+  /** Force the losing hemorrhage path. */
   public floodBloodLoss(): void {
     if (!this.playing) this.startPlay()
     this.bloodLoss = 100

@@ -24,19 +24,19 @@ const CASE_ID = 'melanoma_checkpoint'
 const FIELD = { x: 26, y: 80, w: GAME_W - 52, h: GAME_H - 80 - 64 }
 const CX = GAME_W / 2
 const CY = FIELD.y + FIELD.h * 0.45
-const CORE_R = 100 // tumour bed radius
+const CORE_R = 100 // tumor bed radius
 const MARGIN_R = 158 // radius at which excluded (cold) T-cells sit
 
 // ---- Metastatic sites / rounds --------------------------------------------------------------------
 // Each site is one round of the core mechanic. Escalation is baked into the ORDER: the visceral met is
 // larger, colder and carries more MHC-I-loss clones than the skin primary. "temp" is a real melanoma
-// concept - hot (brisk TILs) tumours respond fast; cold/immune-excluded ones need more herding.
+// concept - hot (brisk TILs) tumors respond fast; cold/immune-excluded ones need more herding.
 type SiteTemp = 'hot' | 'warm' | 'cold'
 interface SiteSpec {
   name: string
   descr: string
   temp: SiteTemp
-  visible: number // MHC-I+ tumour cells (killable)
+  visible: number // MHC-I+ tumor cells (killable)
   resist: number // MHC-I / B2M-loss cells (invisible to T-cells → resistance) - grows over sites
   tcells: number
 }
@@ -47,11 +47,11 @@ const SITES: SiteSpec[] = [
   { name: 'Visceral met - liver', descr: 'bulky immune-excluded deposit', temp: 'cold', visible: 7, resist: 2, tcells: 12 },
 ]
 
-// ---- Tumour tuning ----
+// ---- Tumor tuning ----
 const TUM_R = 24
 const HP_MAX = 5 // tougher: a lone T-cell can't solo the bed - you must mass the swarm on a target
-const TUM_REGEN = 0.75 // hp/s a tumour recovers when the swarm ISN'T actively on it (forces sustained herding)
-const REGEN_DELAY = 1.2 // s after the last hit before a tumour starts recovering
+const TUM_REGEN = 0.75 // hp/s a tumor recovers when the swarm ISN'T actively on it (forces sustained herding)
+const REGEN_DELAY = 1.2 // s after the last hit before a tumor starts recovering
 
 // ---- irAE pacing (per-site values are scaled by the site index; see startSite) ----
 // The STEP values are tuned so the ramp spreads evenly across all SITES: each site is a notch harder
@@ -75,7 +75,7 @@ const ATTRACT_CD = 0.45 // drop chemokines often - right-drag paints a trail to 
 
 // ---- Boids ----
 // Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
-// the swarm on a tumour (design intent: you nudge the swarm, you don't command it). Without steering
+// the swarm on a tumor (design intent: you nudge the swarm, you don't command it). Without steering
 // they mill about, so cutting a brake or two no longer clears the bed by itself. Hot sites let the swarm
 // hunt a little more autonomously (seekW is set per site in startSite).
 const B_MAXV = 122
@@ -91,7 +91,7 @@ const ATK_CD = 0.5
 
 type Vec = { x: number; y: number }
 
-interface Tumour {
+interface Tumor {
   x: number
   y: number
   blob: Phaser.GameObjects.Image
@@ -119,7 +119,7 @@ interface TCell {
 
 interface Link {
   t: TCell
-  tumour: Tumour
+  tumor: Tumor
   kind: 'pd1' | 'ctla4'
   cut: boolean
 }
@@ -133,7 +133,7 @@ interface Attractant {
 
 export default class CheckpointRoom extends Phaser.Scene {
   // public-ish state (handy for a smoke test / integration)
-  tumours: Tumour[] = []
+  tumors: Tumor[] = []
   tcells: TCell[] = []
   playing = false
   cleared = 0
@@ -198,7 +198,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.launch = data ?? {}
     addExitHatch(this, this.launch)
     // reset (scenes are reused across restarts)
-    this.tumours = []
+    this.tumors = []
     this.tcells = []
     this.links = []
     this.attracts = []
@@ -315,7 +315,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
   // ============================================================= backdrop
   private buildBackdrop(): void {
-    // tumour bed + the "cold" exclusion margin the T-cells are stuck behind
+    // tumor bed + the "cold" exclusion margin the T-cells are stuck behind
     this.add.ellipse(CX, CY, CORE_R * 2.1, CORE_R * 2, PAL.tumor, 0.06).setDepth(1)
     this.add.circle(CX, CY, CORE_R + 20).setStrokeStyle(1.5, PAL.line, 0.5).setDepth(1)
     const ring = this.add.circle(CX, CY, MARGIN_R).setStrokeStyle(1.5, PAL.scrub, 0.35).setDepth(1)
@@ -326,7 +326,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
   // ============================================================= patient
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Sofia L.', ['rash', 'nausea', 'fatigue'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Sofia L.', ['rash', 'nausea', 'fatigue'], 'portrait_sofia')
     this.patient.setVital('irAE', 'Gr 0', 'good')
   }
 
@@ -355,7 +355,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     // residual activation floor: the more toxicity has built up, the "warmer" this site starts
     this.irae = Math.min(40, this.burden * 0.35)
 
-    this.buildTumours(this.spec)
+    this.buildTumors(this.spec)
     this.buildTCells(this.spec)
     this.buildLinks()
     this.updateSiteLabels()
@@ -375,7 +375,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private clearSite(): void {
-    for (const t of this.tumours) {
+    for (const t of this.tumors) {
       this.tweens.killTweensOf(t.blob)
       this.tweens.killTweensOf(t.marker)
       t.blob.destroy()
@@ -394,24 +394,24 @@ export default class CheckpointRoom extends Phaser.Scene {
       a.gfx.destroy()
       beacon?.destroy()
     }
-    this.tumours = []
+    this.tumors = []
     this.tcells = []
     this.links = []
     this.attracts = []
     if (this.linkGfx) this.linkGfx.clear()
   }
 
-  // ============================================================= tumours
-  private buildTumours(spec: SiteSpec): void {
+  // ============================================================= tumors
+  private buildTumors(spec: SiteSpec): void {
     const pts = this.scatter(spec.visible + spec.resist, CORE_R - 8, 44)
     for (let i = 0; i < pts.length; i++) {
       const mhcLoss = i >= spec.visible
-      this.makeTumour(pts[i].x, pts[i].y, mhcLoss, i)
+      this.makeTumor(pts[i].x, pts[i].y, mhcLoss, i)
     }
-    this.visibleTotal = this.tumours.filter((t) => !t.mhcLoss).length
+    this.visibleTotal = this.tumors.filter((t) => !t.mhcLoss).length
   }
 
-  private makeTumour(x: number, y: number, mhcLoss: boolean, i: number): void {
+  private makeTumor(x: number, y: number, mhcLoss: boolean, i: number): void {
     const ring = this.add
       .circle(x, y, TUM_R + 4)
       .setStrokeStyle(2, mhcLoss ? PAL.muted : PAL.tumor, mhcLoss ? 0.5 : 0.8)
@@ -429,7 +429,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       // MHC-I / B2M loss - invisible to T-cells. The Ø mark teaches the escape.
       marker = this.add.image(x, y - TUM_R - 6, 'cp_mhcloss').setDisplaySize(18, 18).setTint(PAL.muted).setDepth(4)
     } else {
-      // PD-L1 ligand - the checkpoint the tumour uses to press T-cell brakes.
+      // PD-L1 ligand - the checkpoint the tumor uses to press T-cell brakes.
       const ang = Phaser.Math.DegToRad(Phaser.Math.Between(0, 360))
       marker = this.add
         .image(x + Math.cos(ang) * TUM_R, y + Math.sin(ang) * TUM_R, 'pip')
@@ -439,7 +439,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       this.tweens.add({ targets: marker, alpha: 0.5, duration: 720, yoyo: true, repeat: -1 })
     }
 
-    this.tumours.push({ x, y, blob, ring, marker, mhcLoss, alive: true, hp: HP_MAX, hitT: 99, taught: false })
+    this.tumors.push({ x, y, blob, ring, marker, mhcLoss, alive: true, hp: HP_MAX, hitT: 99, taught: false })
   }
 
   // Poisson-ish scatter of n points inside a radius. Separation relaxes if packing gets tight,
@@ -475,10 +475,10 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private buildLinks(): void {
-    const visible = this.tumours.filter((t) => !t.mhcLoss)
+    const visible = this.tumors.filter((t) => !t.mhcLoss)
     if (visible.length === 0) return
     this.tcells.forEach((t, i) => {
-      // tether each excluded T-cell to its nearest PD-L1+ tumour
+      // tether each excluded T-cell to its nearest PD-L1+ tumor
       let near = visible[0]
       let best = Infinity
       for (const tu of visible) {
@@ -489,7 +489,7 @@ export default class CheckpointRoom extends Phaser.Scene {
         }
       }
       const kind: Link['kind'] = i % 4 === 0 ? 'ctla4' : 'pd1'
-      const link: Link = { t, tumour: near, kind, cut: false }
+      const link: Link = { t, tumor: near, kind, cut: false }
       t.link = link
       this.links.push(link)
     })
@@ -511,9 +511,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(182, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(182, top + 28, 0, 12, PAL.bad).setOrigin(0).setDepth(32)
 
-    // tumour temperature gauge (cold → hot)
+    // tumor temperature gauge (cold → hot)
     this.tempLabel = this.add
-      .text(348, top + 8, 'Tumour: COLD', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
+      .text(348, top + 8, 'Tumor: COLD', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
       .setOrigin(0, 0)
       .setDepth(32)
     this.add.rectangle(348, top + 28, 110, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
@@ -577,7 +577,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     const slash = new Phaser.Geom.Line(ax, ay, bx, by)
     for (const link of this.links) {
       if (link.cut) continue
-      const line = new Phaser.Geom.Line(link.t.x, link.t.y, link.tumour.x, link.tumour.y)
+      const line = new Phaser.Geom.Line(link.t.x, link.t.y, link.tumor.x, link.tumor.y)
       if (Phaser.Geom.Intersects.LineToLine(slash, line)) this.cutLink(link)
     }
   }
@@ -589,7 +589,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       let best = 22
       for (const link of this.links) {
         if (link.cut) continue
-        const d = this.pointToSeg(x, y, link.t.x, link.t.y, link.tumour.x, link.tumour.y)
+        const d = this.pointToSeg(x, y, link.t.x, link.t.y, link.tumor.x, link.tumor.y)
         if (d < best) {
           best = d
           near = link
@@ -631,15 +631,15 @@ export default class CheckpointRoom extends Phaser.Scene {
       t.sprite.setTint(PAL.nk).setDisplaySize(24, 24)
       this.tweens.add({ targets: t.glow, alpha: 0.6, duration: 200 })
       this.tweens.add({ targets: t.glow, scale: { from: 1.4, to: 1 }, duration: 260, ease: 'Back.out' })
-      // give it an initial shove toward the tumour bed (it rushes in)
+      // give it an initial shove toward the tumor bed (it rushes in)
       const a = Phaser.Math.Angle.Between(t.x, t.y, CX, CY)
       t.vx = Math.cos(a) * B_MAXV * 0.7
       t.vy = Math.sin(a) * B_MAXV * 0.7
     }
 
     // snap spark at the brake midpoint
-    const mx = (link.t.x + link.tumour.x) / 2
-    const my = (link.t.y + link.tumour.y) / 2
+    const mx = (link.t.x + link.tumor.x) / 2
+    const my = (link.t.y + link.tumor.y) / 2
     const burst = this.add.particles(mx, my, 'spark', {
       speed: { min: 30, max: 110 },
       lifespan: 320,
@@ -682,10 +682,10 @@ export default class CheckpointRoom extends Phaser.Scene {
       .setDepth(46)
     this.tweens.add({ targets: banner, alpha: 0, y: 132, delay: 1200, duration: 500, onComplete: () => banner.destroy() })
 
-    // over-activation exhausts a freed T-cell - but never strand the swarm while tumour remains
+    // over-activation exhausts a freed T-cell - but never strand the swarm while tumor remains
     const boids = this.tcells.filter((t) => t.freed && t.alive)
-    const tumoursLeft = this.tumours.some((t) => t.alive && !t.mhcLoss)
-    if (boids.length > (tumoursLeft ? 3 : 0)) {
+    const tumorsLeft = this.tumors.some((t) => t.alive && !t.mhcLoss)
+    if (boids.length > (tumorsLeft ? 3 : 0)) {
       const victim = boids[boids.length - 1]
       victim.alive = false
       this.freedCount = Math.max(0, this.freedCount - 1)
@@ -767,7 +767,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (ptr.rightButtonDown() && ptr.y < GAME_H - 60) this.dropAttractant(ptr.x, ptr.y)
       this.stepAttractants(dt)
       this.stepBoids(dt)
-      this.stepTumours(dt)
+      this.stepTumors(dt)
     }
 
     this.redrawLinks()
@@ -783,7 +783,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     let best = 90
     for (const link of this.links) {
       if (link.cut) continue
-      const d = this.pointToSeg(px, py, link.t.x, link.t.y, link.tumour.x, link.tumour.y)
+      const d = this.pointToSeg(px, py, link.t.x, link.t.y, link.tumor.x, link.tumor.y)
       if (d < best) {
         best = d
         near = link
@@ -813,19 +813,19 @@ export default class CheckpointRoom extends Phaser.Scene {
     }
   }
 
-  // Tumours recover HP when the swarm isn't actively on them - so you must keep herding, not fire-and-forget.
-  private stepTumours(dt: number): void {
-    for (const t of this.tumours) {
+  // Tumors recover HP when the swarm isn't actively on them - so you must keep herding, not fire-and-forget.
+  private stepTumors(dt: number): void {
+    for (const t of this.tumors) {
       if (!t.alive || t.mhcLoss) continue
       t.hitT += dt
       if (t.hitT > REGEN_DELAY && t.hp < HP_MAX) t.hp = Math.min(HP_MAX, t.hp + TUM_REGEN * dt)
-      // a faint ring warns when a tumour is un-pressured and recovering - go back to it
+      // a faint ring warns when a tumor is un-pressured and recovering - go back to it
       const recovering = t.hitT > REGEN_DELAY && t.hp < HP_MAX
       t.ring.setStrokeStyle(3, PAL.tumorLo, recovering ? 0.55 : 0)
     }
   }
 
-  // ---- boids: separation + alignment + cohesion + seek-nearest-visible-tumour ----
+  // ---- boids: separation + alignment + cohesion + seek-nearest-visible-tumor ----
   private stepBoids(dt: number): void {
     const boids = this.tcells.filter((t) => t.freed && t.alive)
 
@@ -863,7 +863,7 @@ export default class CheckpointRoom extends Phaser.Scene {
         fy += (cy / n - b.y) * W_COH * 0.02
       }
 
-      // seek nearest VISIBLE tumour (MHC-I-loss cells are invisible → skipped). Hot sites seek harder.
+      // seek nearest VISIBLE tumor (MHC-I-loss cells are invisible → skipped). Hot sites seek harder.
       const target = this.nearestVisible(b.x, b.y)
       if (target) {
         const a = Phaser.Math.Angle.Between(b.x, b.y, target.x, target.y)
@@ -927,10 +927,10 @@ export default class CheckpointRoom extends Phaser.Scene {
     }
   }
 
-  private nearestVisible(x: number, y: number): Tumour | null {
-    let near: Tumour | null = null
+  private nearestVisible(x: number, y: number): Tumor | null {
+    let near: Tumor | null = null
     let best = Infinity
-    for (const t of this.tumours) {
+    for (const t of this.tumors) {
       if (!t.alive || t.mhcLoss) continue
       const d = Phaser.Math.Distance.Between(x, y, t.x, t.y)
       if (d < best) {
@@ -955,7 +955,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private tryAttack(b: TCell): void {
-    for (const t of this.tumours) {
+    for (const t of this.tumors) {
       if (!t.alive) continue
       const d = Phaser.Math.Distance.Between(b.x, b.y, t.x, t.y)
       if (d > TUM_R + 12) continue
@@ -990,12 +990,12 @@ export default class CheckpointRoom extends Phaser.Scene {
         })
         hit.explode(4)
         this.time.delayedCall(280, () => hit.destroy())
-        if (t.hp <= 0) this.killTumour(t)
+        if (t.hp <= 0) this.killTumor(t)
       }
     }
   }
 
-  private killTumour(t: Tumour): void {
+  private killTumor(t: Tumor): void {
     if (!t.alive) return
     t.alive = false
     Audio.sfx('lyse')
@@ -1095,9 +1095,9 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (link.cut) continue
       const color = link.kind === 'ctla4' ? PAL.warn : PAL.bad
       this.linkGfx.lineStyle(2, color, 0.85)
-      this.linkGfx.lineBetween(link.t.x, link.t.y, link.tumour.x, link.tumour.y)
+      this.linkGfx.lineBetween(link.t.x, link.t.y, link.tumor.x, link.tumor.y)
       // little inhibitory "bar" cap at the T-cell end (⊣ = suppression)
-      const a = Phaser.Math.Angle.Between(link.tumour.x, link.tumour.y, link.t.x, link.t.y)
+      const a = Phaser.Math.Angle.Between(link.tumor.x, link.tumor.y, link.t.x, link.t.y)
       const bx = link.t.x - Math.cos(a) * 12
       const by = link.t.y - Math.sin(a) * 12
       this.linkGfx.lineStyle(3, color, 0.9)
@@ -1129,7 +1129,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       this.burdenFill.setFillStyle(this.lerp(PAL.warn, PAL.bad, burdenT))
     }
 
-    // temperature: how many freed T-cells are inside the tumour bed
+    // temperature: how many freed T-cells are inside the tumor bed
     const boids = this.tcells.filter((t) => t.freed && t.alive)
     let inside = 0
     for (const b of boids) if (Phaser.Math.Distance.Between(b.x, b.y, CX, CY) < CORE_R + 30) inside++
@@ -1137,7 +1137,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.tempFill.width = 110 * temp
     this.tempFill.setFillStyle(temp < 0.5 ? this.lerp(PAL.scrub, PAL.warn, temp * 2) : this.lerp(PAL.warn, PAL.bad, (temp - 0.5) * 2))
     const word = temp < 0.33 ? 'COLD' : temp < 0.7 ? 'WARMING' : 'HOT'
-    this.tempLabel.setText(`Tumour: ${word}`)
+    this.tempLabel.setText(`Tumor: ${word}`)
 
     if (this.counter) {
       this.counter.setText(
@@ -1276,9 +1276,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.proceed?.()
   }
 
-  // Instantly lyse every killable tumour at the current site - drives siteCleared() → transition / win.
+  // Instantly lyse every killable tumor at the current site - drives siteCleared() → transition / win.
   public clearVisibleForTest(): void {
-    for (const t of this.tumours) if (t.alive && !t.mhcLoss) this.killTumour(t)
+    for (const t of this.tumors) if (t.alive && !t.mhcLoss) this.killTumor(t)
   }
 
   // Push cumulative toxicity (drives the lose path in a headless run).

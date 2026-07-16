@@ -318,7 +318,7 @@ export default class MabRoom extends Phaser.Scene {
     if (targets.length === 0) return
     this.adccBtn.setDisabled(true)
     // Deliberately slow and staggered so a non-specialist can SEE the ADCC steps: an NK cell
-    // drifts in → recognises the antibody-flagged cell and docks (pause) → then lyses it. Killing
+    // drifts in → recognizes the antibody-flagged cell and docks (pause) → then lyses it. Killing
     // all the flagged cells in a 300ms blur taught nothing; this walks through the mechanism.
     targets.forEach((cell, k) => {
       const edge = this.randomEdge()

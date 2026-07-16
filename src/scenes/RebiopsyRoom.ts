@@ -8,14 +8,14 @@ import { type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
 
 // Case 1 narrative BRIDGE: mAb (Act 1, MabRoom) → RebiopsyRoom → ADC (Act 2, AdcRoom). Days after
-// trastuzumab cleared the HER2-high bulk, Dana's tumour regrew from HER2-LOW clones - heterogeneity
+// trastuzumab cleared the HER2-high bulk, Dana's tumor regrew from HER2-LOW clones - heterogeneity
 // and target loss, not total escape. The target's still there, just too sparse for a bare antibody;
-// the answer is the SAME HER2 homing with a payload that splashes onto the low-HER2 neighbours (an
-// ADC, T-DXd). Structure mirrors RelapseRoom: (1) a clonal-evolution animation in the tumour field,
+// the answer is the SAME HER2 homing with a payload that splashes onto the low-HER2 neighbors (an
+// ADC, T-DXd). Structure mirrors RelapseRoom: (1) a clonal-evolution animation in the tumor field,
 // (2) rebiopsy dialogue with Dana, (3) a switch decision (ADC = correct; keep-antibody = soft trap),
 // then (4) launches AdcRoom with fromBridge so it skips its own resistance intro.
 
-// ---- Tumour-field geometry (the animation panel) ----
+// ---- Tumor-field geometry (the animation panel) ----
 const FX = 120
 const FY = 110
 const FW = 720
@@ -70,7 +70,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
     label(this, GAME_W / 2, 30, t('rebiopsy.title'), 18, PAL.tumor)
     label(this, GAME_W / 2, 52, t('rebiopsy.subtitle'), 12, PAL.muted)
 
-    // tumour-field panel + its caption line
+    // tumor-field panel + its caption line
     this.add.rectangle(FX, FY, FW, FH, PAL.panel, 0.5).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.fieldCaption = label(this, FX, FY + FH + 6, t('rebiopsy.cap1'), 13, PAL.muted, 0)
 
@@ -85,7 +85,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
   }
 
   // ============================================================= cells
-  // A tumour cell whose BRIGHTNESS = HER2 level. 'high' = bright magenta body + a dense ring of cyan
+  // A tumor cell whose BRIGHTNESS = HER2 level. 'high' = bright magenta body + a dense ring of cyan
   // HER2 receptors; 'low' = dim body + a single faint receptor (little target for a bare antibody).
   private spawnCell(x: number, y: number, level: 'high' | 'low', animateIn: boolean): void {
     const cont = this.add.container(x, y)
@@ -148,7 +148,7 @@ export default class RebiopsyRoom extends Phaser.Scene {
     this.highCells = []
   }
 
-  // Regrowth - the tumour comes back from the HER2-LOW clones (dim). Same tumour, far less target.
+  // Regrowth - the tumor comes back from the HER2-LOW clones (dim). Same tumor, far less target.
   private regrow(animated: boolean): void {
     if (this.regrown) return
     this.regrown = true

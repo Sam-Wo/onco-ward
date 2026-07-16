@@ -2,19 +2,19 @@
 // mechanic, and the mechanic must be a genuinely fun, proven archetype - here, rhythm/timing).
 // Mechanism → mechanic:
 //   • A gantry ROTATES around the body cross-section. Each beam is a straight line that fires from
-//     the gantry edge THROUGH the fixed planning isocentre to the far surface - depositing dose along
-//     its whole path (entrance AND exit); the summed dose peaks where the beams cross: the isocentre.
-//   • The pancreas is an ABDOMINAL organ, so the tumour AND the organs-at-risk DRIFT on the patient's
+//     the gantry edge THROUGH the fixed planning isocenter to the far surface - depositing dose along
+//     its whole path (entrance AND exit); the summed dose peaks where the beams cross: the isocenter.
+//   • The pancreas is an ABDOMINAL organ, so the tumor AND the organs-at-risk DRIFT on the patient's
 //     RESPIRATORY cycle - the diaphragm sweeps the whole upper abdomen up and out with every breath.
-//     The isocentre was planned at end-exhale, so the tumour only sits ON it (in the high-dose crossfire)
-//     for part of each breath. Firing is therefore a GATING skill: shoot only when the tumour has
-//     drifted back into the gate. Off-gate the tumour is out of the crossfire (dose wasted) and the
+//     The isocenter was planned at end-exhale, so the tumor only sits ON it (in the high-dose crossfire)
+//     for part of each breath. Firing is therefore a GATING skill: shoot only when the tumor has
+//     drifted back into the gate. Off-gate the tumor is out of the crossfire (dose wasted) and the
 //     drifted OARs crowd into your beam (toxicity). This is respiratory gating - a real RT technique.
-//   • CONVERGE beams from many different angles so the tumour dose SUMS toward target, while any one
+//   • CONVERGE beams from many different angles so the tumor dose SUMS toward target, while any one
 //     organ-at-risk (spinal cord / kidney / bowel) is crossed by only a few beams and stays under its
 //     tolerance. Firing repeatedly from the same arc stacks ENTRANCE dose on the skin - spread angles.
-//   • The tumour has a HYPOXIC CORE that is radioresistant: it absorbs dose slower and clears last.
-//   • Win: tumour hits target dose with every OAR (and skin) under tolerance. Lose: an OAR over-doses
+//   • The tumor has a HYPOXIC CORE that is radioresistant: it absorbs dose slower and clears last.
+//   • Win: tumor hits target dose with every OAR (and skin) under tolerance. Lose: an OAR over-doses
 //     (dose-limiting toxicity) - which sloppy off-gate timing walks you straight into.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -28,18 +28,18 @@ import { Audio } from '../systems/audio'
 
 const CASE_ID = 'pancreatic_rt'
 
-// ---- geometry (isocentre = planning centre = gantry orbit centre; the tumour drifts around it) ----
+// ---- geometry (isocenter = planning center = gantry orbit center; the tumor drifts around it) ----
 const TX = 396
 const TY = 276
 const BR = 162 // body radius (cross-section)
 const GR = 190 // gantry orbit radius
-const TR = 30 // tumour radius
+const TR = 30 // tumor radius
 const CR = 13 // hypoxic core radius
 const BEAM_HALF = 15 // beam half-width used for OAR crossing test
 
 // ---- dose tuning ----
-const TARGET = 100 // tumour target dose
-const TUMOR_GAIN = 15 // tumour dose per fully-gated beam (rim clears in ~7 beams)
+const TARGET = 100 // tumor target dose
+const TUMOR_GAIN = 15 // tumor dose per fully-gated beam (rim clears in ~7 beams)
 const CORE_ABSORB = 0.6 // the hypoxic core absorbs less per beam (radioresistant)
 const CORE_GAIN = TUMOR_GAIN * CORE_ABSORB // = 9
 const CORE_TARGET = 72 // core needs ~8 beams → it lingers a beam past the rim
@@ -50,7 +50,7 @@ const NARC = 36
 const SKIN_TOL = 100
 const SKIN_ENTRY = 30 // entrance dose to the skin arc the beam enters through
 const SKIN_EXIT = 19 // lower exit dose on the far side (beam attenuates through tissue)
-const SKIN_SPREAD = 0.4 // fraction bled to each neighbouring arc
+const SKIN_SPREAD = 0.4 // fraction bled to each neighboring arc
 
 const ROT_SPEED = 2.2 // rad/s gantry rotation
 
@@ -58,9 +58,9 @@ const ROT_SPEED = 2.2 // rad/s gantry rotation
 const BREATH_PERIOD = 3.6 // s per breath - gentle enough to time deliberately
 const BREATH_AMP = 42 // px peak abdominal excursion at full inhale
 const BREATH_SHAPE = 1.4 // >1 makes the breath DWELL near end-exhale (a longer, fairer gate window)
-const GATE_RADIUS = 12 // tumour within this of the isocentre = solidly IN the gate (full dose)
-const GATE_FALLOFF = 26 // beyond the gate, tumour dose ramps to zero over this drift
-// diaphragm motion is mostly cranio-caudal (down/out) with a little lateral sway - normalised below
+const GATE_RADIUS = 12 // tumor within this of the isocenter = solidly IN the gate (full dose)
+const GATE_FALLOFF = 26 // beyond the gate, tumor dose ramps to zero over this drift
+// diaphragm motion is mostly cranio-caudal (down/out) with a little lateral sway - normalized below
 const _BD = Math.hypot(0.26, 1)
 const BREATH_DX = 0.26 / _BD
 const BREATH_DY = 1 / _BD
@@ -137,7 +137,7 @@ export default class RadiationRoom extends Phaser.Scene {
   private breathT = 0
   private breathPhaseV = 0 // 0..1 position within the current breath
   private breathLevelV = 0 // 0 = end-exhale (gate), 1 = full inhale
-  private offMag = 0 // current tumour drift from the isocentre (px)
+  private offMag = 0 // current tumor drift from the isocenter (px)
 
   // display objects
   private beamsG!: Phaser.GameObjects.Graphics
@@ -150,7 +150,7 @@ export default class RadiationRoom extends Phaser.Scene {
   private coreShape!: Phaser.GameObjects.Arc
   private coreRing!: Phaser.GameObjects.Arc
   private coreTag?: Phaser.GameObjects.Text
-  private gateRing!: Phaser.GameObjects.Arc // reticle at the fixed isocentre - glows when the tumour is in the gate
+  private gateRing!: Phaser.GameObjects.Arc // reticle at the fixed isocenter - glows when the tumor is in the gate
   private tumorFill!: Phaser.GameObjects.Rectangle
   private tumorTxt!: Phaser.GameObjects.Text
   private coreFill!: Phaser.GameObjects.Rectangle
@@ -205,15 +205,15 @@ export default class RadiationRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 22, 'PATIENT ROOM - RADIATION THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'The abdomen drifts as the patient breathes - fire only when the tumour is back in the gate, threading a gap between organs.', 11, PAL.muted)
+    label(this, GAME_W / 2, 44, 'The abdomen drifts as the patient breathes - fire only when the tumor is back in the gate, threading a gap between organs.', 11, PAL.muted)
 
     this.buildBody()
     this.buildOars()
-    this.buildTumour()
+    this.buildTumor()
     this.buildGantry()
     this.buildGatePanel()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, 'Tomas K., 63', ['fatigue', 'rash'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, 'Tomas K., 63', ['fatigue', 'rash'], 'portrait_tomas')
     this.patient.setVital('OAR dose', '0%', 'good')
     this.buildHud()
     this.setupInput()
@@ -273,16 +273,16 @@ export default class RadiationRoom extends Phaser.Scene {
     }
   }
 
-  private buildTumour(): void {
+  private buildTumor(): void {
     this.convergeGlow = this.add.circle(TX, TY, TR + 14, PAL.antigen, 0).setDepth(7)
     this.tumorShape = this.add.circle(TX, TY, TR, PAL.tumor, 1).setStrokeStyle(2, PAL.cream, 0.25).setDepth(8)
     this.tweens.add({ targets: this.tumorShape, scale: 1.06, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     // hypoxic (radioresistant) core
     this.coreShape = this.add.circle(TX, TY, CR, PAL.tumorLo, 1).setDepth(9)
     this.coreRing = this.add.circle(TX, TY, CR + 3, PAL.tumorLo, 0).setStrokeStyle(2, PAL.muted, 0.7).setDepth(9)
-    this.tumorLabel = label(this, TX, TY - TR - 14, 'TUMOUR - drifts with the breath', 9, PAL.muted)
+    this.tumorLabel = label(this, TX, TY - TR - 14, 'TUMOR - drifts with the breath', 9, PAL.muted)
 
-    // fixed planning isocentre: crosshair + gate reticle. The tumour must drift back INTO this ring
+    // fixed planning isocenter: crosshair + gate reticle. The tumor must drift back INTO this ring
     // (end-exhale) for a beam to land dose - that's the gate.
     const cg = this.add.graphics().setDepth(12)
     cg.lineStyle(1.5, PAL.muted, 0.7)
@@ -298,7 +298,7 @@ export default class RadiationRoom extends Phaser.Scene {
     const barrel = this.add.rectangle(11, 0, 22, 11, PAL.cream)
     const muzzle = this.add.circle(23, 0, 4, PAL.antigen)
     this.gantry = this.add.container(TX, TY - GR, [base, barrel, muzzle]).setDepth(11)
-    this.gantry.setRotation(this.gantryAngle + Math.PI) // local +X points inward, toward the isocentre
+    this.gantry.setRotation(this.gantryAngle + Math.PI) // local +X points inward, toward the isocenter
   }
 
   // ---- respiratory-gate panel (left column): the breath waveform + a live IN GATE / OUT OF GATE cue ----
@@ -311,7 +311,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.gateWaveG = this.add.graphics().setDepth(16)
     this.gateOnTgt = this.add.text(GP_X + 12, GP_Y + 142, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
     this.add
-      .text(GP_X + 12, GP_Y + 164, 'Green band = gate: the tumour is back on the ◉ isocentre. Fire there; off-gate wastes the beam and lets organs drift into it.', {
+      .text(GP_X + 12, GP_Y + 164, 'Green band = gate: the tumor is back on the ◉ isocenter. Fire there; off-gate wastes the beam and lets organs drift into it.', {
         fontFamily: FONT,
         fontSize: '10px',
         color: css(PAL.muted),
@@ -323,8 +323,8 @@ export default class RadiationRoom extends Phaser.Scene {
 
   // ---- right-hand readouts ----
   private buildRightColumn(): void {
-    // tumour dose
-    label(this, COLX, 198, 'TUMOUR DOSE', 11, PAL.cream, 0)
+    // tumor dose
+    label(this, COLX, 198, 'TUMOR DOSE', 11, PAL.cream, 0)
     this.tumorTxt = this.add.text(COLX + COLW, 198, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 214, COLW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.tumorFill = this.add.rectangle(COLX, 214, 0, 14, PAL.tumor).setOrigin(0)
@@ -372,7 +372,7 @@ export default class RadiationRoom extends Phaser.Scene {
       onClick: () => this.fire(),
     }).setDepth(20)
     label(this, 24, GAME_H - 30, 'Rotate: ◄ ► or A / D (or move the mouse).\nTime the shot to the gate - fire on end-exhale.', 11, PAL.muted, 0)
-    label(this, GAME_W - 24, GAME_H - 30, 'Beams SUM on the tumour; cross it from\nmany angles to spare each organ & the skin.', 11, PAL.muted, 1)
+    label(this, GAME_W - 24, GAME_H - 30, 'Beams SUM on the tumor; cross it from\nmany angles to spare each organ & the skin.', 11, PAL.muted, 1)
   }
 
   private setupInput(): void {
@@ -414,7 +414,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.redrawSkin()
   }
 
-  // ---- respiratory drift: move the tumour + OARs along the breath, and cache the gate state ----
+  // ---- respiratory drift: move the tumor + OARs along the breath, and cache the gate state ----
   private breathLevelAt(p: number): number {
     const raw = 0.5 - 0.5 * Math.cos(2 * Math.PI * p) // 0 at end-exhale, 1 at full inhale
     return Math.pow(raw, BREATH_SHAPE) // dwell near exhale → a longer, fairer gate
@@ -429,7 +429,7 @@ export default class RadiationRoom extends Phaser.Scene {
     const ox = BREATH_DX * this.offMag
     const oy = BREATH_DY * this.offMag
 
-    // tumour (rides the diaphragm fully)
+    // tumor (rides the diaphragm fully)
     const tx = TX + ox
     const ty = TY + oy
     this.tumorShape.setPosition(tx, ty)
@@ -465,7 +465,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.gateRing.setStrokeStyle(2.5, gate ? PAL.good : PAL.line, gate ? 1 : 0.45).setScale(gate ? 1.12 : 1)
     if (!this.done) {
       this.gateStatus.setText(gate ? '◉ IN GATE - fire' : '◯ out of gate').setColor(css(gate ? PAL.good : PAL.warn))
-      this.gateOnTgt.setText(`Tumour on target ${Math.round(align * 100)}%`).setColor(css(align >= 0.99 ? PAL.good : align >= 0.5 ? PAL.warn : PAL.muted))
+      this.gateOnTgt.setText(`Tumor on target ${Math.round(align * 100)}%`).setColor(css(align >= 0.99 ? PAL.good : align >= 0.5 ? PAL.warn : PAL.muted))
     }
     this.redrawWave(gate)
   }
@@ -499,7 +499,7 @@ export default class RadiationRoom extends Phaser.Scene {
     g.fillStyle(gate ? PAL.good : PAL.warn, 1).fillCircle(px, cy, 4)
   }
 
-  // beam's-eye preview: dotted line through the isocentre + warnings on any OAR it would cross NOW
+  // beam's-eye preview: dotted line through the isocenter + warnings on any OAR it would cross NOW
   private redrawPreview(): void {
     const g = this.previewG
     g.clear()
@@ -518,7 +518,7 @@ export default class RadiationRoom extends Phaser.Scene {
         if (o.dose + o.cross * f >= o.tol) danger = true
       }
     }
-    // red = would over-dose an organ; amber = clips one; teal = clean & in gate; grey = clean but off-gate (wasted)
+    // red = would over-dose an organ; amber = clips one; teal = clean & in gate; gray = clean but off-gate (wasted)
     const col = danger ? PAL.bad : crosses ? PAL.warn : gate ? PAL.antigen : PAL.muted
 
     // dotted chord across the body, plus the external stub from the gantry muzzle
@@ -552,13 +552,13 @@ export default class RadiationRoom extends Phaser.Scene {
     }
   }
 
-  // perpendicular distance from the beam line (through the isocentre) to the OAR's LIVE centre
+  // perpendicular distance from the beam line (through the isocenter) to the OAR's LIVE center
   private oarFactor(o: Oar, a: number): number {
     const dx = o.x - TX
     const dy = o.y - TY
     const perp = Math.abs(dx * Math.sin(a) - dy * Math.cos(a))
     const thr = BEAM_HALF + o.r
-    return Phaser.Math.Clamp(1 - perp / thr, 0, 1) // 1 = dead-centre hit, 0 = clean miss
+    return Phaser.Math.Clamp(1 - perp / thr, 0, 1) // 1 = dead-center hit, 0 = clean miss
   }
 
   // ---- firing ----
@@ -572,9 +572,9 @@ export default class RadiationRoom extends Phaser.Scene {
     const dx = Math.cos(a)
     const dy = Math.sin(a)
     const gate = this.inGate()
-    const align = this.alignAt(this.offMag) // how much of the crossfire actually lands on the (moving) tumour
+    const align = this.alignAt(this.offMag) // how much of the crossfire actually lands on the (moving) tumor
 
-    // tumour + resistant core accumulate - but only the GATED fraction lands (off-gate is wasted dose)
+    // tumor + resistant core accumulate - but only the GATED fraction lands (off-gate is wasted dose)
     this.tumorDose = Math.min(TARGET * 1.4, this.tumorDose + TUMOR_GAIN * align)
     this.coreDose = Math.min(CORE_TARGET * 1.4, this.coreDose + CORE_GAIN * align)
 
@@ -633,7 +633,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: { from: 1, to: 0.22 }, duration: 520, ease: 'Quad.out' })
   }
 
-  // fx at the isocentre (where the beams cross); a well-gated beam bursts brighter than a wasted one
+  // fx at the isocenter (where the beams cross); a well-gated beam bursts brighter than a wasted one
   private convergeFx(align: number): void {
     this.cameras.main.flash(70, 40, 70, 80)
     const ring = this.add.circle(TX, TY, TR, PAL.cream, 0).setStrokeStyle(3, PAL.antigen, 0.6 + 0.4 * align).setDepth(10)
@@ -796,7 +796,7 @@ export default class RadiationRoom extends Phaser.Scene {
     return this.inGate()
   }
 
-  // centres of the beam angles (0..π) that clear every OAR at their CURRENT positions - a test can
+  // centers of the beam angles (0..π) that clear every OAR at their CURRENT positions - a test can
   // cycle these (to spread the skin) and fire whenever isInGate() is true.
   cleanLaneAngles(): number[] {
     const N = 180
@@ -812,7 +812,7 @@ export default class RadiationRoom extends Phaser.Scene {
       }
       clean[i] = ok
     }
-    const centres: number[] = []
+    const centers: number[] = []
     const seen = new Array(N).fill(false)
     for (let i = 0; i < N; i++) {
       if (!clean[i] || seen[i]) continue
@@ -824,9 +824,9 @@ export default class RadiationRoom extends Phaser.Scene {
         j++
       }
       const mid = idxs[Math.floor(idxs.length / 2)]
-      centres.push((mid / N) * Math.PI)
+      centers.push((mid / N) * Math.PI)
     }
-    return centres
+    return centers
   }
 
   // ---- endings ----
@@ -850,7 +850,7 @@ export default class RadiationRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 680, 360, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -158, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -130, 'Tumour dose delivered - organs spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const title = this.add.text(0, -130, 'Tumor dose delivered - organs spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
@@ -860,9 +860,9 @@ export default class RadiationRoom extends Phaser.Scene {
           'Real-world grounding: external-beam radiotherapy fires photon beams from a gantry that rotates around the ' +
           'patient. Each beam deposits entrance AND exit dose along its whole path, so no single beam can cure without ' +
           'harming healthy tissue. 3D-conformal / IMRT planning crosses many beams from different angles so their dose ' +
-          'SUMS at the tumour (the isocentre) while each organ-at-risk - spinal cord, kidney, bowel - is crossed by only ' +
+          'SUMS at the tumor (the isocenter) while each organ-at-risk - spinal cord, kidney, bowel - is crossed by only ' +
           'a few and stays under its tolerance; exceed it and you get dose-limiting toxicity (e.g. cord myelitis). ' +
-          'Abdominal tumours MOVE with breathing, so RESPIRATORY GATING triggers the beam only in a chosen breath phase ' +
+          'Abdominal tumors MOVE with breathing, so RESPIRATORY GATING triggers the beam only in a chosen breath phase ' +
           '(usually end-exhale) - hitting the moving target while the drifting organs stay clear. Treatment is split into ' +
           'daily FRACTIONS so normal tissue repairs between sessions, and a HYPOXIC core is radioresistant - low oxygen ' +
           'blunts the DNA damage, so it needs extra dose and clears last.',
@@ -907,7 +907,7 @@ export default class RadiationRoom extends Phaser.Scene {
         -68,
         reason === 'skin'
           ? 'You burned the skin - too many beams entered through the same arc. Spread your beams across more angles so ' +
-              'their entrance dose only piles up on the tumour, not on one patch of skin.'
+              'their entrance dose only piles up on the tumor, not on one patch of skin.'
           : `You exceeded the tolerance of ${organ} - the toxicity that caps the plan. Firing off-gate is the usual culprit: ` +
               'as the patient breathes IN, the abdominal organs swing into your beam. Wait for the gate (end-exhale), thread ' +
               'each beam through the gaps, and watch the preview line turn red before it over-doses one.',

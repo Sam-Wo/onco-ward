@@ -37,14 +37,14 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
   bcell_all: {
     portrait: 'portrait_milo',
     arrival: [
-      { name: 'Nurse Bea', text: '“Bed 2 is a brave one. Milo, nine. Bruises that wouldn’t fade, then his bloods came back wrong. His mum’s out in the corridor, trying not to cry where he can see.”', portrait: BEA },
+      { name: 'Nurse Bea', text: '“Bed 2 is a brave one. Milo, nine. Bruises that wouldn’t fade, then his blood work came back wrong. His mom’s out in the corridor, trying not to cry where he can see.”', portrait: BEA },
       { name: 'Milo T.', text: '“Are you the blood doctor? I’ve got a bruise shaped like Australia. Want to see it?”', portrait: 'portrait_milo' },
     ],
     intro: [
-      { name: 'Milo T.', text: '“You came back! Are those the fixed-up cells? Mum says you taught my own blood to hunt the bad ones.”' },
+      { name: 'Milo T.', text: '“You came back! Are those the fixed-up cells? Mom says you taught my own blood to hunt the bad ones.”' },
       { name: 'Milo T.', text: '“Will the fever come back? I don’t like the fever.”' },
     ],
-    win: [{ name: 'Milo T.', text: '“The fever’s gone! Can I have juice now? And can I tell Mum the bad cells lost?”' }],
+    win: [{ name: 'Milo T.', text: '“The fever’s gone! Can I have juice now? And can I tell Mom the bad cells lost?”' }],
   },
   melanoma_checkpoint: {
     portrait: 'portrait_sofia',
@@ -68,7 +68,7 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
       { name: 'Arun P.', text: '“Right, so this is the chemo you told me about. I run a kitchen. I can’t be flat on my back for weeks.”' },
       { name: 'Arun P.', text: '“Be straight with me about the dose. How hard is this going to hit?”' },
     ],
-    win: [{ name: 'Arun P.', text: '“Rough few days, but the tumour’s shrinking and I kept my feet under me. That’s the deal I wanted. Cheers, doc.”' }],
+    win: [{ name: 'Arun P.', text: '“Rough few days, but the tumor’s shrinking and I kept my feet under me. That’s the deal I wanted. Thanks, doc.”' }],
   },
   nen_sstr: {
     portrait: 'portrait_greta',
@@ -77,8 +77,8 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
       { name: 'Greta V.', text: '“Don’t you dare talk over my head, dear. I’ve looked it all up. Now. What lights up on that clever scan of yours?”', portrait: 'portrait_greta' },
     ],
     intro: [
-      { name: 'Greta V.', text: '“So it’s the scan that finds the little tumours, and now the treatment that follows them. Clever.”' },
-      { name: 'Greta V.', text: '“You send a speck of radiation straight to them. Marvellous. Only mind my kidneys, dear. They’re not young.”' },
+      { name: 'Greta V.', text: '“So it’s the scan that finds the little tumors, and now the treatment that follows them. Clever.”' },
+      { name: 'Greta V.', text: '“You send a speck of radiation straight to them. Marvelous. Only mind my kidneys, dear. They’re not young.”' },
     ],
     win: [{ name: 'Greta V.', text: '“The flushing’s settling and my kidneys held. At my age, that’s a very good day. Thank you, dear.”' }],
   },
@@ -110,12 +110,12 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
     portrait: 'portrait_ravi',
     arrival: [
       { name: 'Nurse Bea', text: '“Last of the morning is Ravi S., fifty-eight. Tired, heavy under the left ribs, a white count off the top of the chart. About to be a granddad. Keen to keep it quiet at work.”', portrait: BEA },
-      { name: 'Ravi S.', text: '“The nurse said this might be the kind you manage with a tablet. Is that really true? I’ve a spring to be around for.”', portrait: 'portrait_ravi' },
+      { name: 'Ravi S.', text: '“The nurse said this might be the kind you manage with a pill. Is that really true? I’ve got a spring to be around for.”', portrait: 'portrait_ravi' },
     ],
     intro: [
-      { name: 'Ravi S.', text: '“So it really is a tablet. Chronic myeloid, you called it. One rogue gene stuck in the on position.”' },
+      { name: 'Ravi S.', text: '“So it really is a pill. Chronic myeloid, you called it. One rogue gene stuck in the on position.”' },
       { name: 'Ravi S.', text: '“If a pill can switch it back off, I’ll take it every day without fail. Just let me keep this quiet, and let me meet my grandson.”' },
     ],
-    win: [{ name: 'Ravi S.', text: '“Counts back to normal, and I barely feel the tablet. When that stubborn clone flared up you changed the drug and stayed ahead of it. I’ll take the pill for as long as it takes. Thank you, doctor.”' }],
+    win: [{ name: 'Ravi S.', text: '“Counts back to normal, and I barely feel the pill. When that stubborn clone flared up you changed the drug and stayed ahead of it. I’ll take the pill for as long as it takes. Thank you, doctor.”' }],
   },
 }

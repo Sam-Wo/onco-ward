@@ -201,7 +201,7 @@ export default class BiteRoom extends Phaser.Scene {
   private makeTextures(): void {
     const g = this.add.graphics()
 
-    // bite_blast - a leukaemic blast body (white base → tinted magenta / dim mauve).
+    // bite_blast - a leukemic blast body (white base → tinted magenta / dim mauve).
     if (!this.textures.exists('bite_blast')) {
       g.clear()
       g.fillStyle(0x000000, 0.16).fillEllipse(32, 54, 44, 12)
@@ -258,7 +258,7 @@ export default class BiteRoom extends Phaser.Scene {
 
   // ============================================================= patient
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills', 'fatigue'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills', 'fatigue'], 'portrait_milo', { strained: 'portrait_milo_strained', flushed: 'portrait_milo_flushed' })
     this.patient.setVital('Temp', '37.0°C', 'good')
 
     // slim CRS / neurotox explainer under the panel - names the mechanism and escalates by grade
@@ -355,8 +355,8 @@ export default class BiteRoom extends Phaser.Scene {
     this.crsFill = this.add.rectangle(16, top + 28, 0, 13, PAL.good).setOrigin(0).setDepth(32)
     this.crsTag = this.add.text(200, top + 27, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(32)
 
-    // leukaemic burden (the overrun lose clock)
-    label(this, 258, top + 8, 'leukaemic burden', 11, PAL.muted, 0)
+    // leukemic burden (the overrun lose clock)
+    label(this, 258, top + 8, 'leukemic burden', 11, PAL.muted, 0)
     this.add.rectangle(258, top + 28, 180, 13, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(258, top + 28, 0, 13, PAL.good).setOrigin(0).setDepth(32)
 
@@ -766,7 +766,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.crsFill.setFillStyle(crsCol)
     if (this.crsTag) this.crsTag.setText(`${Math.round(this.crs)}%`).setColor(css(crsCol))
 
-    // leukaemic burden meter
+    // leukemic burden meter
     const bT = Phaser.Math.Clamp(this.blastCount / BLAST_CAP, 0, 1)
     this.burdenFill.width = 180 * bT
     this.burdenFill.setFillStyle(bT >= 0.8 ? PAL.bad : bT >= 0.5 ? PAL.warn : PAL.good)
@@ -872,7 +872,7 @@ export default class BiteRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -116, reason === 'overrun' ? 'Marrow overrun - the leukaemia outpaced you' : 'Dose-limiting CRS / neurotoxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -116, reason === 'overrun' ? 'Marrow overrun - the leukemia outpaced you' : 'Dose-limiting CRS / neurotoxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(

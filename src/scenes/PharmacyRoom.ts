@@ -28,7 +28,7 @@ const MODES: { mode: Mode; title: string; tagline: string; example: string }[] =
   },
 ]
 
-// supportive-care agents - flavour + light education, no effect on gameplay. One accurate line each.
+// supportive-care agents - flavor + light education, no effect on gameplay. One accurate line each.
 const SHELF: { name: string; tag: string; body: string; tint: number }[] = [
   {
     name: 'Ondansetron',
@@ -181,7 +181,7 @@ export default class PharmacyRoom extends Phaser.Scene {
     SHELF.forEach((s, i) => {
       const x = margin + i * (cardW + gap)
       this.add.rectangle(x, top, cardW, cardH, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
-      // a slim colour tab so each agent reads as its own vial
+      // a slim color tab so each agent reads as its own vial
       this.add.rectangle(x, top, cardW, 4, s.tint).setOrigin(0)
 
       label(this, x + 11, top + 16, s.name, 12, s.tint, 0)

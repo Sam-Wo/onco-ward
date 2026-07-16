@@ -1,0 +1,111 @@
+// Ward-round-complete recap - the finale roster. When every case is closed, the ride home lands here
+// before the campaign summary: a card per patient (face, cancer, the modality that worked, and where
+// they're headed home to), so finishing pays off the whole arc - emotionally (all eight, going home)
+// and as a learning recap (patient -> cancer -> mechanism). Reads State + CAMPAIGN; mutates nothing.
+import Phaser from 'phaser'
+import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
+import { Button } from '../ui/widgets'
+import { CAMPAIGN } from '../data/campaign'
+import { Audio } from '../systems/audio'
+import { t, type I18nKey } from '../i18n'
+
+// case id -> the patient's bust portrait (all loaded in Boot ART_MAP)
+const PORTRAIT: Record<string, string> = {
+  her2_breast: 'portrait_dana',
+  bcell_all: 'portrait_milo',
+  melanoma_checkpoint: 'portrait_sofia',
+  crc_hcc: 'portrait_arun',
+  nen_sstr: 'portrait_greta',
+  sarcoma_surgery: 'portrait_mara',
+  pancreatic_rt: 'portrait_tomas',
+  cml_tki: 'portrait_ravi',
+}
+
+interface RecapLaunch {
+  returnScene?: string // where "Continue" goes (default: the TumorBoard campaign summary)
+  returnData?: object
+}
+
+export default class WardRoundScene extends Phaser.Scene {
+  constructor() {
+    super('WardRound')
+  }
+
+  create(data?: RecapLaunch): void {
+    const launch = data ?? {}
+    this.cameras.main.fadeIn(320, 0, 0, 0)
+    Audio.music('melancholy') // the reflective epilogue bed carries through
+
+    // warm dawn ground
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
+    this.add.rectangle(0, 0, GAME_W, 150, PAL.panel, 0.35).setOrigin(0)
+
+    this.add.text(GAME_W / 2, 30, t('recap.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    this.add.text(GAME_W / 2, 56, t('recap.subtitle'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+
+    // 4 x 2 roster
+    const cols = 4
+    const cw = 222
+    const ch = 150
+    const gap = 12
+    const left = (GAME_W - (cols * cw + (cols - 1) * gap)) / 2
+    const top = 84
+    CAMPAIGN.forEach((c, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
+      const x = left + col * (cw + gap)
+      const y = top + row * (ch + 14)
+      this.buildCard(x, y, cw, ch, c, i)
+    })
+
+    new Button(this, {
+      x: GAME_W / 2,
+      y: 476,
+      w: 240,
+      h: 44,
+      label: t('recap.continue'),
+      color: PAL.scrub,
+      textColor: PAL.ink,
+      onClick: () => this.scene.start(launch.returnScene ?? 'TumorBoard', launch.returnData),
+    })
+  }
+
+  private buildCard(x: number, y: number, w: number, h: number, c: (typeof CAMPAIGN)[number], i: number): void {
+    const g = this.add.container(x, y).setAlpha(0)
+    const bg = this.add.rectangle(0, 0, w, h, PAL.panel, 0.95).setOrigin(0).setStrokeStyle(1.5, c.color)
+    g.add(bg)
+
+    // portrait, framed
+    const fx = 12
+    const fy = 14
+    const fw = 54
+    const fh = 60
+    g.add(this.add.rectangle(fx, fy, fw, fh, PAL.ink, 0.32).setOrigin(0).setStrokeStyle(1, PAL.line))
+    const key = PORTRAIT[c.id]
+    if (key && this.textures.exists(key)) {
+      const img = this.add.image(fx + fw / 2, fy + fh / 2, key)
+      const sc = Math.min((fw - 6) / img.width, (fh - 4) / img.height)
+      img.setScale(sc)
+      g.add(img)
+    }
+
+    // name + cancer
+    g.add(this.add.text(76, 16, c.patient, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }))
+    g.add(this.add.text(76, 34, c.title, { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted), wordWrap: { width: w - 88 }, lineSpacing: 1 }))
+
+    // modality chip (the treatment that worked - the learning recap)
+    const chip = this.add.text(78, 60, c.modality, { fontFamily: FONT, fontSize: '9px', color: css(PAL.ink), backgroundColor: css(c.color) }).setPadding(5, 2, 5, 2)
+    g.add(chip)
+
+    // where they're headed home to
+    g.add(this.add.text(12, 92, t(`recap.home.${c.id}` as I18nKey), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), fontStyle: 'italic', wordWrap: { width: w - 24 } }))
+
+    // discharged tag
+    g.add(this.add.circle(18, h - 22, 4, PAL.good))
+    g.add(this.add.text(28, h - 28, `✓ ${t('recap.discharged')}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.good) }))
+
+    // staggered "roll call" reveal
+    g.setY(y + 10)
+    this.tweens.add({ targets: g, alpha: 1, y, duration: 360, delay: 120 + i * 90, ease: 'Sine.out' })
+  }
+}

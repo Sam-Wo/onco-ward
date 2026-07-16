@@ -12,15 +12,15 @@ import { Audio } from '../systems/audio'
 //  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
 //     4-1BB = slower but gentle. The choice is felt in combat, not just flavor.
 //  2) DEFEND a marrow sinusoid: CD19+ blasts stream through the vessel and, if they reach the core,
-//     crowd out healthy haematopoiesis (marrow failure = lose). But every CAR-T shot/kill releases
+//     crowd out healthy hematopoiesis (marrow failure = lose). But every CAR-T shot/kill releases
 //     cytokines - the CRS meter. Fire too hard and CRS climbs through grades to a fatal storm (the
 //     second lose state). You cool it by holding fire (blasts advance) or spending a rationed dose of
 //     tocilizumab (anti-IL-6R). The patient panel shows the human cost: fever climbing with CRS.
 //     CD19-negative clones can't be targeted at all - antigen-loss resistance.
 // Flow directions are chosen to read biologically: the marrow (left) PRODUCES healthy blood, so the
-// red cells stream OUT of it, down the vessel to the right; the leukaemic blasts home the other way,
-// IN toward the marrow niche (a TD abstraction for rising leukaemic burden crowding out haematopoiesis
-// - real leukaemic homing via CXCR4/CXCL12, not blasts "invading from outside").
+// red cells stream OUT of it, down the vessel to the right; the leukemic blasts home the other way,
+// IN toward the marrow niche (a TD abstraction for rising leukemic burden crowding out hematopoiesis
+// - real leukemic homing via CXCR4/CXCL12, not blasts "invading from outside").
 
 const CASE2_ID = 'bcell_all'
 
@@ -30,7 +30,7 @@ const CASE2_ID = 'bcell_all'
 // a CAR-T on the inside of a bend covers more of the path than one on a straight run.
 const LANE_H = 70 // vessel bore (px)
 const RANGE = 100 // CAR-T engagement radius - tight enough that coverage is a real choice
-const PAD_OFFSET = 55 // how far pads sit off the vessel centreline
+const PAD_OFFSET = 55 // how far pads sit off the vessel centerline
 // serpentine control points, RIGHT (spawn) → LEFT (marrow goal). The right entry stays BELOW the
 // patient panel (top-right UI); the path only rises high where x is left of the panel.
 const PATH_PTS = [940, 258, 800, 322, 648, 200, 500, 330, 350, 194, 212, 300, 150, 300]
@@ -65,10 +65,10 @@ const CFG_41BB: CarCfg = { domain: '41bb', label: '4-1BB', tint: PAL.scrub, fire
 const CFG_CD28: CarCfg = { domain: 'cd28', label: 'CD28', tint: PAL.bad, fireCd: 0.44, dmg: 15, crsPerShot: 0.95, crsPerKill: 10 }
 
 // ---- Enemy archetypes - each is on-mechanism (feeds the CRS dial or the resistance point) ----
-//  blast - standard CD19+ leukaemic blast.
-//  bulky - high tumour-burden blast: lots of HP, slow; lysing it dumps a big cytokine load (high
+//  blast - standard CD19+ leukemic blast.
+//  bulky - high tumor-burden blast: lots of HP, slow; lysing it dumps a big cytokine load (high
 //            disease burden really does drive worse CRS).
-//  prolif - proliferating blast: if not killed by mid-vessel it DIVIDES into two (leukaemia grows).
+//  prolif - proliferating blast: if not killed by mid-vessel it DIVIDES into two (leukemia grows).
 //  escapee - CD19-negative: antigen loss, invisible to the CAR (the resistance point). Un-killable.
 type EnemyKind = 'blast' | 'bulky' | 'prolif' | 'escapee'
 interface KindCfg {
@@ -184,7 +184,7 @@ export default class CarTRoom extends Phaser.Scene {
   private hoverRing!: Phaser.GameObjects.Arc
   private marrow!: Phaser.GameObjects.Rectangle
   private patient!: PatientVitals
-  private crsHaze!: Phaser.GameObjects.Rectangle // cytokine flush over the field - visualises CRS
+  private crsHaze!: Phaser.GameObjects.Rectangle // cytokine flush over the field - visualizes CRS
   private crsHint!: Phaser.GameObjects.Text // dynamic "why tocilizumab" explainer next to the patient
   private crsHintGrade = -1
   private modalObjs: Phaser.GameObjects.GameObject[] = []
@@ -330,7 +330,7 @@ export default class CarTRoom extends Phaser.Scene {
       this.rbcs.push({ img: r, d })
     }
 
-    // marrow sinusoid at the path end (left) - the healthy haematopoiesis you protect
+    // marrow sinusoid at the path end (left) - the healthy hematopoiesis you protect
     this.marrow = this.add
       .rectangle(GOAL.x - 6, GOAL.y, 92, LANE_H + 40, 0xd9c27a, 0.14)
       .setStrokeStyle(2, 0xd9c27a, 0.4)
@@ -511,7 +511,7 @@ export default class CarTRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills'])
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills'], 'portrait_milo', { strained: 'portrait_milo_strained', flushed: 'portrait_milo_flushed' })
     this.patient.setVital('Temp', '37.0°C', 'good')
 
     // CRS explainer, docked under the patient (kept clear of the vessel below) - it names the
@@ -551,7 +551,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.modalObjs.push(this.add.text(cx, cy - 142, 'Case 2 - B-ALL / B-cell Lymphoma', { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(52))
     this.modalObjs.push(
       this.add
-        .text(cx, cy - 116, 'scFv binder → CD19 (locked): your CAR only recognises CD19. Cells that lose CD19 become invisible to it.', {
+        .text(cx, cy - 116, 'scFv binder → CD19 (locked): your CAR only recognizes CD19. Cells that lose CD19 become invisible to it.', {
           fontFamily: FONT,
           fontSize: '13px',
           color: css(PAL.muted),
@@ -732,7 +732,7 @@ export default class CarTRoom extends Phaser.Scene {
 
   // RBCs flow OUT of the marrow (the marrow makes them): dist decreases from the marrow end toward the
   // right. They fade in as they're released and fade out downstream (sin fall-off), which also hides
-  // the wrap. This is the opposite direction to the blasts - healthy output vs. leukaemic homing.
+  // the wrap. This is the opposite direction to the blasts - healthy output vs. leukemic homing.
   private driftRbcs(dt: number): void {
     for (const r of this.rbcs) {
       r.d -= 26 * dt
@@ -773,7 +773,7 @@ export default class CarTRoom extends Phaser.Scene {
     }
   }
 
-  // A proliferating blast that isn't cleared in time buds off a daughter blast (leukaemia grows).
+  // A proliferating blast that isn't cleared in time buds off a daughter blast (leukemia grows).
   private splitProlif(e: Enemy): void {
     e.split = true
     this.spawnEnemy('blast', Math.max(8, e.dist - 24)) // a daughter just behind it
@@ -1009,14 +1009,14 @@ export default class CarTRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 604, 292, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -110, marrowFail ? 'Marrow failure - the leukaemia won the race' : 'Fatal cytokine storm - grade 4 CRS', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -110, marrowFail ? 'Marrow failure - the leukemia won the race' : 'Fatal cytokine storm - grade 4 CRS', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -72,
         marrowFail
-          ? 'Too many CD19+ blasts crowded out healthy haematopoiesis before the CAR-T could clear them. Deploy more CAR-T, ' +
+          ? 'Too many CD19+ blasts crowded out healthy hematopoiesis before the CAR-T could clear them. Deploy more CAR-T, ' +
               'spread coverage down the vessel, and spend firepower on the CD19+ blasts you can actually kill - a few CD19-negative escapees getting through is expected.'
           : 'Cytokines ran away to a grade-4 storm and the patient decompensated. Fire aggression drives CRS - hold fire to cool it, ' +
               'and spend tocilizumab (anti–IL-6R) before it hits grade 4. CD28 spikes cytokines far harder than 4-1BB.',

@@ -1,11 +1,11 @@
 // Radioligand therapy (RLT) minigame (Case 5, NEN) - v4, a WAVE-BASED BUBBLE-SHOOTER. The therapy runs
 // as three treatment CYCLES, each a fresh lesion that's bigger, more resistant and descends harder than
-// the last (rising tumour burden + dedifferentiation over cycles). Mechanism = mechanic:
+// the last (rising tumor burden + dedifferentiation over cycles). Mechanism = mechanic:
 //   • AIM the Lu-177-DOTATATE launcher (mouse / ◄ ►) and FIRE. The ligand bank-shoots up the field and
 //     BINDS the first SSTR-expressing cell it touches, delivering dose; enough dose ABLATES the cell.
 //   • SSTR-negative clones carry no receptor - the ligand is invisible to them and flies straight
 //     through. They are radioresistant: the ONLY way to clear them is BETA-CROSSFIRE.
-//   • BETA-CROSSFIRE / CHAINS: an ablated cell's beta particles irradiate its neighbours (SSTR-negative
+//   • BETA-CROSSFIRE / CHAINS: an ablated cell's beta particles irradiate its neighbors (SSTR-negative
 //     ones too), which can ablate and chain onward - big chains score a COMBO. Chaining is how you
 //     reach the receptor-negative clones.
 //   • PRESSURE: within each cycle the lesion PROGRESSES - the cluster creeps toward a progression line
@@ -30,11 +30,11 @@ const CASE_ID = 'nen_sstr'
 const KILL_DOSE = 100
 const DOSE_HIGH = 58 // dose per bind on an SSTR-high cell (2 binds ablate)
 const DOSE_LOW = 34 // dose per bind on an SSTR-low cell (3 binds ablate)
-const CROSSFIRE_DOSE = 44 // beta dose to each neighbour when a cell ablates. Below the 58 a one-hit
+const CROSSFIRE_DOSE = 44 // beta dose to each neighbor when a cell ablates. Below the 58 a one-hit
 // SSTR-high cell already carries, so a single crossfire alone can't detonate a once-dosed cell - 
 // chains need setup and don't cascade the whole board.
 const CROSSFIRE_DECAY = 0.5 // crossfire weakens each hop from the seed, so cascades burn out fast
-const CROSSFIRE_R = 58 // range of the beta crossfire (reaches immediate neighbours only)
+const CROSSFIRE_R = 58 // range of the beta crossfire (reaches immediate neighbors only)
 
 // ---- kidney (renal dose-limiting organ) ----
 const KIDNEY_LIMIT = 100
@@ -81,7 +81,7 @@ const FY = 60
 const FW = 676
 const FBOT = 470
 const PROG_Y = 410 // progression line
-const LX = FX + FW / 2 // launcher x (field centre)
+const LX = FX + FW / 2 // launcher x (field center)
 const LY = 446
 const CELL_R = 19
 const CELL_D = 38
@@ -193,7 +193,7 @@ export default class RltRoom extends Phaser.Scene {
     this.buildFieldChrome()
     this.buildLauncher()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, COLX, 64, COLW, 'Greta V., 58', ['nausea', 'fatigue'])
+    this.patient = new PatientVitals(this, COLX, 64, COLW, 'Greta V., 58', ['nausea', 'fatigue'], 'portrait_greta')
     this.patient.setVital('Renal dose', '0%', 'good')
     this.buildHud()
     this.setupInput()
@@ -215,7 +215,7 @@ export default class RltRoom extends Phaser.Scene {
   private buildFieldChrome(): void {
     this.add.rectangle(FX, FY, FW, FBOT - FY, PAL.panel, 0.32).setOrigin(0).setStrokeStyle(1, PAL.line)
 
-    // progression line: cross it and the tumour has progressed
+    // progression line: cross it and the tumor has progressed
     this.progLine = this.add.rectangle(FX, PROG_Y, FW, 3, PAL.bad, 0.55).setOrigin(0).setDepth(2)
     for (let x = FX + 6; x < FX + FW; x += 26) this.add.rectangle(x, PROG_Y - 4, 12, 2, PAL.bad, 0.35).setOrigin(0).setDepth(2)
     this.add.text(FX + FW - 6, PROG_Y - 16, 'PROGRESSION LINE', { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(1, 0).setDepth(2)
@@ -328,7 +328,7 @@ export default class RltRoom extends Phaser.Scene {
     this.updateMeters()
   }
 
-  // tumour progression within a cycle: the cluster creeps toward the line and buds new clones
+  // tumor progression within a cycle: the cluster creeps toward the line and buds new clones
   private stepPressure(dt: number): void {
     this.elapsed += dt
     this.descentSpeed = Math.min(DESCENT_MAX, this.spec.descentBase + this.spec.descentAccel * this.elapsed)
@@ -738,11 +738,11 @@ export default class RltRoom extends Phaser.Scene {
       .text(
         0,
         -96,
-        `Over ${WAVES.length} treatment cycles you ablated the SSTR-expressing tumour with a renal dose of ${Math.round(this.kidney)}/${KIDNEY_LIMIT}` +
+        `Over ${WAVES.length} treatment cycles you ablated the SSTR-expressing tumor with a renal dose of ${Math.round(this.kidney)}/${KIDNEY_LIMIT}` +
           `${escaped > 0 ? `; ${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped the crossfire across the cycles.` : ' - and beta-crossfire cleared the SSTR-negative clones too.'}` +
           `${this.bestCombo >= 3 ? ` Best beta-chain: ×${this.bestCombo}.` : ''}\n\n` +
-          'Real-world grounding: Lu-177-DOTATATE binds somatostatin receptor 2 (SSTR2) on neuroendocrine tumours; its ' +
-          'beta particles have a short tissue range, so an ablated cell cross-fires its neighbours - including receptor-negative ' +
+          'Real-world grounding: Lu-177-DOTATATE binds somatostatin receptor 2 (SSTR2) on neuroendocrine tumors; its ' +
+          'beta particles have a short tissue range, so an ablated cell cross-fires its neighbors - including receptor-negative ' +
           'clones the ligand cannot target. PRRT is given as a fixed course of cycles (~4, eight weeks apart); the kidneys are ' +
           'the dose-limiting organ, protected in the clinic by a co-infused amino-acid solution (lysine/arginine) that blocks ' +
           'tubular reabsorption. Loss of SSTR expression (downregulation / dedifferentiation) is a real route to resistance - ' +
@@ -775,7 +775,7 @@ export default class RltRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 604, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -108, renal ? 'Renal dose limit exceeded' : `Tumour progression - cycle ${cycle}`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -108, renal ? 'Renal dose limit exceeded' : `Tumor progression - cycle ${cycle}`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
@@ -787,7 +787,7 @@ export default class RltRoom extends Phaser.Scene {
               'weak SSTR-low bind spills a little), bank off the walls to reach cover, and lean on crossfire to spend fewer shots.'
           : `The lesion in cycle ${cycle} crossed the progression line before you cleared it. Later cycles are bigger and descend ` +
               'sooner, so clear cells faster: chain your ablations so one shot triggers a beta-crossfire cascade, cut down misses, ' +
-              'and prioritise the lowest cells - they reach the line first.',
+              'and prioritize the lowest cells - they reach the line first.',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 544 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -801,7 +801,7 @@ export default class RltRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, renal ? 'Case 5: RLT - renal dose limit exceeded. Spare the kidneys and try again.' : `Case 5: RLT - tumour progressed in cycle ${cycle}. Clear faster and try again.`),
+      onClick: () => leaveRoom(this, this.launch, renal ? 'Case 5: RLT - renal dose limit exceeded. Spare the kidneys and try again.' : `Case 5: RLT - tumor progressed in cycle ${cycle}. Clear faster and try again.`),
     }).setDepth(52)
   }
 

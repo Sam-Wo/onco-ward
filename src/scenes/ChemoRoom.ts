@@ -1,11 +1,11 @@
 // Chemotherapy minigame (Case 4, CRC) - v2, a rhythm / cell-cycle game (design mandate: fun mechanic
 // that still maps to the biology). Cytotoxic chemo (esp. antimetabolites) kills cells in S-phase and
-// can't tell tumour from healthy - it hits whatever is dividing right now. So:
+// can't tell tumor from healthy - it hits whatever is dividing right now. So:
 //   • Every cell cycles G1→S→G2→M and GLOWS while in S-phase (replicating DNA = vulnerable).
 //   • PULSE the drug (Space / click) to strike every cell currently glowing - you can't aim it.
-//   • Tumour cells cycle fast (glow often); healthy tissue (marrow/gut/hair) cycles slow (glows
-//     rarely) and recovers. Time pulses to tumour-lit / healthy-dark moments; mashing spikes toxicity.
-//   • Clean pulses (tumour only) build a combo → more kill. Efflux pumps blunt the drug as you go
+//   • Tumor cells cycle fast (glow often); healthy tissue (marrow/gut/hair) cycles slow (glows
+//     rarely) and recovers. Time pulses to tumor-lit / healthy-dark moments; mashing spikes toxicity.
+//   • Clean pulses (tumor only) build a combo → more kill. Efflux pumps blunt the drug as you go
 //     (resistance). Max out marrow or gut (dose-limiting) and it's over; alopecia is reversible.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -45,8 +45,8 @@ const EFF_DECAY = 0.86
 const EFF_MIN = 0.55
 const COMBO_STEP = 0.07
 const COMBO_CAP = 12
-const PROLIF_INTERVAL = 6.8 // s between tumour divisions (cancer proliferates → out-kill it; eased slightly)
-const PROLIF_MAX = 34 // cap on total tumour cells
+const PROLIF_INTERVAL = 6.8 // s between tumor divisions (cancer proliferates → out-kill it; eased slightly)
+const PROLIF_MAX = 34 // cap on total tumor cells
 const PROLIF_MIN = 4 // don't divide once few cells remain, so the endgame is clearable
 
 // field / layout
@@ -125,7 +125,7 @@ export default class ChemoRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     label(this, GAME_W / 2, 22, 'PATIENT ROOM 4 - CYTOTOXIC CHEMOTHERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Cells glow in S-phase. Pulse the drug to hit every glowing cell - catch tumour, spare marrow/gut/hair.', 11, PAL.muted)
+    label(this, GAME_W / 2, 44, 'Cells glow in S-phase. Pulse the drug to hit every glowing cell - catch tumor, spare marrow/gut/hair.', 11, PAL.muted)
 
     this.buildField()
     this.buildRightColumn()
@@ -167,11 +167,11 @@ export default class ChemoRoom extends Phaser.Scene {
     this.add.rectangle(FX, FY, FW, FH, PAL.panel, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.phaseG = this.add.graphics().setDepth(3) // per-cell cell-cycle clocks
 
-    // tumour on the left, the three healthy tissues stacked on the right
+    // tumor on the left, the three healthy tissues stacked on the right
     const splitX = FX + FW * 0.64
     this.add.rectangle(splitX, FY + 12, 1, FH - 24, PAL.line, 0.5).setOrigin(0)
     this.tumZone = { x: FX + 22, y: FY + 48, w: splitX - FX - 44, h: FH - 70 }
-    label(this, this.tumZone.x + this.tumZone.w / 2, FY + 28, 'TUMOUR - kill', 11, PAL.tumor)
+    label(this, this.tumZone.x + this.tumZone.w / 2, FY + 28, 'TUMOR - kill', 11, PAL.tumor)
     const cohorts = 4
     for (let i = 0; i < N_TUMOR; i++) {
       const p = (i % cohorts) / cohorts + Phaser.Math.FloatBetween(-0.04, 0.04)
@@ -195,7 +195,7 @@ export default class ChemoRoom extends Phaser.Scene {
         this.spawnCell(b.kind, b.tint, 999, HEALTHY_PERIOD * Phaser.Math.FloatBetween(0.9, 1.1), Phaser.Math.FloatBetween(0, 1), x, y)
       }
     }
-    label(this, GAME_W / 2, 62, 'each cell’s ring is its cell-cycle clock - the green arc is S-phase (vulnerable). Pulse when tumours are lit, healthy is dark.', 10, PAL.muted)
+    label(this, GAME_W / 2, 62, 'each cell’s ring is its cell-cycle clock - the green arc is S-phase (vulnerable). Pulse when tumors are lit, healthy is dark.', 10, PAL.muted)
   }
 
   private spawnCell(kind: Cell['kind'], tint: number, hp: number, period: number, phase: number, x: number, y: number): void {
@@ -233,10 +233,10 @@ export default class ChemoRoom extends Phaser.Scene {
     }
   }
 
-  private divideTumour(): void {
-    const tumours = this.cells.filter((c) => c.alive && c.kind === 'tumor')
-    if (tumours.length < PROLIF_MIN || tumours.length >= PROLIF_MAX) return
-    const parent = tumours[Phaser.Math.Between(0, tumours.length - 1)]
+  private divideTumor(): void {
+    const tumors = this.cells.filter((c) => c.alive && c.kind === 'tumor')
+    if (tumors.length < PROLIF_MIN || tumors.length >= PROLIF_MAX) return
+    const parent = tumors[Phaser.Math.Between(0, tumors.length - 1)]
     const x = Phaser.Math.Clamp(parent.x + Phaser.Math.Between(-26, 26), this.tumZone.x, this.tumZone.x + this.tumZone.w)
     const y = Phaser.Math.Clamp(parent.y + Phaser.Math.Between(-26, 26), this.tumZone.y, this.tumZone.y + this.tumZone.h)
     this.spawnCell('tumor', PAL.tumor, TUMOR_HP, TUMOR_PERIOD * Phaser.Math.FloatBetween(0.94, 1.06), Phaser.Math.FloatBetween(0, 0.15), x, y)
@@ -247,7 +247,7 @@ export default class ChemoRoom extends Phaser.Scene {
 
   // ---- right column: burden, toxicities, efflux, combo ----
   private buildRightColumn(): void {
-    label(this, COLX, 214, 'TUMOUR BURDEN', 11, PAL.cream, 0)
+    label(this, COLX, 214, 'TUMOR BURDEN', 11, PAL.cream, 0)
     this.add.rectangle(COLX, 230, COLW, 18, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.burdenFill = this.add.rectangle(COLX, 230, COLW, 18, PAL.tumor).setOrigin(0)
     this.burdenTxt = this.add.text(COLX + COLW + 6, 239, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
@@ -274,7 +274,7 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, COLX, 70, COLW, 'Arun P., 61', ['nausea', 'hairloss', 'fatigue'])
+    this.patient = new PatientVitals(this, COLX, 70, COLW, 'Arun P., 61', ['nausea', 'hairloss', 'fatigue'], 'portrait_arun')
     this.patient.setVital('Toxicity', 'none', 'good')
   }
 
@@ -290,7 +290,7 @@ export default class ChemoRoom extends Phaser.Scene {
       textColor: PAL.ink,
       onClick: () => this.pulse(),
     }).setDepth(20)
-    label(this, 24, GAME_H - 30, 'Pulse the drug when tumour cells are lit\nand marrow/gut/hair are dark.', 11, PAL.muted, 0)
+    label(this, 24, GAME_H - 30, 'Pulse the drug when tumor cells are lit\nand marrow/gut/hair are dark.', 11, PAL.muted, 0)
     label(this, GAME_W - 24, GAME_H - 30, 'Clean pulses build a combo → more kill.\nEfflux blunts the drug as you go.', 11, PAL.muted, 1)
   }
 
@@ -314,11 +314,11 @@ export default class ChemoRoom extends Phaser.Scene {
     if (this.pulseCd > 0) this.pulseCd -= dt
     if (Phaser.Input.Keyboard.JustDown(this.keySpace)) this.pulse()
 
-    // proliferation: uncleared tumour cells divide - out-kill them or the burden grows
+    // proliferation: uncleared tumor cells divide - out-kill them or the burden grows
     this.prolifT += dt
     if (this.prolifT > PROLIF_INTERVAL) {
       this.prolifT = 0
-      this.divideTumour()
+      this.divideTumor()
     }
 
     // healthy tissue recovers (nadir → recovery)
@@ -472,7 +472,7 @@ export default class ChemoRoom extends Phaser.Scene {
       .text(
         0,
         -76,
-        `Tumour cleared - best combo ×${this.bestCombo}, worst toxicity ${Math.round(Math.max(this.marrow, this.gut))}%.\n\n` +
+        `Tumor cleared - best combo ×${this.bestCombo}, worst toxicity ${Math.round(Math.max(this.marrow, this.gut))}%.\n\n` +
           'Real-world grounding: cell-cycle-specific cytotoxics (e.g. 5-FU) hit dividing cells, so the dose is capped by ' +
           'dose-limiting toxicity to fast-turnover tissue - marrow (myelosuppression) and gut (mucositis); alopecia comes ' +
           'too but is reversible. The gap between helping and harming is the THERAPEUTIC WINDOW, and efflux pumps ' +
@@ -489,7 +489,7 @@ export default class ChemoRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Chemo: tumour cleared (best combo ×${this.bestCombo}). ✓`),
+      onClick: () => leaveRoom(this, this.launch, `Chemo: tumor cleared (best combo ×${this.bestCombo}). ✓`),
     }).setDepth(62)
   }
 
@@ -508,7 +508,7 @@ export default class ChemoRoom extends Phaser.Scene {
         0,
         -58,
         `You maxed out the ${organ} - the toxicity that caps a cytotoxic's dose. Your pulses were catching healthy ` +
-          'dividing tissue, not just tumour. Wait for tumour-lit moments, let toxicity recover between pulses, and lean on ' +
+          'dividing tissue, not just tumor. Wait for tumor-lit moments, let toxicity recover between pulses, and lean on ' +
           'clean-pulse combos for kill instead of spamming the drug.',
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 540 }, lineSpacing: 5 },
       )

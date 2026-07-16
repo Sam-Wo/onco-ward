@@ -33,9 +33,9 @@ export interface Charity {
 export const CHARITIES: Charity[] = [
   { name: 'Krebsliga Schweiz', blurb: 'Swiss Cancer League - funds research and supports patients across Switzerland.', url: 'https://www.krebsliga.ch/' },
   { name: 'EORTC', blurb: 'European Organisation for Research and Treatment of Cancer - pan-European clinical trials.', url: 'https://www.eortc.org/' },
-  { name: 'AACR', blurb: 'American Association for Cancer Research - the largest cancer-research organisation in the world.', url: 'https://www.aacr.org/' },
+  { name: 'AACR', blurb: 'American Association for Cancer Research - the largest cancer-research organization in the world.', url: 'https://www.aacr.org/' },
 ]
 
 // End-screen copy, ~as specified: encourage donating to research, NOT to the maker.
-export const DONATE_MESSAGE = 'If you had fun playing this game, or learnt something from it, please consider donating to cancer research.'
+export const DONATE_MESSAGE = 'If you had fun playing this game, or learned something from it, please consider donating to cancer research.'
 export const DONATE_NOTE = 'These links go straight to the charities - nothing comes to the maker of this game.'

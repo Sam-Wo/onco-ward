@@ -5,12 +5,12 @@ import type { MechPanel } from './types'
 // MECHANISM PANEL - cytotoxic chemotherapy / the cell cycle (Case 4, colorectal / FOLFOX).
 // Looping animation of an S-phase-specific antimetabolite (5-FU):
 //   • a circular G1 → S → G2 → M wheel (S-phase amber & most prominent), with arc labels;
-//   • small cells (tumour = magenta, healthy marrow/gut = green) orbiting clockwise at slightly
+//   • small cells (tumor = magenta, healthy marrow/gut = green) orbiting clockwise at slightly
 //     different speeds - each GLOWS amber while crossing the S arc (synthesising DNA = vulnerable);
 //   • a periodic DRUG PULSE sweeps the wheel: cells that are in S at that instant are killed
 //     (flash amber → shrink/fade), cells in other phases survive - and a healthy cell caught in S
 //     dies too (dose-limiting collateral: myelosuppression / mucositis);
-//   • over later pulses a surviving tumour cell grows P-glycoprotein efflux pumps that visibly
+//   • over later pulses a surviving tumor cell grows P-glycoprotein efflux pumps that visibly
 //     EJECT the drug, so it survives the next pulse = acquired resistance.
 // Teaching: phase-specificity, therapeutic-window collateral on fast-turnover tissue, efflux resistance.
 
@@ -96,7 +96,7 @@ export default class CellCycle implements MechPanel {
     this.pulseCount = 0
     this.resistantCount = 0
 
-    // geometry: title band at the top, caption at the bottom, wheel centred in between.
+    // geometry: title band at the top, caption at the bottom, wheel centerd in between.
     const bandTop = this.y + 30
     const bandBot = this.y + this.h - 30
     this.cx = this.x + this.w / 2
@@ -180,7 +180,7 @@ export default class CellCycle implements MechPanel {
     this.sGlow = glow
     c.add(glow)
 
-    // the four coloured arcs, with a small gap between them so they read as segments.
+    // the four colored arcs, with a small gap between them so they read as segments.
     const gap = 2.2 * DEG
     const arcs = s.add.graphics().setDepth(3)
     phases.forEach((p, i) => {
@@ -254,7 +254,7 @@ export default class CellCycle implements MechPanel {
         .setDepth(4),
     )
 
-    // teaching caption (bottom, centred) - updated on each beat.
+    // teaching caption (bottom, centerd) - updated on each beat.
     this.caption = s.add
       .text(this.x + this.w / 2, this.y + this.h - 16, '', {
         fontFamily: FONT,
@@ -274,7 +274,7 @@ export default class CellCycle implements MechPanel {
       const lx = this.x + 16
       const y0 = this.cy - 32
       const legend: { color: number; label: string }[] = [
-        { color: PAL.tumor, label: 'Tumour cell' },
+        { color: PAL.tumor, label: 'Tumor cell' },
         { color: PAL.good, label: 'Marrow / gut cell' },
         { color: PAL.warn, label: '5-FU (hits S-phase)' },
       ]
@@ -288,7 +288,7 @@ export default class CellCycle implements MechPanel {
     const rightRoom = this.x + this.w - (this.cx + this.ringR + this.band / 2)
     if (rightRoom >= 92) {
       this.resNote = s.add
-        .text(this.x + this.w - 16, this.cy, 'P-gp efflux\ntumour cells\npersist', { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen), align: 'right' })
+        .text(this.x + this.w - 16, this.cy, 'P-gp efflux\ntumor cells\npersist', { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen), align: 'right' })
         .setOrigin(1, 0.5)
         .setDepth(4)
         .setAlpha(0)
@@ -406,7 +406,7 @@ export default class CellCycle implements MechPanel {
     const { cx, cy, ringR, band } = this
 
     // caption for this beat.
-    if (this.pulseCount <= 2) this.setCaption('Antimetabolite kills S-phase cells - tumour AND fast-turnover marrow / gut')
+    if (this.pulseCount <= 2) this.setCaption('Antimetabolite kills S-phase cells - tumor AND fast-turnover marrow / gut')
     else this.setCaption('Efflux pumps (P-gp) expel the drug → acquired resistance')
 
     // expanding drug wave washing over the wheel.
@@ -452,7 +452,7 @@ export default class CellCycle implements MechPanel {
       }
     }
 
-    // from the 2nd pulse on, a surviving tumour cell acquires P-gp efflux pumps.
+    // from the 2nd pulse on, a surviving tumor cell acquires P-gp efflux pumps.
     if (this.pulseCount >= 2 && this.resistantCount < MAX_RESISTANT) {
       const candidate = this.cells.find((c) => c.kind === 'tumor' && c.state === 'alive' && !c.resistant)
       if (candidate) this.growPumps(candidate)

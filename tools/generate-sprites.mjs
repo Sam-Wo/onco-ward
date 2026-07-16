@@ -38,28 +38,30 @@ const ASSETS = [
     size: { width: 32, height: 32 },
     prompt: 'hospital wall block tile, light clinical grey-blue wall panel with a subtle top highlight bevel',
   },
-  // The walkable doctor. Uses Nurse Bea's recipe (noBg clean alpha, full-body head-to-toe style, taller
-  // headroom canvas) since a terser 48x48 pass read as flat. Wardrobe kept coherent with the cyclist:
-  // white coat + teal scrubs + short brown hair.
+  // The walkable doctor - a WOMAN with a short dark-brown bob, kept coherent with the intro cyclist
+  // (white coat over teal scrubs, short dark bob). Regenerated with explicit tall-realistic-proportion
+  // cues (small head, long legs, fills the frame) after an earlier pass came out chibi/big-headed and a
+  // male pass broke coherence with the cyclist. Candidate picked from a batch; reroll with --force.
   {
     key: 'player',
     path: 'assets/sprites/player.png',
     size: { width: 48, height: 56 },
     noBg: true,
-    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, clear space above the head',
+    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, tall realistic adult body proportions, small head',
     prompt:
-      'a single friendly oncologist doctor in a crisp open white coat over teal scrubs, a stethoscope around the neck, neat short brown hair with the whole head fully visible, a warm confident look, seen from a top-down 3/4 view, standing full body and centered with headroom',
+      'a single friendly woman oncologist doctor, tall slender realistic adult proportions with a small head and long legs filling the frame head to toe, a neat short chin-length dark brown bob, fair skin, a crisp open white coat over teal scrubs, a stethoscope around the neck, a warm confident look, seen from a top-down 3/4 view, standing straight and centered with a little headroom',
   },
   // Dr. Okafor - the senior ward colleague (a distinct character from the player doctor). Same recipe as
-  // the doctor/Bea so the cast reads as one game; a Black senior oncologist to fit the name + broaden the cast.
+  // the doctor/Bea so the cast reads as one game; a Black senior oncologist to fit the name + broaden the
+  // cast. Regenerated with the same tall-proportion cues (his first pass had a big-head/short-body ratio).
   {
     key: 'npc_onc',
     path: 'assets/sprites/npc_onc.png',
     size: { width: 48, height: 56 },
     noBg: true,
-    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, clear space above the head',
+    style: 'top-down 2.5D pixel art character for a hospital game, cohesive clean palette, crisp readable, full body head to toe, tall realistic adult body proportions, small head',
     prompt:
-      'a friendly senior oncologist doctor with warm dark brown skin and short black hair, wearing a crisp open white coat over slate-blue scrubs, a stethoscope around the neck, a calm reassuring look, seen from a top-down 3/4 view, standing full body and centered with headroom',
+      'a friendly senior oncologist doctor with warm dark brown skin and short black hair, tall slender realistic adult proportions with a small head and long legs filling the frame head to toe, a crisp open white coat over slate-blue scrubs, a stethoscope around the neck, a calm reassuring look, seen from a top-down 3/4 view, standing straight and centered with a little headroom',
   },
   // Charge nurse (Nurse Bea) — the lobby greeter you can walk up to. Distinct from npc_onc so she
   // reads as her own character; top-down 3/4 to match the walkable sprites.

@@ -1,4 +1,4 @@
-// Library / Codex - a reference room reached from the ward, now organised as three walk-up STATIONS
+// Library / Codex - a reference room reached from the ward, now organized as three walk-up STATIONS
 // that map onto the painted furniture:
 //   📚 Bookshelf  → "Mechanisms": the text mechanism cards (the reading codex).
 //   🖥️ Workstation → "Simulator": launch any minigame in practice mode (the future home of the
@@ -18,6 +18,9 @@ import BeamConvergence from '../systems/viz/BeamConvergence'
 import CarTConstruct from '../systems/viz/CarTConstruct'
 import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
 import { GLOSSARY } from '../data/glossary'
+import { QUIZ } from '../data/quiz'
+import { t, type I18nKey } from '../i18n'
+import { Audio } from '../systems/audio'
 
 interface Card {
   id: string
@@ -46,11 +49,11 @@ const CARDS: Card[] = [
     title: 'Antigen heterogeneity & target loss',
     subtitle: 'Why a single target can fail',
     body:
-      'A tumour is rarely one uniform clone; it is a mosaic of subpopulations expressing the target ' +
+      'A tumor is rarely one uniform clone; it is a mosaic of subpopulations expressing the target ' +
       'antigen at different levels. When an antibody applies selective pressure, high-expressing cells are ' +
       'cleared but antigen-low or antigen-negative clones survive and repopulate - acquired resistance by ' +
       'target loss. This is why an early response can be followed by relapse with a phenotypically ' +
-      '"colder" tumour. Antibody-drug conjugates partly rescue this, since a diffusible payload can still ' +
+      '"colder" tumor. Antibody-drug conjugates partly rescue this, since a diffusible payload can still ' +
       'reach low-expressers that a naked antibody would miss.',
   },
   {
@@ -61,8 +64,8 @@ const CARDS: Card[] = [
       'An ADC has three parts: a targeting antibody, a chemical linker, and a potent cytotoxic payload too ' +
       'toxic to give systemically on its own. The antibody binds its antigen (e.g. HER2-high cells), the ' +
       'complex is internalised, and the linker is cleaved inside the cell to release the payload and kill ' +
-      'it. With a membrane-permeable payload the drug can also diffuse out and kill neighbouring HER2-low ' +
-      'cells - the bystander effect - broadening coverage across a heterogeneous tumour. Linker stability ' +
+      'it. With a membrane-permeable payload the drug can also diffuse out and kill neighboring HER2-low ' +
+      'cells - the bystander effect - broadening coverage across a heterogeneous tumor. Linker stability ' +
       'and payload potency set both the efficacy and the off-target toxicity.',
   },
   {
@@ -72,7 +75,7 @@ const CARDS: Card[] = [
     body:
       "Chimeric antigen receptor T-cells are the patient's own T-cells re-engineered to express a " +
       'synthetic receptor - an extracellular scFv (e.g. anti-CD19) fused to a costimulatory domain and ' +
-      'CD3ζ signalling - so they recognise the tumour antigen directly, without MHC. Reinfused, they ' +
+      'CD3ζ signaling - so they recognize the tumor antigen directly, without MHC. Reinfused, they ' +
       'are a living drug that expands in vivo and can persist for months. Rapid activation can trigger ' +
       'cytokine release syndrome (CRS), typically managed with the IL-6 blocker tocilizumab, alongside ' +
       'neurotoxicity. Relapse often occurs through CD19-negative antigen escape, which motivates ' +
@@ -83,12 +86,12 @@ const CARDS: Card[] = [
     title: 'Checkpoint inhibitors',
     subtitle: 'Taking the brakes off T-cells',
     body:
-      "Tumours exploit inhibitory checkpoint pathways - PD-1/PD-L1 and CTLA-4 - that normally restrain " +
+      "Tumors exploit inhibitory checkpoint pathways - PD-1/PD-L1 and CTLA-4 - that normally restrain " +
       "T-cells to prevent autoimmunity. Blocking antibodies release these brakes so the patient's own " +
-      'T-cells can recognise and attack the tumour, rather than delivering a drug that kills cancer ' +
+      'T-cells can recognize and attack the tumor, rather than delivering a drug that kills cancer ' +
       'directly. Because the brake is lifted across the body, off-target autoimmunity - immune-related ' +
       'adverse events such as colitis, pneumonitis or thyroiditis - is the characteristic toxicity. ' +
-      'Resistance arises when a tumour stops presenting antigen (loss of MHC class I or β2-microglobulin, ' +
+      'Resistance arises when a tumor stops presenting antigen (loss of MHC class I or β2-microglobulin, ' +
       'B2M), so the freed T-cell has nothing to see.',
   },
   {
@@ -97,7 +100,7 @@ const CARDS: Card[] = [
     subtitle: 'Hitting cells while they divide',
     body:
       'Classical cytotoxics kill cells that are actively dividing, and many are cell-cycle-phase-specific ' +
-      '(antimetabolites, for instance, act in S-phase). They cannot distinguish tumour from healthy ' +
+      '(antimetabolites, for instance, act in S-phase). They cannot distinguish tumor from healthy ' +
       'tissue, so fast-turnover tissues - bone marrow, gut mucosa, hair follicles - take collateral ' +
       'damage, producing the dose-limiting toxicities of myelosuppression and mucositis. The gap between ' +
       'an effective dose and an unacceptably toxic one is the therapeutic window, which is why doses are ' +
@@ -111,9 +114,9 @@ const CARDS: Card[] = [
     body:
       'Radioligand therapy couples a targeting molecule to a therapeutic radionuclide - for example ' +
       'Lu-177-DOTATATE, which binds somatostatin receptor 2 (SSTR2) on well-differentiated neuroendocrine ' +
-      'tumours. The bound beta-emitter irradiates the target cell and, through "crossfire", neighbouring ' +
+      'tumors. The bound beta-emitter irradiates the target cell and, through "crossfire", neighboring ' +
       'cells within a few millimetres, covering cells with lower receptor density. It is theranostic: the ' +
-      'same vector labelled with Ga-68 is imaged on PET to confirm target expression before treating. ' +
+      'same vector labeled with Ga-68 is imaged on PET to confirm target expression before treating. ' +
       'Kidneys are dose-limiting - co-infused amino acids reduce renal uptake - and SSTR downregulation is ' +
       'a route to resistance.',
   },
@@ -122,7 +125,7 @@ const CARDS: Card[] = [
     title: 'Surgical resection',
     subtitle: 'Cutting the disease out',
     body:
-      'For localized disease, surgery offers curative intent by physically removing the tumour with a rim ' +
+      'For localized disease, surgery offers curative intent by physically removing the tumor with a rim ' +
       'of surrounding normal tissue. The goal is an R0 resection - microscopically negative margins - ' +
       'whereas cancer at the inked edge (R1, a positive margin) leaves disease behind and predicts local ' +
       'recurrence. How wide a margin can be taken is bounded by nearby organs-at-risk that must be spared ' +
@@ -134,11 +137,11 @@ const CARDS: Card[] = [
     title: 'Radiation therapy',
     subtitle: 'Focusing dose with crossed beams',
     body:
-      'External-beam radiotherapy uses photon beams to damage tumour-cell DNA, aiming to kill clonogens ' +
+      'External-beam radiotherapy uses photon beams to damage tumor-cell DNA, aiming to kill clonogens ' +
       'while sparing the tissue around them. Multiple beams enter from different angles and cross-fire on ' +
-      'the target, concentrating dose at the tumour while keeping any single path through organs-at-risk ' +
+      'the target, concentrating dose at the tumor while keeping any single path through organs-at-risk ' +
       'below tolerance. Treatment is fractionated into small daily doses so normal tissue can repair ' +
-      'between sessions and the tumour reoxygenates. Hypoxic tumour regions are relatively radioresistant, ' +
+      'between sessions and the tumor reoxygenates. Hypoxic tumor regions are relatively radioresistant, ' +
       'because oxygen is needed to "fix" the radiation-induced DNA damage.',
   },
   {
@@ -146,7 +149,7 @@ const CARDS: Card[] = [
     title: 'BCR-ABL & tyrosine-kinase inhibitors',
     subtitle: "Plugging a kinase stuck 'on'",
     body:
-      'Chronic myeloid leukaemia is driven by BCR-ABL1, a fusion kinase created by the Philadelphia ' +
+      'Chronic myeloid leukemia is driven by BCR-ABL1, a fusion kinase created by the Philadelphia ' +
       'chromosome - the t(9;22) translocation. The fusion protein is a constitutively active tyrosine ' +
       'kinase: it burns ATP to phosphorylate its targets non-stop, forcing relentless proliferation. ' +
       'Tyrosine-kinase inhibitors (TKIs) are ATP-competitive drugs that occupy that ATP pocket and switch ' +
@@ -186,8 +189,8 @@ const CARDS: Card[] = [
     body:
       'KRAS sits at the top of the same MAPK cascade, just under the receptor. An activating KRAS mutation ' +
       '(e.g. G12) jams that switch on, driving growth - and because the signal now originates downstream of ' +
-      'the receptor, it makes anti-EGFR antibodies useless (no point blocking a receptor the tumour has ' +
-      'bypassed). KRAS has long been hard to drug directly, which is why KRAS-mutant tumours often lean on a ' +
+      'the receptor, it makes anti-EGFR antibodies useless (no point blocking a receptor the tumor has ' +
+      'bypassed). KRAS has long been hard to drug directly, which is why KRAS-mutant tumors often lean on a ' +
       'cytotoxic-chemotherapy backbone.',
   },
   {
@@ -195,7 +198,7 @@ const CARDS: Card[] = [
     title: 'Somatostatin receptor 2 (SSTR2)',
     subtitle: 'Image it, then irradiate it',
     body:
-      'SSTR2 is over-expressed on well-differentiated neuroendocrine tumours, and it is the basis of ' +
+      'SSTR2 is over-expressed on well-differentiated neuroendocrine tumors, and it is the basis of ' +
       'theranostics: label a somatostatin-analogue peptide with a diagnostic isotope (Ga-68) to IMAGE where ' +
       'the receptor is on PET, then label the same peptide with a therapeutic isotope (Lu-177) to irradiate ' +
       'those exact cells from within - radioligand therapy. Receptor density predicts response; SSTR can ' +
@@ -203,7 +206,7 @@ const CARDS: Card[] = [
   },
 ]
 
-// Per-card accent colour (from the locked palette) - purely cosmetic, to give the grid variety.
+// Per-card accent color (from the locked palette) - purely cosmetic, to give the grid variety.
 const ACCENT: Record<string, number> = {
   mab_adcc: PAL.nk,
   antigen_heterogeneity: PAL.tumorLo,
@@ -267,7 +270,7 @@ interface Finding {
   r: number // radius, in body-height units
   label?: string
   side?: 'left' | 'right'
-  physiologic?: boolean // normal organ uptake (dim) vs. a tumour lesion (bright, pulsing)
+  physiologic?: boolean // normal organ uptake (dim) vs. a tumor lesion (bright, pulsing)
 }
 interface GalleryItem {
   id: string
@@ -341,7 +344,7 @@ const GALLERY: GalleryItem[] = [
     modality: 'Contrast CT',
     texture: 'ct_pancreas',
     accent: PAL.warn,
-    caption: 'A pancreatic-head tumour abutting the mesenteric vessels: locally advanced and unresectable, which is why radiotherapy leads.',
+    caption: 'A pancreatic-head tumor abutting the mesenteric vessels: locally advanced and unresectable, which is why radiotherapy leads.',
   },
 ]
 
@@ -357,13 +360,23 @@ interface AnimItem {
 }
 const ANIM: AnimItem[] = [
   { key: 'cart', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
-  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumour and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
+  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumor and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
   { key: 'theranostics', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
-  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumour - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
+  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumor - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
 ]
 
-type Station = 'mech' | 'papers' | 'glossary' | 'anim' | 'img' | 'sim'
-const STATION_META: Record<Station, { emoji: string; title: string; sub: string; head: string; accent: number }> = {
+// One rendered answer option in the Diagnostic Quiz - kept so it can be recolored on answer.
+interface QuizOptRow {
+  rect: Phaser.GameObjects.Rectangle
+  strip: Phaser.GameObjects.Rectangle
+  txt: Phaser.GameObjects.Text
+  correct: boolean
+}
+
+type Station = 'mech' | 'papers' | 'glossary' | 'anim' | 'img' | 'sim' | 'quiz'
+// The six original stations carry literal copy here; the Diagnostic Quiz ('quiz') is i18n-backed and
+// resolved through stationMeta() at render time, so it is intentionally absent from this table.
+const STATION_META: Record<Exclude<Station, 'quiz'>, { emoji: string; title: string; sub: string; head: string; accent: number }> = {
   mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS - how each therapy works', accent: PAL.scrub },
   papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS - the landmark trials behind each therapy', accent: PAL.antibody },
   glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY - plain-English definitions', accent: PAL.nk },
@@ -383,6 +396,12 @@ export default class LibraryRoom extends Phaser.Scene {
   private station?: Station
   private activePanel?: MechPanel
   private panelViewObjs: Phaser.GameObjects.GameObject[] = []
+  // Diagnostic Quiz station state.
+  private quizObjs: Phaser.GameObjects.GameObject[] = []
+  private quizIdx = 0
+  private quizScore = 0
+  private quizAnswered = false
+  private quizOptBottom = 0
 
   constructor() {
     super('LibraryRoom')
@@ -394,6 +413,7 @@ export default class LibraryRoom extends Phaser.Scene {
     this.modal = []
     this.modalOpen = false
     this.station = undefined
+    this.quizObjs = []
     this.syncCodex()
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
@@ -447,17 +467,38 @@ export default class LibraryRoom extends Phaser.Scene {
     const t2 = label(this, GAME_W / 2, 48, 'Walk up to a station - read the codex, look up the evidence, watch, replay, or review the pictures', 11, PAL.muted).setDepth(5)
     this.lobbyObjs.push(strip, t1, t2)
 
-    const col = [180, 480, 780]
-    this.stationCard('mech', col[0], 232, `${unlockedMech}/${CARDS.length} unlocked`)
-    this.stationCard('papers', col[1], 232, `${unlockedPapers}/${REF_SECTIONS.length} unlocked`)
-    this.stationCard('glossary', col[2], 232, `${GLOSSARY.length} terms`)
-    this.stationCard('anim', col[0], 370, `${unlockedAnim}/${ANIM.length} unlocked`)
-    this.stationCard('img', col[1], 370, `${unlockedImg}/${GALLERY.length} unlocked`)
-    this.stationCard('sim', col[2], 370, `${unlockedSim}/${SIMS.length} unlocked`)
+    // Two centered rows - a read/watch row over a see/do/test row. Card size is unchanged; the grid
+    // just reflows to fit the seven stations (4 over 3).
+    const cardW = 214
+    const gapX = 26
+    const place = (kinds: Station[], y: number, counts: string[]): void => {
+      const totalW = kinds.length * cardW + (kinds.length - 1) * gapX
+      const startX = (GAME_W - totalW) / 2 + cardW / 2
+      kinds.forEach((kind, i) => this.stationCard(kind, startX + i * (cardW + gapX), y, counts[i]))
+    }
+    place(['mech', 'papers', 'glossary', 'anim'], 232, [
+      `${unlockedMech}/${CARDS.length} unlocked`,
+      `${unlockedPapers}/${REF_SECTIONS.length} unlocked`,
+      `${GLOSSARY.length} terms`,
+      `${unlockedAnim}/${ANIM.length} unlocked`,
+    ])
+    place(['img', 'sim', 'quiz'], 372, [
+      `${unlockedImg}/${GALLERY.length} unlocked`,
+      `${unlockedSim}/${SIMS.length} unlocked`,
+      t('quiz.station.count', { n: QUIZ.length }),
+    ])
+  }
+
+  // Station metadata. The six literal-copy stations come from STATION_META; the i18n-backed quiz is
+  // resolved through t() here so its strings are localized and never hardcoded in the table.
+  private stationMeta(kind: Station): { emoji: string; title: string; sub: string; head: string; accent: number } {
+    if (kind === 'quiz')
+      return { emoji: '🩺', title: t('quiz.station.title'), sub: t('quiz.station.sub'), head: t('quiz.station.head'), accent: PAL.scrub }
+    return STATION_META[kind]
   }
 
   private stationCard(kind: Station, cx: number, cy: number, countText: string): void {
-    const m = STATION_META[kind]
+    const m = this.stationMeta(kind)
     const w = 214
     const h = 116
     const card = panel(this, cx, cy, w, h).setDepth(5).setInteractive({ useHandCursor: true }) as Phaser.GameObjects.Rectangle
@@ -480,7 +521,7 @@ export default class LibraryRoom extends Phaser.Scene {
     this.station = kind
     this.lobbyObjs.forEach((o) => o.destroy())
     this.lobbyObjs = []
-    const m = STATION_META[kind]
+    const m = this.stationMeta(kind)
 
     const objs: Phaser.GameObjects.GameObject[] = []
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.6).setOrigin(0).setDepth(-9)) // dim so the UI reads
@@ -495,6 +536,7 @@ export default class LibraryRoom extends Phaser.Scene {
     else if (kind === 'glossary') this.buildGlossaryGrid(objs)
     else if (kind === 'sim') this.buildSimGrid(objs)
     else if (kind === 'img') this.buildImagingGrid(objs)
+    else if (kind === 'quiz') this.buildQuiz()
     else this.buildAnimGrid(objs)
   }
 
@@ -503,9 +545,189 @@ export default class LibraryRoom extends Phaser.Scene {
     if (this.modalOpen) this.closeModal()
     this.glossaryTiles.forEach((o) => o.destroy())
     this.glossaryTiles = []
+    this.quizObjs.forEach((o) => o.destroy())
+    this.quizObjs = []
     this.stationObjs.forEach((o) => o.destroy())
     this.stationObjs = []
     this.showLobby()
+  }
+
+  // ---- Diagnostic Quiz station: one immediate-feedback multiple-choice question at a time. The
+  // header + '‹ Library' button live in stationObjs (added by openStation); each question's widgets
+  // live in quizObjs so they can be swapped without tearing down the station chrome. ----
+  private buildQuiz(): void {
+    this.quizIdx = 0
+    this.quizScore = 0
+    this.quizObjs = []
+    this.renderQuestion()
+  }
+
+  private renderQuestion(): void {
+    this.quizObjs.forEach((o) => o.destroy())
+    this.quizObjs = []
+    this.quizAnswered = false
+    const q = QUIZ[this.quizIdx]
+    const accent = PAL.scrub
+    const pw = 864
+    const ph = 442
+    const pcx = GAME_W / 2
+    const pcy = 278
+    const top = pcy - ph / 2
+    const left = pcx - pw / 2 + 30
+    const wrap = pw - 60
+
+    this.quizObjs.push(this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, accent).setDepth(51))
+    this.quizObjs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52))
+
+    // progress (left) + running score (right)
+    this.quizObjs.push(
+      this.add.text(left, top + 14, t('quiz.progress', { n: this.quizIdx + 1, total: QUIZ.length }), { fontFamily: FONT, fontSize: '12px', color: css(accent) }).setOrigin(0, 0).setDepth(52),
+    )
+    this.quizObjs.push(
+      this.add.text(pcx + pw / 2 - 30, top + 14, t('quiz.scoreRunning', { score: this.quizScore }), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(52),
+    )
+    this.quizObjs.push(this.add.rectangle(pcx, top + 40, pw - 52, 1, PAL.line).setDepth(52))
+
+    // stem
+    const stem = this.add
+      .text(left, top + 54, t(q.stem), { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream), wordWrap: { width: wrap }, lineSpacing: 4 })
+      .setOrigin(0, 0)
+      .setDepth(52)
+    this.quizObjs.push(stem)
+
+    // clue - a small accent tag followed by the italic diagnostic clue
+    let y = top + 54 + stem.height + 12
+    const clueTag = this.add.text(left, y, t('quiz.clueLabel'), { fontFamily: FONT, fontSize: '11px', color: css(accent), fontStyle: 'bold' }).setOrigin(0, 0).setDepth(52)
+    const clue = this.add
+      .text(left + clueTag.width + 10, y - 1, t(q.clue), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), fontStyle: 'italic', wordWrap: { width: wrap - clueTag.width - 10 }, lineSpacing: 3 })
+      .setOrigin(0, 0)
+      .setDepth(52)
+    this.quizObjs.push(clueTag, clue)
+
+    // options (order randomized so the correct slot is never predictable)
+    y += Math.max(clueTag.height, clue.height) + 14
+    const optH = 38
+    const optGap = 8
+    const opts = q.options.map((key, i) => ({ key, correct: i === q.correct }))
+    Phaser.Utils.Array.Shuffle(opts)
+    const rows: QuizOptRow[] = []
+    opts.forEach((opt, i) => {
+      const oy = y + i * (optH + optGap)
+      const rect = this.add.rectangle(left, oy, wrap, optH, PAL.panelHi).setOrigin(0, 0).setDepth(52).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+      const strip = this.add.rectangle(left, oy, 4, optH, accent).setOrigin(0, 0).setDepth(53)
+      const txt = this.add.text(left + 18, oy + optH / 2, t(opt.key), { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: wrap - 34 } }).setOrigin(0, 0.5).setDepth(53)
+      const row: QuizOptRow = { rect, strip, txt, correct: opt.correct }
+      rect.on('pointerover', () => {
+        if (!this.quizAnswered) rect.setFillStyle(PAL.line).setStrokeStyle(2, accent)
+      })
+      rect.on('pointerout', () => {
+        if (!this.quizAnswered) rect.setFillStyle(PAL.panelHi).setStrokeStyle(2, PAL.line)
+      })
+      rect.on('pointerdown', () => this.answerQuestion(rows, row))
+      this.quizObjs.push(rect, strip, txt)
+      rows.push(row)
+    })
+    this.quizOptBottom = y + opts.length * (optH + optGap) - optGap
+  }
+
+  private answerQuestion(rows: QuizOptRow[], chosen: QuizOptRow): void {
+    if (this.quizAnswered) return
+    this.quizAnswered = true
+    const correct = chosen.correct
+    if (correct) this.quizScore++
+    Audio.sfx(correct ? 'confirm' : 'back')
+    // Highlight: correct → green, chosen-but-wrong → red, the rest → dimmed.
+    rows.forEach((r) => {
+      r.rect.disableInteractive()
+      if (r.correct) {
+        r.rect.setFillStyle(PAL.good, 0.22).setStrokeStyle(2, PAL.good)
+        r.strip.setFillStyle(PAL.good)
+      } else if (r === chosen) {
+        r.rect.setFillStyle(PAL.bad, 0.22).setStrokeStyle(2, PAL.bad)
+        r.strip.setFillStyle(PAL.bad)
+      } else {
+        r.rect.setFillStyle(PAL.panel).setStrokeStyle(1, PAL.line)
+        r.strip.setFillStyle(PAL.line)
+        r.txt.setColor(css(PAL.muted))
+      }
+    })
+    this.revealExplanation(correct)
+  }
+
+  private revealExplanation(correct: boolean): void {
+    const q = QUIZ[this.quizIdx]
+    const pw = 864
+    const pcx = GAME_W / 2
+    const left = pcx - pw / 2 + 30
+    const wrap = pw - 60
+    let y = this.quizOptBottom + 12
+
+    this.quizObjs.push(
+      this.add.text(left, y, correct ? t('quiz.badgeCorrect') : t('quiz.badgeWrong'), { fontFamily: FONT, fontSize: '13px', color: css(correct ? PAL.good : PAL.bad), fontStyle: 'bold' }).setOrigin(0, 0).setDepth(52),
+    )
+    y += 20
+    this.quizObjs.push(
+      this.add.text(left, y, t(q.explain), { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), wordWrap: { width: wrap }, lineSpacing: 3 }).setOrigin(0, 0).setDepth(52),
+    )
+
+    const last = this.quizIdx >= QUIZ.length - 1
+    this.quizObjs.push(
+      new Button(this, {
+        x: 770,
+        y: 512,
+        w: 190,
+        h: 40,
+        label: last ? t('quiz.seeResults') : t('quiz.next'),
+        color: PAL.panelHi,
+        textColor: PAL.cream,
+        onClick: () => (last ? this.showResults() : this.advanceQuestion()),
+      }).setDepth(20),
+    )
+  }
+
+  private advanceQuestion(): void {
+    this.quizIdx++
+    this.renderQuestion()
+  }
+
+  private showResults(): void {
+    this.quizObjs.forEach((o) => o.destroy())
+    this.quizObjs = []
+    const accent = PAL.scrub
+    const total = QUIZ.length
+    const score = this.quizScore
+    const passMark = Math.ceil(total * 0.7)
+    Audio.sfx(score >= passMark ? 'win' : 'lose')
+
+    const pw = 620
+    const ph = 300
+    const pcx = GAME_W / 2
+    const pcy = 262
+    const top = pcy - ph / 2
+    this.quizObjs.push(this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, accent).setDepth(51))
+    this.quizObjs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52))
+    this.quizObjs.push(label(this, pcx, top + 30, t('quiz.resultsHead'), 14, accent).setDepth(52))
+    this.quizObjs.push(label(this, pcx, top + 88, t('quiz.resultsScore', { score, total }), 34, PAL.cream).setDepth(52))
+    const line: I18nKey = score === total ? 'quiz.resultPerfect' : score >= passMark ? 'quiz.resultGood' : 'quiz.resultOkay'
+    this.quizObjs.push(
+      this.add.text(pcx, top + 140, t(line), { fontFamily: FONT, fontSize: '15px', color: css(PAL.muted), align: 'center', wordWrap: { width: pw - 80 }, lineSpacing: 4 }).setOrigin(0.5, 0).setDepth(52),
+    )
+    this.quizObjs.push(
+      new Button(this, {
+        x: pcx,
+        y: top + ph - 40,
+        w: 200,
+        h: 42,
+        label: t('quiz.retry'),
+        color: PAL.panelHi,
+        textColor: PAL.cream,
+        onClick: () => {
+          this.quizIdx = 0
+          this.quizScore = 0
+          this.renderQuestion()
+        },
+      }).setDepth(52),
+    )
   }
 
   // ---- Mechanisms station: the 3-column grid of text cards ----
@@ -1034,7 +1256,7 @@ export default class LibraryRoom extends Phaser.Scene {
   }
 
   // Schematic whole-body Ga-68-DOTATATE PET (a maximum-intensity-projection): a dark anterior body
-  // silhouette on the black scan, with bright pulsing tumour foci and dim physiologic organ uptake.
+  // silhouette on the black scan, with bright pulsing tumor foci and dim physiologic organ uptake.
   // Coordinates are body-relative (see the Finding interface). `mini` trims labels for the thumbnail.
   private drawPetSchematic(x: number, y: number, w: number, h: number, findings: Finding[], objs: Phaser.GameObjects.GameObject[], mini: boolean): void {
     const H = h * 0.92 // body height fills most of the viewport
@@ -1065,7 +1287,7 @@ export default class LibraryRoom extends Phaser.Scene {
         g.fillStyle(PAL.warn, 0.55).fillCircle(p.x, p.y, rad)
         objs.push(g)
       } else {
-        // tumour lesion - bright hot core, layered glow, gentle pulse
+        // tumor lesion - bright hot core, layered glow, gentle pulse
         g.fillStyle(PAL.warn, 0.18).fillCircle(p.x, p.y, rad * 2.1)
         g.fillStyle(PAL.warn, 0.45).fillCircle(p.x, p.y, rad * 1.35)
         g.fillStyle(0xfff2c8, 0.98).fillCircle(p.x, p.y, rad)

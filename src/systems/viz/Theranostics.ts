@@ -2,14 +2,14 @@ import Phaser from 'phaser'
 import { PAL, css, FONT } from '../../config'
 import type { MechPanel } from './types'
 
-// MECHANISM PANEL - RLT / theranostics (Case 5, neuroendocrine tumour).
+// MECHANISM PANEL - RLT / theranostics (Case 5, neuroendocrine tumor).
 // Looping explainer that teaches THREE things: (1) the SAME peptide (DOTATATE) images then treats - 
-// swap Ga-68 (PET) for Lu-177 (β-therapy); (2) β-crossfire covers a heterogeneous tumour, killing a
+// swap Ga-68 (PET) for Lu-177 (β-therapy); (2) β-crossfire covers a heterogeneous tumor, killing a
 // receptor-poor cell that never bound a peptide; (3) renal excretion makes the kidneys dose-limiting.
 //
 // Beats: intro (SSTR2 density varies) → IMAGE: Ga-68-DOTATATE docks SSTR2, cells light up on a mini-PET
 // readout with glow ∝ receptor density → TREAT: Lu-177-DOTATATE docks the SAME receptors, β-sparks kill
-// bound cells AND crossfire the low-SSTR2 neighbour → kidney beat: an amber renal-uptake glow accrues.
+// bound cells AND crossfire the low-SSTR2 neighbor → kidney beat: an amber renal-uptake glow accrues.
 
 interface CellRec {
   node: Phaser.GameObjects.Container
@@ -164,7 +164,7 @@ export default class Theranostics implements MechPanel {
       { ox: 0.3, oy: -1.45, density: 0.85, nubs: 6, bind: true }, // receptor-rich
       { ox: 1.95, oy: -0.35, density: 0.55, nubs: 3, bind: true }, // medium
       { ox: -1.95, oy: 0.55, density: 0.9, nubs: 6, bind: true }, // receptor-rich
-      { ox: -0.1, oy: 0.35, density: 0.08, nubs: 1, bind: false }, // receptor-POOR (centre)
+      { ox: -0.1, oy: 0.35, density: 0.08, nubs: 1, bind: false }, // receptor-POOR (center)
       { ox: 1.7, oy: 1.25, density: 0.6, nubs: 3, bind: true }, // medium
     ]
 
@@ -256,7 +256,7 @@ export default class Theranostics implements MechPanel {
       cell.node.setScale(0.55).setAlpha(0.15)
       this.tween({ targets: cell.node, scale: 1, alpha: 1, duration: 420, delay: i * 70, ease: 'Back.out' })
     })
-    this.setCaption('Neuroendocrine tumour - SSTR2 receptor density varies from cell to cell', PAL.muted)
+    this.setCaption('Neuroendocrine tumor - SSTR2 receptor density varies from cell to cell', PAL.muted)
     this.setPhase('SSTR2 MAP', PAL.muted)
 
     // PHASE 1 - IMAGE (Ga-68)
@@ -338,7 +338,7 @@ export default class Theranostics implements MechPanel {
   }
 
   private betaKill(): void {
-    this.setCaption('Lu-177 β-crossfire also kills the low-receptor neighbour that never bound peptide', PAL.warn)
+    this.setCaption('Lu-177 β-crossfire also kills the low-receptor neighbor that never bound peptide', PAL.warn)
     const bound = this.cells.filter((c) => c.bind)
     const poor = this.cells.find((c) => !c.bind)
 
@@ -350,7 +350,7 @@ export default class Theranostics implements MechPanel {
       })
     })
 
-    // crossfire: the two nearest avid cells irradiate the receptor-poor centre cell - it dies anyway
+    // crossfire: the two nearest avid cells irradiate the receptor-poor center cell - it dies anyway
     if (poor) {
       const near = bound
         .map((c) => ({ c, d: Phaser.Math.Distance.Between(c.cx, c.cy, poor.cx, poor.cy) }))
@@ -387,7 +387,7 @@ export default class Theranostics implements MechPanel {
     }
   }
 
-  // a short jagged β-track from an avid cell to the receptor-poor neighbour
+  // a short jagged β-track from an avid cell to the receptor-poor neighbor
   private crossbolt(from: CellRec, to: CellRec): void {
     const g = this.track(this.scene.add.graphics())
     g.lineStyle(2, PAL.warn, 0.9)

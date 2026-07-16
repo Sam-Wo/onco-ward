@@ -4,7 +4,7 @@ import { PAL, css, FONT } from '../config'
 // A lock-and-key schematic that makes antibody↔antigen SPECIFICITY visible: the antibody's paratope
 // (a pocket) is complementary to the HER2 epitope (a matching knob), so it seats perfectly - while
 // the same antibody cannot seat on a differently-shaped look-alike antigen. The two parts are named
-// ONCE in a top legend (colour-coded) so the columns stay uncluttered; each column just shows the
+// ONCE in a top legend (color-coded) so the columns stay uncluttered; each column just shows the
 // shapes interlocking (or not) plus a verdict. Reusable across mAb/ADC cases.
 
 export class BindingFit {
@@ -38,7 +38,7 @@ export class BindingFit {
         .setDepth(3),
     )
 
-    // Legend: name each part exactly once, colour-coded to the shapes below (no per-column labels).
+    // Legend: name each part exactly once, color-coded to the shapes below (no per-column labels).
     this.legend(c, this.x + 22, this.y + 44, 'knob', PAL.antigen, 'epitope - the target patch on the antigen (HER2)')
     this.legend(c, this.x + 22, this.y + 66, 'pocket', PAL.antibody, 'paratope - the antibody’s own binding tip (on a Fab arm)')
 
@@ -86,7 +86,7 @@ export class BindingFit {
     const s = this.scene
     const epiY = memY - 58 // where the epitope sits on top of the receptor stalk
 
-    // The receptor sits under the antibody's LEFT Fab arm (off-centre) so that arm can grip it while
+    // The receptor sits under the antibody's LEFT Fab arm (off-center) so that arm can grip it while
     // the right arm stays free - a real IgG is bivalent, with two separate Fab tips.
     const rx = cx - 22
 
@@ -94,7 +94,7 @@ export class BindingFit {
     const g = s.add.graphics().setDepth(2)
     g.fillStyle(PAL.scrub, 0.85).fillRect(cx - 64, memY, 128, 6)
     g.fillStyle(PAL.scrub, 0.14).fillRect(cx - 64, memY + 6, 128, 12) // faint cytoplasm under the membrane
-    g.fillStyle(PAL.tumor, 0.9).fillRect(rx - 4, epiY, 8, memY - epiY) // receptor stalk (tumour colour)
+    g.fillStyle(PAL.tumor, 0.9).fillRect(rx - 4, epiY, 8, memY - epiY) // receptor stalk (tumor color)
     c.add(g)
 
     // epitope shape on top of the receptor

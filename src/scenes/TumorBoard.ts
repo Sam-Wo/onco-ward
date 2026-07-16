@@ -131,7 +131,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.push(label(this, GAME_W / 2, 62, `Day ${State.day} · morning rounds`, 16, PAL.scrub))
     this.entryObjs.push(label(this, GAME_W / 2, 84, sub, 12, PAL.muted))
 
-    // Vertically centre the rows in the band between the header and the "Back to ward" button.
+    // Vertically center the rows in the band between the header and the "Back to ward" button.
     const n = items.length
     const rowH = 104
     const gap = 18
@@ -341,13 +341,14 @@ export default class TumorBoard extends Phaser.Scene {
     const cy = 274
     panel(this, cx, cy, w, h)
     label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
-    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - eight cancers, nine treatment modalities.', 13, PAL.cream)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - eight cancers, ten treatment modalities.', 13, PAL.cream)
     label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
 
     const items = [
       'Monoclonal antibodies & ADCC',
       'Antibody-drug conjugates',
       'CAR-T cell therapy',
+      'Bispecific engagers (BiTE)',
       'Checkpoint immunotherapy',
       'Cytotoxic chemotherapy',
       'Radioligand therapy',
@@ -366,8 +367,8 @@ export default class TumorBoard extends Phaser.Scene {
     paragraph(
       this,
       cx - w / 2 + 30,
-      cy + 34,
-      'The through-line: every tumour evolved, so no single therapy held forever - you matched the mechanism to the biology and stayed ahead of the resistance. Revisit any mechanism in the Library, replay any game from there, or hit New Game on the ward to run the whole board again.',
+      cy + 54,
+      'The through-line: every tumor evolved, so no single therapy held forever - you matched the mechanism to the biology and stayed ahead of the resistance. Revisit any mechanism in the Library, replay any game from there, or hit New Game on the ward to run the whole board again.',
       w - 60,
       13,
       PAL.muted,
@@ -394,9 +395,9 @@ export default class TumorBoard extends Phaser.Scene {
       case 'bcell_all':
         return 'Engineer a CD19 CAR-T - pick the costimulatory domain (4-1BB vs CD28), deploy on the pads and defend the marrow. Mind cytokine release and CD19-negative escape.'
       case 'melanoma_checkpoint':
-        return 'Cut the PD-1 / CTLA-4 “brakes” to free T-cells, then drop chemokines to steer the swarm onto tumours. Pace the immune-related adverse-event risk - MHC-I-loss clones stay hidden.'
+        return 'Cut the PD-1 / CTLA-4 “brakes” to free T-cells, then drop chemokines to steer the swarm onto tumors. Pace the immune-related adverse-event risk - MHC-I-loss clones stay hidden.'
       case 'crc_hcc':
-        return 'Pulse the drug when tumour cells glow in S-phase - you hit everything dividing, so time it to spare marrow, gut and hair. Efflux pumps blunt the drug as you go.'
+        return 'Pulse the drug when tumor cells glow in S-phase - you hit everything dividing, so time it to spare marrow, gut and hair. Efflux pumps blunt the drug as you go.'
       case 'nen_sstr':
         return 'Time Lu-177-DOTATATE to the isotope decay window to dose SSTR+ cells while sparing the kidneys. SSTR downregulates cycle over cycle.'
       default:

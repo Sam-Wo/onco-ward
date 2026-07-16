@@ -22,7 +22,7 @@ export interface CaseDef {
   act1Key?: string // roomsCleared token that marks Act 1 done ('mab' | 'cart'); two-act cases only
 }
 
-// Colours are hardcoded here (not imported from config) to keep this a pure data module; they mirror
+// Colors are hardcoded here (not imported from config) to keep this a pure data module; they mirror
 // the PAL palette so the Hub reads as one game.
 export const CAMPAIGN: CaseDef[] = [
   {
@@ -44,7 +44,7 @@ export const CAMPAIGN: CaseDef[] = [
     n: 2,
     title: 'B-ALL / Lymphoma',
     patient: 'Milo T.',
-    modality: 'CAR-T',
+    modality: 'CAR-T → BiTE',
     blurb: 'Engineer CAR-T cells against CD19 - manage cytokine storm and exhaustion; watch for CD19-negative escape.',
     entryScene: 'CarTRoom',
     color: 0x7ed957,
@@ -70,7 +70,7 @@ export const CAMPAIGN: CaseDef[] = [
     n: 4,
     title: 'Colorectal',
     patient: 'Arun P.',
-    modality: 'Chemo → mAb → ADC',
+    modality: 'Chemo',
     blurb: 'Balance the dose against marrow/gut/hair toxicity; efflux pumps blunt the same dose over cycles.',
     entryScene: 'ChemoRoom',
     color: 0xe6b34d,
@@ -80,7 +80,7 @@ export const CAMPAIGN: CaseDef[] = [
   {
     id: 'nen_sstr',
     n: 5,
-    title: 'Neuroendocrine Tumour',
+    title: 'Neuroendocrine Tumor',
     patient: 'Greta V.',
     modality: 'RLT',
     blurb: 'Time radioligand delivery to the isotope half-life; spare the kidneys; SSTR downregulates over cycles.',
@@ -107,7 +107,7 @@ export const CAMPAIGN: CaseDef[] = [
     title: 'Pancreatic Cancer',
     patient: 'Tomas K.',
     modality: 'Radiotherapy',
-    blurb: 'Locally advanced disease - cross-fire beams onto the tumour while sparing the kidney, bowel and cord.',
+    blurb: 'Locally advanced disease - cross-fire beams onto the tumor while sparing the kidney, bowel and cord.',
     entryScene: 'RadiationRoom',
     color: 0x5bb3c9,
     ready: true,
@@ -116,7 +116,7 @@ export const CAMPAIGN: CaseDef[] = [
   {
     id: 'cml_tki',
     n: 8,
-    title: 'Chronic Myeloid Leukaemia',
+    title: 'Chronic Myeloid Leukemia',
     patient: 'Ravi S.',
     modality: 'TKI',
     blurb: 'BCR-ABL is a fusion kinase stuck ON - plug its ATP pocket with a TKI, then switch drugs when the T315I gatekeeper mutation resists.',
