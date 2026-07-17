@@ -26,25 +26,27 @@ type TaskKind = 'cultures' | 'abx' | 'fluids' | 'oxygen' | 'labs' | 'escalate'
 type EvKind = 'desat' | 'hypo' | 'rigor'
 
 // ---- tuning (severity normalized 0 = healthy .. 1 = septic shock) - ported from the dashboard version ----
-const MIN_PER_SEC = 0.6 // game-minutes per real second (a touch slower - you spend time running now)
-const START: Record<VKey, number> = { temp: 0.3, hr: 0.28, bp: 0.32, spo2: 0.26 }
-const BASE: Record<VKey, number> = { temp: 0.022, bp: 0.03, spo2: 0.02, hr: 0 }
+const MIN_PER_SEC = 0.5 // game-minutes per real second (you spend a lot of time running, so give more runway)
+const START: Record<VKey, number> = { temp: 0.28, hr: 0.26, bp: 0.26, spo2: 0.24 }
+// Gentle drift: a running player services one vital at a time, so no single vital may crash within the
+// time it takes to fetch + hang the next thing. Antibiotics then clear the infection and everything eases.
+const BASE: Record<VKey, number> = { temp: 0.013, bp: 0.016, spo2: 0.013, hr: 0 }
 // Distributive (septic) shock: a persistent hypotensive driver that does NOT resolve the instant antibiotics
 // go in - source control lags. Fluid boluses only BRIDGE it (they fade), so holding BP through the window
 // needs PRESSORS. It lifts once antibiotics have been running for SHOCK_RESOLVE seconds.
-const SHOCK_BP = 0.048
-const SHOCK_RESOLVE = 8 // s after antibiotics before the distributive shock lifts
+const SHOCK_BP = 0.022
+const SHOCK_RESOLVE = 7 // s after antibiotics before the distributive shock lifts
 const REFRACTORY_SEV = 0.5 // bp this low despite a fluid challenge = fluid-refractory shock (needs pressors)
 const INF_FLOOR = 0.1
 const INF_CRISIS = 1.5
-const ABX_CLEAR = 0.34
+const ABX_CLEAR = 0.5 // once antibiotics are in, the infection factor collapses briskly -> vitals ease
 const ABX_FEVER = 0.06
-const O2_REC = 0.05
+const O2_REC = 0.06
 const O2_MAX = 3
 const VASO_BP = 0.1
 const VASO_EARLY = 0.4
-const FLUID_PULSE = 0.12
-const FLUID_CAP = 0.18
+const FLUID_PULSE = 0.15
+const FLUID_CAP = 0.2
 const FLUID_TAU = 3.2
 const OVERLOAD_KNEE = 3
 const OVERLOAD_RATE = 0.02
@@ -53,15 +55,15 @@ const HR_RATE = 1.0
 const CRIT = 0.66
 const STABLE = 0.18
 const WIN_HOLD = 0.8
-const EV_FIRST = 12
-const EV_GAP = 15
-const EV_KICK = 0.17
+const EV_FIRST = 18
+const EV_GAP = 19
+const EV_KICK = 0.11
 
 // ---- movement / interaction ----
 const CHAR_H = 104
-const SPEED = 190
-const GRAB_DUR = 0.35 // brief pause to pick a supply up
-const APPLY_DUR = 0.55 // brief pause to hang/apply it at the bedside
+const SPEED = 225 // brisk - you cover the room fast
+const GRAB_DUR = 0.25 // brief pause to pick a supply up
+const APPLY_DUR = 0.4 // brief pause to hang/apply it at the bedside
 const REACH = 52 // how close you must be to a station / the bedside to act
 
 // The bedside (where you apply) + the vitals monitor sit by Arun's bed (upper right of the painted room).
