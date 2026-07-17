@@ -11,14 +11,23 @@
 // Consumed by the Tumor Board (arrival, on first admit) and the Hub (intro on entering treatment,
 // campaign only and skipped on replay; win on walking back in cured), typed out through the Dialog box.
 import type { DialogLine } from '../systems/dialog'
+import { getLocale } from '../i18n'
+import { PATIENT_TALK_DE } from './patients.de'
 
 const BEA = 'portrait_bea' // the charge nurse presents each new admit at the board
 
-interface PatientTalk {
+export interface PatientTalk {
   portrait: string // texture key (assets/sprites/portrait_<id>.png), shown beside the lines
   arrival: DialogLine[]
   intro: DialogLine[]
   win: DialogLine[]
+}
+
+// Locale-aware accessor: the German build uses the German dialogue where present, else falls back to the
+// English table (so a case missing a localized entry still speaks, never nothing). Consumers use this
+// rather than indexing PATIENT_TALK directly.
+export function patientTalk(id: string): PatientTalk | undefined {
+  return (getLocale() === 'de' ? PATIENT_TALK_DE[id] : undefined) ?? PATIENT_TALK[id]
 }
 
 export const PATIENT_TALK: Record<string, PatientTalk> = {

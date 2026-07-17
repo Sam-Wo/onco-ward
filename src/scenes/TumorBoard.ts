@@ -4,7 +4,7 @@ import { State } from '../state/GameState'
 import { CASE1_ID, patient, briefing, MECHANISM_CARDS, drugName, type Beat } from '../data/case1'
 import { CAMPAIGN, caseById, type CaseDef } from '../data/campaign'
 import { admittableCases, allCasesComplete, caseState } from '../data/schedule'
-import { PATIENT_TALK } from '../data/patients'
+import { patientTalk } from '../data/patients'
 import { Button, panel, paragraph, label } from '../ui/widgets'
 import { Dialog, DialogLine } from '../systems/dialog'
 import { Audio } from '../systems/audio'
@@ -172,7 +172,7 @@ export default class TumorBoard extends Phaser.Scene {
 
     // Portrait bust (guarded - falls back to text-only if a patient's portrait texture isn't loaded).
     let textX = left + 24
-    const talk = PATIENT_TALK[def.id]
+    const talk = patientTalk(def.id)
     if (talk && this.textures.exists(talk.portrait)) {
       const src = this.textures.get(talk.portrait).getSourceImage() as HTMLImageElement
       const scale = Math.min(96 / src.width, 90 / src.height)
@@ -209,7 +209,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.dimRoom()
     // First encounter: a short arrival vignette (Bea presents the new admit, then their first words)
     // before the clinical workup, so each case opens on a person rather than a chart. Fires once.
-    const arrival = PATIENT_TALK[def.id]?.arrival
+    const arrival = patientTalk(def.id)?.arrival
     if (arrival?.length && !State.hasBeat('arrival:' + def.id)) {
       State.markBeat('arrival:' + def.id)
       new Dialog(this).run(arrival, () => this.showBriefingBody(def), undefined)
@@ -233,7 +233,7 @@ export default class TumorBoard extends Phaser.Scene {
     this.entryObjs.forEach((o) => o.destroy())
     this.entryObjs = []
     this.dimRoom()
-    const portrait = PATIENT_TALK[def.id]?.portrait
+    const portrait = patientTalk(def.id)?.portrait
     const lines: DialogLine[] =
       def.id === CASE1_ID
         ? [{ text: t('board.relapse.her2.l1') }, { name: 'Dana R.', text: t('board.relapse.her2.l2'), portrait }]

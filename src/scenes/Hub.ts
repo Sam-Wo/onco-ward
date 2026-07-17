@@ -3,7 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { CAMPAIGN, caseById } from '../data/campaign'
-import { PATIENT_TALK } from '../data/patients'
+import { patientTalk } from '../data/patients'
 import { caseState, allCasesComplete, dayWorkRemaining, admittableCases, type CaseState } from '../data/schedule'
 import { runDayTransition } from '../systems/dayTransition'
 import { t } from '../i18n'
@@ -171,7 +171,7 @@ export default class Hub extends Phaser.Scene {
     // clinical summary toast then follows. (pending is set when a campaign case is entered.)
     const pending = this.registry.get('hubPendingCase') as string | undefined
     if (pending) this.registry.remove('hubPendingCase')
-    const winTalk = pending && State.case(pending).complete ? PATIENT_TALK[pending]?.win : undefined
+    const winTalk = pending && State.case(pending).complete ? patientTalk(pending)?.win : undefined
 
     if (this.mode === 'lobby') {
       this.beginLobby()
@@ -190,7 +190,7 @@ export default class Hub extends Phaser.Scene {
           if (pending === 'bcell_all' && State.markBeat('mum:milo:post')) this.playMumScene('post', done)
           else done()
         },
-        pending ? PATIENT_TALK[pending]?.portrait : undefined,
+        pending ? patientTalk(pending)?.portrait : undefined,
       )
     } else {
       if (flash) this.toast(flash)
@@ -204,7 +204,7 @@ export default class Hub extends Phaser.Scene {
 
   // Play a patient's bedside intro (their worry) then continue; no-op if the case has no lines.
   private playPatientIntro(caseId: string, then: () => void): void {
-    const talk = PATIENT_TALK[caseId]
+    const talk = patientTalk(caseId)
     if (!talk || talk.intro.length === 0) {
       then()
       return
@@ -821,7 +821,7 @@ export default class Hub extends Phaser.Scene {
   private patientLine(caseId: string, text: string): void {
     this.entering = true
     const name = caseById(caseId)?.patient ?? ''
-    new Dialog(this).run([{ name, text }], () => (this.entering = false), PATIENT_TALK[caseId]?.portrait)
+    new Dialog(this).run([{ name, text }], () => (this.entering = false), patientTalk(caseId)?.portrait)
   }
 
   private tryInteract(): void {
