@@ -89,7 +89,7 @@ const STATIONS: StationSpec[] = [
   { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.2, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
   { kind: 'fluids', x: 640, y: 268, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
   { kind: 'oxygen', x: 716, y: 270, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder (right)
-  { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: 48 }, // supply trolley (label drops clear of the vitals card)
+  { kind: 'labs', x: 800, y: 452, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: 0 }, // bottom-right floor, clear of the vitals card
   { kind: 'escalate', x: 245, y: 452, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad, plateDy: 0 }, // beside the crash cart (off it, so she doesn't stand in it)
 ]
 
@@ -360,10 +360,12 @@ export default class SepsisRoom extends Phaser.Scene {
   private buildColliders(): void {
     // Boxes are placed at FEET level (the physics body sits ~40px below the sprite centre), so they catch
     // where she actually walks, not where the furniture is painted.
+    // No chair box: the only floor in front of the drug cabinet is where the chair is painted, so she
+    // needs to stand there to reach the antibiotics. She overlaps the chair a little (reads as standing in
+    // front of it) - the crash cart below still stops her walking off the bottom-left.
     const boxes: [number, number, number, number][] = [
       [534, 300, 120, 100], // Arun's bed (foot stays open for the bedside draw)
       [157, 424, 96, 128], // bottom-left crash cart
-      [173, 316, 112, 92], // teal chair
     ]
     for (const [x, y, w, h] of boxes) {
       const r = this.add.rectangle(x, y, w, h).setVisible(false)
