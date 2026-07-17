@@ -89,7 +89,7 @@ export const en = {
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
   'relapse.title': 'PATIENT ROOM 2 · RELAPSE',
-  'relapse.subtitle': 'Milo’s B-ALL is back after CAR-T. Read the marrow before you choose.',
+  'relapse.subtitle': 'Months on, Milo’s B-ALL is back after CAR-T. Read the marrow before you choose.',
   'relapse.cap1': 'Remission: a few CAR-T cells patrol an almost-empty marrow.',
   'relapse.cap2': 'Months on, the CAR-T cells fail to persist and fade away.',
   'relapse.cap3': 'The disease regrows, and the blasts still carry CD19 (cyan). Antigen RETAINED.',
@@ -105,17 +105,17 @@ export const en = {
     'Hold on. The relapse blasts still show CD19, so there’s no reason to abandon it. The CD19-directed BiTE is the evidence-based move. (CD22 is for CD19-negative relapse.)',
   'relapse.proceed': 'Proceed with blinatumomab →',
   'relapse.confirm': 'CD19 is retained. Recruit Milo’s own T-cells against it.',
-  'relapse.overnight': 'Overnight, Milo’s counts slipped. The morning marrow tells the story.',
+  'relapse.overnight': 'Months into remission, Milo’s counts slip. The marrow tells the story.',
   'relapse.milo1b': '“Mom went quiet when the nurse read out my numbers. She only goes quiet when it’s bad. Is it bad?”',
   'relapse.clin1b': 'Here’s what matters, Milo. This isn’t the cancer outsmarting us. The hunter cells we sent in just didn’t stay on patrol, and that’s a problem we know how to fix.',
   'relapse.milo2b': '“Okay. But I don’t want the fever to come back. I really don’t.”',
 
   // HER2 two-act bridge (RebiopsyRoom): mAb Act 1 → days later, HER2-low rebiopsy → switch → ADC Act 2.
   'rebiopsy.title': 'PATIENT ROOM 1 · REBIOPSY',
-  'rebiopsy.subtitle': 'Dana’s tumor regrew days after the antibody. Read the rebiopsy before you choose.',
+  'rebiopsy.subtitle': 'Weeks on, Dana’s tumor has regrown despite the antibody. Read the rebiopsy before you choose.',
   'rebiopsy.cap1': 'After trastuzumab: the HER2-high bulk (bright) is clearing.',
   'rebiopsy.cap2': 'A bare antibody needs dense HER2. It slides off the HER2-low clones.',
-  'rebiopsy.cap3': 'Days later a nodule regrows. The rebiopsy reads HER2-LOW (dim). Same tumor, less target.',
+  'rebiopsy.cap3': 'Weeks later, a nodule regrows. The rebiopsy reads HER2-LOW (dim). Same tumor, less target.',
   'rebiopsy.dana1': '“You told me the first scan looked brighter. I saw it too. So why change the medicine now?”',
   'rebiopsy.clin1':
     'The antibody did its job. It cleared the cells carrying lots of HER2. But the tumor regrew from clones that make only a little. The rebiopsy reads HER2-low. The target’s still there, just too sparse for a bare antibody to grip.',

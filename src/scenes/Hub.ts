@@ -897,7 +897,7 @@ export default class Hub extends Phaser.Scene {
     } else if (her2 === 'act2') {
       line = '“Dana’s back - a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”'
     } else if (bcell === 'act2') {
-      line = '“Milo relapsed overnight - his mom brought him straight in. He’s back on the Tumor Board; take a look and we’ll bring in blinatumomab.”'
+      line = '“Milo’s back - months of clean counts, then they slipped, and his mom brought him straight in. He’s on the Tumor Board again; take a look and we’ll bring in blinatumomab.”'
     } else if (her2 === 'pending' || bcell === 'pending') {
       line = '“A couple of them are only a day out from treatment - resting, but I’d look in. These are the ones that come back.”'
     } else if (admit.length) {
