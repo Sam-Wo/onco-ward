@@ -1,12 +1,12 @@
 // Febrile-neutropenic sepsis EMERGENCY - TRIAGE prototype. Arun spiked a fever after his chemo ->
-// febrile neutropenia. You RUN a resus room. The earlier build turned each bundle step into a fiddly
-// dexterity minigame; this version moves the difficulty from your FINGERS to your JUDGEMENT. Every action
-// is a single confident press. The GAME is reading the monitor and sequencing under the door-to-abx clock:
-//   - ANTIBIOTICS fast - the infection ramps every minute you wait (door-to-needle is the whole lesson).
-//   - CULTURES before antibiotics if you can - a quick draw, but the clock is ticking.
-//   - FLUIDS raise the pressure, but over-bolus floods the lungs and drops the sats -> switch to pressors.
-//   - PRESSORS only once fluid-refractory (locked until then).
-//   WIN: the bundle in, on time and in order, with every vital held. LOSE: a vital hits shock.
+// febrile neutropenia. You RUN a resus room. Difficulty lives in your JUDGEMENT, not your fingers: every
+// action is a single confident press. The shape is the real Sepsis Six - TAKE 3, then GIVE 3:
+//   TAKE (recognise): draw CULTURES + LACTATE. The lactate reveals how deep the shock is - the "oh no"
+//     moment - and unlocks the bundle. Antibiotics stay locked until cultures are down (cultures-before-abx).
+//   GIVE (resuscitate): OXYGEN, ANTIBIOTICS (fast - the infection ramps every minute you wait), FLUIDS
+//     (raise the pressure, but over-bolus floods the lungs), PRESSORS (locked until fluid-refractory).
+//   The infection is the engine: even after antibiotics it takes ~20s to wrestle down, so you must HOLD him
+//   together - fluids/O2/pressors buy time - while they catch up. WIN: bundle in, on time, vitals held.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
@@ -17,51 +17,51 @@ import { Audio } from '../systems/audio'
 import { t } from '../i18n'
 
 type VKey = 'temp' | 'hr' | 'bp' | 'spo2'
-type Kind = 'cultures' | 'abx' | 'fluids' | 'oxygen' | 'pressors'
+type Kind = 'cultures' | 'lactate' | 'abx' | 'fluids' | 'oxygen' | 'pressors'
 
 // ---- tuning (severity normalized 0 = healthy .. 1 = septic shock) ----
+// The urgency is a tug-of-war: while the infection is loose, BP and sats keep CRASHING and your
+// fluids/O2/pressors are a HOLDING action. Antibiotics are the only real fix, but take ~20s to bite - so
+// after giving them you keep him alive until they catch up. He presents febrile + tachycardic; the
+// pressure and sats decompensate as it unfolds.
 const MIN_PER_SEC = 0.5
-const START: Record<VKey, number> = { temp: 0.3, hr: 0.28, bp: 0.34, spo2: 0.24 }
-const DET: Record<'temp' | 'bp' | 'spo2', number> = { temp: 0.011, bp: 0.013, spo2: 0.01 } // base drift * infF
+const START: Record<VKey, number> = { temp: 0.44, hr: 0.42, bp: 0.3, spo2: 0.22 }
+const DET: Record<'temp' | 'bp' | 'spo2', number> = { temp: 0.006, bp: 0.024, spo2: 0.016 } // base drift * infF; BP + sats are the killers
 
-// infection factor: climbs every game-minute until antibiotics, then decays. This IS door-to-needle.
-const INF_RAMP = 0.02
-const INF_MAX = 2.4
+// infection factor: climbs every game-minute until antibiotics, then decays SLOWLY once they are in
+const INF_RAMP = 0.024
+const INF_MAX = 2.8
 const INF_FLOOR = 0.15
-const ABX_CLEAR = 0.5 // infF decays this /s once abx are in
-const ABX_FEVER = 0.05 // extra cooling of the temperature once abx are in
-const ABX_STEP = 0.06 // immediate relief on giving abx
+const ABX_CLEAR = 0.055 // slow: abx take ~20s to wrestle the infection down (you hold him meanwhile)
+const ABX_FEVER = 0.032 // the fever breaks gradually as they work
+const ABX_STEP = 0.035 // modest immediate relief on giving abx
 
-const SHOCK_BP = 0.02 // extra distributive BP hit until abx take hold
-const SHOCK_RESOLVE = 6 // s after abx before that shock term fades
+const FLUID_STEP = 0.05 // immediate BP bump per bolus
+const FLUID_PULSE = 0.11 // sustained BP support a bolus adds...
+const FLUID_CAP = 0.16
+const FLUID_TAU = 2.6 // ...that fades in a few seconds -> re-dose or escalate
+const OVERLOAD_KNEE = 2.0 // the 3rd bolus starts flooding the lungs
+const OVERLOAD_RATE = 0.03
+const LOAD_DECAY = 0.045
 
-const FLUID_STEP = 0.075 // immediate BP improvement per bolus
-const FLUID_PULSE = 0.14 // sustained BP support a bolus adds (decays)
-const FLUID_CAP = 0.22
-const FLUID_TAU = 3.5
-const OVERLOAD_KNEE = 2.5 // boluses of load before the lungs start to flood
-const OVERLOAD_RATE = 0.022
-const LOAD_DECAY = 0.05
-
-const O2_STEP = 0.07 // immediate sats improvement per step up
-const O2_REC = 0.055 // sustained sats support per level
+const O2_STEP = 0.05 // immediate sats bump per step up
+const O2_REC = 0.05 // sustained sats support per level
 const O2_MAX = 3
 
-const VASO_BP = 0.11 // pressors hold the pressure (rate subtracted)
-const VASO_STEP = 0.07 // immediate BP bump on starting pressors
-const REFRACTORY_SEV = 0.48 // BP still this bad after >=2 boluses -> refractory -> pressors unlock
+const VASO_BP = 0.16 // pressors are the DURABLE BP fix (strong, persistent) - the answer once fluid-refractory
+const VASO_STEP = 0.06 // immediate BP bump on starting pressors
+const REFRACTORY_SEV = 0.45 // BP still this bad after >=2 boluses -> refractory -> pressors unlock
 
-const HR_RATE = 1.0
-const CRIT = 0.66
+const HR_RATE = 1.2
+const CRIT = 0.62
 const STABLE = 0.2
-const WIN_HOLD = 1.0
+const WIN_HOLD = 1.5 // hold him steady a beat to prove you have control
 
 // ---- movement / interaction ----
 const CHAR_H = 150
 const SPEED = 235
 const REACH = 84
-// how long each action freezes the doctor (a short "procedure"); 0 = instant tap.
-const CAST: Record<Kind, number> = { cultures: 0.6, abx: 0.7, fluids: 0, oxygen: 0, pressors: 0.6 }
+const CAST: Record<Kind, number> = { cultures: 0.6, lactate: 0.6, abx: 0.7, fluids: 0, oxygen: 0, pressors: 0.6 }
 
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 384, w: 200, h: 150 }
@@ -76,11 +76,12 @@ interface StationSpec {
   plateDy: number
 }
 const STATIONS: StationSpec[] = [
-  { kind: 'abx', x: 210, y: 284, icon: '💊', color: PAL.scrub, plateDy: 0 }, // drug cabinet
-  { kind: 'cultures', x: 505, y: 342, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside draw (+ lactate)
-  { kind: 'fluids', x: 640, y: 268, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
-  { kind: 'oxygen', x: 716, y: 270, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder
-  { kind: 'pressors', x: 245, y: 452, icon: '⚡', color: PAL.bad, plateDy: 0 }, // crash cart
+  { kind: 'cultures', x: 505, y: 342, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside - TAKE
+  { kind: 'lactate', x: 790, y: 268, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley - TAKE
+  { kind: 'abx', x: 210, y: 284, icon: '💊', color: PAL.scrub, plateDy: 0 }, // drug cabinet - GIVE
+  { kind: 'fluids', x: 640, y: 268, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand - GIVE
+  { kind: 'oxygen', x: 716, y: 270, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder - GIVE
+  { kind: 'pressors', x: 245, y: 452, icon: '⚡', color: PAL.bad, plateDy: 0 }, // crash cart - GIVE (gated)
 ]
 
 interface Vital {
@@ -106,6 +107,8 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private culturesDone = false
   private culturesBeforeAbx = false
+  private lactateDone = false
+  private recognised = false
   private abxGiven = false
   private abxMin = 0
   private abxAt = 0
@@ -117,6 +120,8 @@ export default class SepsisRoom extends Phaser.Scene {
   private fluidLoad = 0
   private lactate = 0
   private edemaWarned = false
+  private bpAlerted = false
+  private spo2Alerted = false
 
   private cast: { st: StationObj; t: number; dur: number } | null = null
 
@@ -153,10 +158,11 @@ export default class SepsisRoom extends Phaser.Scene {
     this.done = false
     this.elapsed = this.stableT = this.alarmT = 0
     this.infF = 1
-    this.culturesDone = this.culturesBeforeAbx = this.abxGiven = this.vasoOn = this.sawRefractory = false
+    this.culturesDone = this.culturesBeforeAbx = this.lactateDone = this.recognised = false
+    this.abxGiven = this.vasoOn = this.sawRefractory = false
     this.abxMin = this.abxAt = this.o2Level = this.fluidBoluses = 0
     this.fluidRec = this.fluidLoad = this.lactate = 0
-    this.edemaWarned = false
+    this.edemaWarned = this.bpAlerted = this.spo2Alerted = false
     this.cast = null
     this.vitals = []
     this.stations = []
@@ -243,26 +249,28 @@ export default class SepsisRoom extends Phaser.Scene {
     const bx = 190
     this.add.rectangle(bx, y + 15, this.ghW, 12, PAL.panel).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line).setDepth(21)
     this.ghFill = this.add.rectangle(bx, y + 15, 0, 12, PAL.warn).setOrigin(0, 0.5).setDepth(22)
-    // the door-to-antibiotic banner - the star teaching cue, impossible to miss
-    this.abxBanner = this.add.text(GAME_W / 2, 98, '', { fontFamily: FONT, fontSize: '15px', color: css(PAL.bad), fontStyle: 'bold', backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(8, 3, 8, 3).setDepth(30)
+    // the door-to-antibiotic banner - the star teaching cue
+    this.abxBanner = this.add.text(GAME_W / 2, 96, '', { fontFamily: FONT, fontSize: '15px', color: css(PAL.bad), fontStyle: 'bold', backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(8, 3, 8, 3).setDepth(30)
   }
 
   private buildChecklist(): void {
     const x = 14
-    const y = 118
-    this.add.rectangle(x, y, 176, 120, PAL.ink, 0.82).setOrigin(0).setDepth(20).setStrokeStyle(1, PAL.line)
+    const y = 112
+    this.add.rectangle(x, y, 182, 168, PAL.ink, 0.82).setOrigin(0).setDepth(20).setStrokeStyle(1, PAL.line)
     label(this, x + 10, y + 12, t('sepsis.sixTitle'), 10, PAL.antigen, 0).setDepth(21)
-    const items: [string, string][] = [
-      ['cultures', t('sepsis.sixCultures')],
-      ['abx', t('sepsis.sixAbx')],
-      ['fluids', t('sepsis.sixFluids')],
-      ['oxygen', t('sepsis.sixOxygen')],
-      ['pressors', t('sepsis.sixPressors')],
+    // TAKE 3 -> GIVE 3, the real Sepsis Six order
+    label(this, x + 10, y + 32, t('sepsis.takeHdr'), 8.5, PAL.muted, 0).setDepth(21)
+    label(this, x + 10, y + 92, t('sepsis.giveHdr'), 8.5, PAL.muted, 0).setDepth(21)
+    const groups: [number, [string, string][]][] = [
+      [y + 46, [['cultures', t('sepsis.sixCultures')], ['lactate', t('sepsis.sixLactate')]]],
+      [y + 106, [['oxygen', t('sepsis.sixOxygen')], ['abx', t('sepsis.sixAbx')], ['fluids', t('sepsis.sixFluids')], ['pressors', t('sepsis.sixPressors')]]],
     ]
-    items.forEach(([key, lbl], i) => {
-      const txt = this.add.text(x + 10, y + 32 + i * 16, `○  ${lbl}`, { fontFamily: FONT, fontSize: '10.5px', color: css(PAL.muted) }).setDepth(21)
-      this.checkRows.push({ key, txt, label: lbl })
-    })
+    for (const [gy, items] of groups) {
+      items.forEach(([key, lbl], i) => {
+        const txt = this.add.text(x + 16, gy + i * 15, `○  ${lbl}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(21)
+        this.checkRows.push({ key, txt, label: lbl })
+      })
+    }
   }
 
   private buildStations(): void {
@@ -283,6 +291,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private stationLabel(kind: Kind): string {
     switch (kind) {
       case 'cultures': return t('sepsis.actCultures')
+      case 'lactate': return t('sepsis.actLabs')
       case 'abx': return t('sepsis.actAbx')
       case 'fluids': return t('sepsis.actFluids')
       case 'oxygen': return t('sepsis.actOxygen')
@@ -341,13 +350,18 @@ export default class SepsisRoom extends Phaser.Scene {
     return best
   }
 
-  // returns null if it can be done, or a short reason it can't
-  private blockedReason(kind: Kind): string | null {
-    if (kind === 'abx' && this.abxGiven) return t('sepsis.pDone')
-    if (kind === 'cultures' && this.culturesDone) return t('sepsis.pDone')
-    if (kind === 'oxygen' && this.o2Level >= O2_MAX) return t('sepsis.pDone')
-    if (kind === 'pressors' && this.vasoOn) return t('sepsis.pDone')
-    if (kind === 'pressors' && !this.sawRefractory) return t('sepsis.pLockFluids') // escalate only when fluid-refractory
+  private isDone(kind: Kind): boolean {
+    return (kind === 'abx' && this.abxGiven) || (kind === 'cultures' && this.culturesDone) || (kind === 'lactate' && this.lactateDone) || (kind === 'oxygen' && this.o2Level >= O2_MAX) || (kind === 'pressors' && this.vasoOn)
+  }
+
+  // a pre-requisite that blocks the action (not "already done") - drives the 🔒 locks and the "measure first"
+  // gate. Cultures/lactate are always open (the TAKE); abx waits on cultures; fluids/pressors wait on
+  // recognising the shock (lactate), and pressors additionally on fluid-refractoriness.
+  private lockReason(kind: Kind): string | null {
+    if (kind === 'abx' && !this.abxGiven && !this.culturesDone) return t('sepsis.pCultFirst')
+    if (kind === 'fluids' && !this.recognised) return t('sepsis.pAssess')
+    if (kind === 'pressors' && !this.vasoOn && !this.recognised) return t('sepsis.pAssess')
+    if (kind === 'pressors' && !this.vasoOn && !this.sawRefractory) return t('sepsis.pLockFluids')
     return null
   }
 
@@ -355,12 +369,12 @@ export default class SepsisRoom extends Phaser.Scene {
     if (!this.playing || this.done || this.cast) return
     const near = this.nearestStation()
     if (!near) return
-    const reason = this.blockedReason(near.kind)
-    if (reason) return void this.flash(this.doc.x, this.doc.y - 66, reason, PAL.muted)
-    if (CAST[near.kind] <= 0) {
-      this.applyIntervention(near.kind) // instant tap (fluids / oxygen)
-    } else {
-      this.cast = { st: near, t: 0, dur: CAST[near.kind] } // short procedure - freezes the doctor
+    if (this.isDone(near.kind)) return void this.flash(this.doc.x, this.doc.y - 66, t('sepsis.pDone'), PAL.muted)
+    const lock = this.lockReason(near.kind)
+    if (lock) return void this.flash(this.doc.x, this.doc.y - 66, lock, PAL.warn)
+    if (CAST[near.kind] <= 0) this.applyIntervention(near.kind)
+    else {
+      this.cast = { st: near, t: 0, dur: CAST[near.kind] }
       Audio.sfx('hover')
     }
   }
@@ -374,9 +388,13 @@ export default class SepsisRoom extends Phaser.Scene {
       case 'cultures':
         this.culturesDone = true
         if (!this.abxGiven) this.culturesBeforeAbx = true
-        this.lactate = this.currentLactate()
         Audio.sfx('confirm')
         this.flash(BED.x, BED.y - 34, t('sepsis.flashCultures'), PAL.antigen)
+        break
+      case 'lactate':
+        this.lactateDone = true
+        this.lactate = this.currentLactate()
+        this.recognise() // the reveal - unlocks the bundle
         break
       case 'abx':
         this.abxGiven = true
@@ -410,6 +428,17 @@ export default class SepsisRoom extends Phaser.Scene {
         this.flash(BED.x, BED.y - 34, t('sepsis.flashEscalate'), PAL.warn)
         break
     }
+  }
+
+  // the recognition beat - the lactate comes back and the room realises this is septic shock
+  private recognise(): void {
+    this.recognised = true
+    Audio.sfx('alarm')
+    this.cameras.main.flash(200, 90, 20, 20)
+    this.flash(BED.x, BED.y - 34, t('sepsis.pLac', { v: this.lactate.toFixed(1) }), PAL.bad)
+    const dx = this.lactate >= 4 ? t('sepsis.pShock', { v: this.lactate.toFixed(1) }) : t('sepsis.pSepsis', { v: this.lactate.toFixed(1) })
+    const rec = this.add.text(GAME_W / 2, 132, dx, { fontFamily: FONT, fontSize: '20px', color: css(PAL.bad), fontStyle: 'bold', backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(10, 5, 10, 5).setDepth(47)
+    this.tweens.add({ targets: rec, alpha: { from: 1, to: 0 }, scale: { from: 1.12, to: 1 }, y: 112, duration: 2200, ease: 'Cubic.out', onComplete: () => rec.destroy() })
   }
 
   private elapsedMin(): number {
@@ -451,7 +480,6 @@ export default class SepsisRoom extends Phaser.Scene {
     const b = this.doc.body as Phaser.Physics.Arcade.Body
     b.setVelocity(0)
     if (this.cast) {
-      // frozen mid-procedure
       if (this.anims.exists('player_walk') && this.doc.anims.isPlaying) {
         this.doc.anims.stop()
         this.doc.setFrame(0)
@@ -494,28 +522,18 @@ export default class SepsisRoom extends Phaser.Scene {
 
     const edema = Math.max(0, this.fluidLoad - OVERLOAD_KNEE) * OVERLOAD_RATE * Math.max(0.3, 1 - this.o2Level * 0.25)
     const vaso = this.vasoOn ? VASO_BP * (this.fluidBoluses >= 2 ? 1 : 0.5) : 0
-    const shock = !this.abxGiven || this.elapsed - this.abxAt < SHOCK_RESOLVE ? SHOCK_BP : 0
 
     temp.sev += (DET.temp * this.infF - (this.abxGiven ? ABX_FEVER : 0)) * dt
-    bp.sev += (DET.bp * this.infF + shock - this.fluidRec - vaso) * dt
+    bp.sev += (DET.bp * this.infF - this.fluidRec - vaso) * dt
     spo2.sev += (DET.spo2 * this.infF + edema - this.o2Level * O2_REC) * dt
     const hrTarget = Phaser.Math.Clamp(0.1 + 0.5 * bp.sev + 0.45 * temp.sev, 0, 1.2)
     hr.sev += (hrTarget - hr.sev) * Math.min(1, dt * HR_RATE)
 
     for (const v of this.vitals) v.sev = Phaser.Math.Clamp(v.sev, 0, 1.06)
     if (bp.sev >= REFRACTORY_SEV && this.fluidBoluses >= 2 && !this.vasoOn) this.sawRefractory = true
-    this.lactate = this.currentLactate()
+    if (this.lactateDone) this.lactate = this.currentLactate()
 
-    // legible fluid-overload warning (the trade-off you must feel)
-    const overloaded = this.fluidLoad > OVERLOAD_KNEE + 0.5
-    if (overloaded && !this.edemaWarned) {
-      this.edemaWarned = true
-      this.eventTxt.setText(t('sepsis.pEdema'))
-      Audio.sfx('alarm')
-    } else if (!overloaded && this.edemaWarned) {
-      this.edemaWarned = false
-      this.eventTxt.setText('')
-    }
+    this.checkAlerts(bp, spo2)
 
     for (const v of this.vitals) {
       if (v.sev >= 1) {
@@ -543,8 +561,36 @@ export default class SepsisRoom extends Phaser.Scene {
     }
   }
 
+  // legible "new threat" callouts + the persistent fluid-overload warning
+  private checkAlerts(bp: Vital, spo2: Vital): void {
+    const overloaded = this.fluidLoad > OVERLOAD_KNEE + 0.5
+    if (overloaded && !this.edemaWarned) {
+      this.edemaWarned = true
+      this.eventTxt.setText(t('sepsis.pEdema'))
+      Audio.sfx('alarm')
+    } else if (!overloaded && this.edemaWarned) {
+      this.edemaWarned = false
+      if (!this.bpAlerted && !this.spo2Alerted) this.eventTxt.setText('')
+    }
+    if (bp.sev >= CRIT && !this.bpAlerted) {
+      this.bpAlerted = true
+      this.eventTxt.setText(t('sepsis.evHypo'))
+      Audio.sfx('alarm')
+    } else if (bp.sev < 0.45 && this.bpAlerted) {
+      this.bpAlerted = false
+    }
+    if (spo2.sev >= CRIT && !this.spo2Alerted) {
+      this.spo2Alerted = true
+      this.eventTxt.setText(t('sepsis.evDesat'))
+      Audio.sfx('alarm')
+    } else if (spo2.sev < 0.45 && this.spo2Alerted) {
+      this.spo2Alerted = false
+    }
+    if (!this.bpAlerted && !this.spo2Alerted && !this.edemaWarned && this.eventTxt.text) this.eventTxt.setText('')
+  }
+
   private bundleComplete(): boolean {
-    return this.abxGiven && this.culturesDone && this.fluidBoluses >= 1 && this.o2Level >= 1 && (!this.sawRefractory || this.vasoOn)
+    return this.abxGiven && this.culturesDone && this.lactateDone && this.fluidBoluses >= 1 && this.o2Level >= 1 && (!this.sawRefractory || this.vasoOn)
   }
 
   // ---- rendering ----
@@ -582,7 +628,9 @@ export default class SepsisRoom extends Phaser.Scene {
       if (v.sev >= CRIT) v.fill.setAlpha(0.55 + 0.45 * Math.abs(Math.sin(this.time.now / 140)))
       else v.fill.setAlpha(1)
     }
-    this.lacTxt.setText(t('sepsis.pLac', { v: this.lactate.toFixed(1) })).setColor(css(this.lactate >= 4 ? PAL.bad : this.lactate >= 2 ? PAL.warn : PAL.muted))
+    // lactate stays hidden until it is drawn (the reveal)
+    if (this.lactateDone) this.lacTxt.setText(t('sepsis.pLac', { v: this.lactate.toFixed(1) })).setColor(css(this.lactate >= 4 ? PAL.bad : this.lactate >= 2 ? PAL.warn : PAL.muted))
+    else this.lacTxt.setText(t('sepsis.pLac', { v: '--' })).setColor(css(PAL.muted))
   }
 
   private renderClock(): void {
@@ -590,7 +638,6 @@ export default class SepsisRoom extends Phaser.Scene {
     this.clockTxt.setText(t('sepsis.minLabel', { min }))
     this.ghFill.width = Phaser.Math.Clamp(this.elapsedMin() / 60, 0, 1) * this.ghW
     this.ghFill.setFillStyle(this.elapsedMin() >= 60 ? PAL.bad : this.elapsedMin() >= 45 ? PAL.warn : PAL.good)
-    // the door-to-antibiotic banner
     if (this.abxGiven) {
       this.abxBanner.setText(t('sepsis.pAbxDone', { min: this.abxMin })).setColor(css(PAL.good)).setAlpha(1)
     } else {
@@ -603,9 +650,10 @@ export default class SepsisRoom extends Phaser.Scene {
   private renderChecklist(): void {
     const st: Record<string, { done: boolean; needed: boolean }> = {
       cultures: { done: this.culturesDone, needed: true },
+      lactate: { done: this.lactateDone, needed: true },
+      oxygen: { done: this.o2Level >= 1, needed: true },
       abx: { done: this.abxGiven, needed: true },
       fluids: { done: this.fluidBoluses >= 1, needed: true },
-      oxygen: { done: this.o2Level >= 1, needed: true },
       pressors: { done: this.vasoOn, needed: this.sawRefractory },
     }
     for (const r of this.checkRows) {
@@ -619,22 +667,19 @@ export default class SepsisRoom extends Phaser.Scene {
   private renderStations(): void {
     const near = this.cast ? this.cast.st : this.nearestStation()
     for (const s of this.stations) {
-      const locked = s.kind === 'pressors' && !this.sawRefractory && !this.vasoOn
+      const locked = this.lockReason(s.kind) !== null
       s.glow.setStrokeStyle(2, locked ? PAL.muted : s.color, near === s ? 1 : 0.7)
       s.glow.setAlpha(locked ? 0.5 : 1)
       let badge = ''
       let col: number = PAL.cream
-      if (s.kind === 'oxygen' && this.o2Level > 0) { badge = this.o2Level >= O2_MAX ? '✓' : `${this.o2Level}`; col = this.o2Level >= O2_MAX ? PAL.good : PAL.cream }
-      else if (s.kind === 'fluids' && this.fluidBoluses > 0) { badge = `${this.fluidBoluses}`; col = this.fluidLoad > OVERLOAD_KNEE ? PAL.bad : PAL.cream }
-      else if (s.kind === 'abx' && this.abxGiven) { badge = '✓'; col = PAL.good }
-      else if (s.kind === 'cultures' && this.culturesDone) { badge = '✓'; col = PAL.good }
-      else if (s.kind === 'pressors' && this.vasoOn) { badge = '✓'; col = PAL.good }
+      if (this.isDone(s.kind)) { badge = '✓'; col = PAL.good }
       else if (locked) { badge = '🔒'; col = PAL.muted }
+      else if (s.kind === 'oxygen' && this.o2Level > 0) { badge = `${this.o2Level}`; col = PAL.cream }
+      else if (s.kind === 'fluids' && this.fluidBoluses > 0) { badge = `${this.fluidBoluses}`; col = this.fluidLoad > OVERLOAD_KNEE ? PAL.bad : PAL.cream }
       s.badge.setText(badge).setColor(css(col))
     }
   }
 
-  // a simple cast bar above the doctor while a procedure runs
   private renderCast(): void {
     const g = this.castG
     g.clear()
@@ -674,8 +719,9 @@ export default class SepsisRoom extends Phaser.Scene {
     if (this.done || this.cast) return void this.promptTxt.setText('')
     const near = this.nearestStation()
     if (!near) return void this.promptTxt.setText(t('sepsis.moveHint')).setColor(css(PAL.muted))
-    const reason = this.blockedReason(near.kind)
-    if (reason) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${reason}`).setColor(css(PAL.muted))
+    if (this.isDone(near.kind)) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${t('sepsis.pDone')}`).setColor(css(PAL.muted))
+    const lock = this.lockReason(near.kind)
+    if (lock) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${lock}`).setColor(css(PAL.warn))
     this.promptTxt.setText(t('sepsis.pAct', { item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
   }
 

@@ -84,8 +84,8 @@ export const en = {
 
   'howto.sepsis.title': 'Febrile neutropenia - a golden-hour emergency',
   'howto.sepsis.why': 'After chemo the patient has almost no neutrophils, so an infection can race to septic shock. Empiric antibiotics within the hour are the one action that changes survival.',
-  'howto.sepsis.action': 'Run the room and work each station its own way (E): TAP the oxygen up a level, HOLD to draw bloods (cultures + lactate), HOLD then release in the GREEN band to titrate fluids and pressors, and HOLD the antibiotics up at the far cabinet. One pair of hands - the vitals slide while you work.',
-  'howto.sepsis.goal': 'Complete the Sepsis Six - cultures + lactate, antibiotics + fluids + oxygen, and pressors once the pressure will not hold on fluids alone - and steady every vital. Antibiotics first; do not delay them for the workup.',
+  'howto.sepsis.action': 'Walk to a station and press E. First RECOGNISE him: draw cultures and lactate - the lactate tells you how deep the shock is and unlocks the bundle. Then RESUSCITATE: oxygen, antibiotics (cultures must be down first), fluids, and pressors once fluids will not hold the pressure. One pair of hands, and the vitals keep sliding while you work.',
+  'howto.sepsis.goal': 'The real Sepsis Six: TAKE 3 (cultures, lactate, obs) then GIVE 3 (oxygen, antibiotics, fluids). Antibiotics FAST - the infection worsens every minute you wait, and even once they are in it takes time to turn the tide, so keep him alive until it does.',
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
   'relapse.title': 'PATIENT ROOM 2 · RELAPSE',
@@ -436,6 +436,12 @@ export const en = {
   'sepsis.pAct': 'E  ·  {item}',
   'sepsis.pDone': 'done',
   'sepsis.pLockFluids': 'give fluids first',
+  'sepsis.pCultFirst': 'draw cultures first',
+  'sepsis.pAssess': 'assess him first',
+  'sepsis.pShock': 'SEPTIC SHOCK  ·  lactate {v}',
+  'sepsis.pSepsis': 'SEPSIS  ·  lactate {v}',
+  'sepsis.takeHdr': 'TAKE - recognise',
+  'sepsis.giveHdr': 'GIVE - resuscitate',
   'sepsis.pAbxWait': 'ANTIBIOTICS not given  ·  {min} min',
   'sepsis.pAbxDone': 'antibiotics in at {min} min  ✓',
   'sepsis.pEdema': 'lungs wetting up  ·  ease off the fluids, start pressors',
