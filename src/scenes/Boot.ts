@@ -102,10 +102,11 @@ const ART_MAP: Record<string, string> = {
 // Idle uses frame 0. Keep the standing pose readable as frame 0 so a stopped character looks right.
 const WALK_CELL = 64
 const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
-  player: { frames: 4, fps: 8 }, // the doctor
-  npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor (ward colleague)
-  npc_nurse: { frames: 4, fps: 8 }, // Nurse Bea
-  npc_mum: { frames: 4, fps: 8 }, // Milo's mum (walks up in her cutscene)
+  player: { frames: 4, fps: 8 }, // the doctor (no strip yet → smooth procedural bob)
+  npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor (no strip yet → procedural bob)
+  // npc_nurse / npc_mum strips are DISABLED on purpose: their four frames face different directions with
+  // the arms flung out, so they animate as a jittery arm-swing. Falling back to the procedural bob reads
+  // far cleaner. Drop in a consistent side-on strip and re-enable to use frame animation again.
 }
 
 export default class Boot extends Phaser.Scene {

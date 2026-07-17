@@ -428,8 +428,8 @@ export default class Hub extends Phaser.Scene {
         onUpdate: anim
           ? undefined
           : () => {
-              const w = Math.abs(Math.sin(this.time.now * 0.017))
-              s.setScale(base, base * (1 - w * 0.03))
+              const w = Math.abs(Math.sin(this.time.now * 0.019))
+              s.setScale(base * (1 + w * 0.03), base * (1 - w * 0.05))
             },
         onComplete: () => {
           if (anim) {
@@ -803,10 +803,12 @@ export default class Hub extends Phaser.Scene {
         this.player.setFrame(0)
       }
     } else if (moving) {
-      // No frame walk sheet: a SUBTLE vertical step-bob (no side-to-side tilt - that read as a waddle).
+      // No frame walk sheet: a squash-and-stretch footfall bounce (no side-to-side tilt - that read as a
+      // waddle). abs(sin) peaks on each step, so she compresses a touch on every footfall and springs
+      // back between - a livelier gait than a flat bob, and physics-safe (scale only, body unaffected).
       this.bobT += delta
-      const s = Math.abs(Math.sin(this.bobT * 0.017))
-      this.player.setScale(this.playerScale, this.playerScale * (1 - s * 0.03))
+      const w = Math.abs(Math.sin(this.bobT * 0.019))
+      this.player.setScale(this.playerScale * (1 + w * 0.03), this.playerScale * (1 - w * 0.05))
     } else if (this.bobT !== 0) {
       this.bobT = 0
       this.player.setScale(this.playerScale).setRotation(0)
