@@ -102,12 +102,10 @@ const ART_MAP: Record<string, string> = {
 // Idle uses frame 0. Keep the standing pose readable as frame 0 so a stopped character looks right.
 const WALK_CELL = 64
 const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
-  player: { frames: 4, fps: 8 }, // the doctor
-  npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor
-  npc_nurse: { frames: 4, fps: 8 }, // Nurse Bea
-  // These 64px strips are PixelLab animate-with-text WALK cycles (reference = the character's own sprite),
-  // so the frames stay on-model and the legs actually step - not the old jittery hand-drawn strips.
-  // npc_mum stays on the procedural bob for now (no walk strip generated); her only walk is a short cutscene.
+  player: { frames: 4, fps: 8 }, // the doctor - the animate-with-text strip is passable (minor hand-colour drift)
+  // npc_onc / npc_nurse / npc_mum are back on the procedural bob: their animate-with-text strips had bad
+  // per-frame drift (Bea's forearm ballooning + pink hair, Okafor's hair garbling into a helmet). Needs a
+  // more COHERENT source (skeleton-based or an open-source walk base), not per-frame text hallucination.
 }
 
 export default class Boot extends Phaser.Scene {
