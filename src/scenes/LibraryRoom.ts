@@ -554,15 +554,23 @@ export default class LibraryRoom extends Phaser.Scene {
     const plateW = Math.max(tt.width, cc.width) + 24
     const plate = this.add.rectangle(px, plateY, plateW, 36, PAL.ink, 0.9).setStrokeStyle(1.5, PAL.line).setDepth(6)
 
-    zone.on('pointerover', () => {
+    // Both the furniture zone AND the floating nameplate trigger the station - the plate reads as a button,
+    // so hovering/clicking it should work, not only the (decoupled) zone painted over the furniture.
+    const hoverOn = (): void => {
       glow.setFillStyle(m.accent, 0.16)
       plate.setStrokeStyle(1.5, m.accent)
-    })
-    zone.on('pointerout', () => {
+    }
+    const hoverOff = (): void => {
       glow.setFillStyle(m.accent, 0)
       plate.setStrokeStyle(1.5, PAL.line)
-    })
-    zone.on('pointerdown', () => this.openStation(kind))
+    }
+    const open = (): void => this.openStation(kind)
+    plate.setInteractive({ useHandCursor: true })
+    for (const hit of [zone, plate]) {
+      hit.on('pointerover', hoverOn)
+      hit.on('pointerout', hoverOff)
+      hit.on('pointerdown', open)
+    }
     this.lobbyObjs.push(glow, zone, plate, tt, cc)
   }
 
