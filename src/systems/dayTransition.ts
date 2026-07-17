@@ -7,7 +7,7 @@
 // below the Dialog box (900) so Bea's lines overlay everything.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
-import { t } from '../i18n'
+import { t, type I18nKey } from '../i18n'
 import { Dialog, DialogLine } from './dialog'
 
 // Presentation literals (not PAL): deep navy night, warm window-glow, gold dawn.
@@ -98,9 +98,14 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
   if (!room) scene.tweens.add({ targets: glow, alpha: 0.34, duration: 1250 })
   scene.time.delayedCall(1050, () => {
     scene.tweens.add({ targets: chip, alpha: 1, duration: 320 })
+    // A day-specific goodnight where one exists (d2/d3/d4), so the break-room beat isn't identical each
+    // night; otherwise the generic pair. Keyed on the morning we wake into (toDay).
+    const hasVariant = toDay === 2 || toDay === 3 || toDay === 4
+    const l1 = hasVariant ? t(`story.dusk.d${toDay}.l1` as I18nKey) : t('story.dusk.l1')
+    const l2 = hasVariant ? t(`story.dusk.d${toDay}.l2` as I18nKey) : t('story.dusk.l2')
     showCard('END OF DAY', t('story.dusk.title'), 620, () =>
       hideCard(() =>
-        say([t('story.dusk.l1'), t('story.dusk.l2')].map((text) => ({ name: nurse, text })), () => {
+        say([l1, l2].map((text) => ({ name: nurse, text })), () => {
           scene.tweens.add({ targets: chip, alpha: 0, duration: 300 })
           scene.tweens.add({ targets: dawn, alpha: 0.5, duration: 950, ease: 'Sine.inOut' })
           scene.tweens.add({ targets: room ?? glow, alpha: room ? 0 : 0.12, duration: 950 })

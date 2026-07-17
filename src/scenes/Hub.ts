@@ -223,8 +223,17 @@ export default class Hub extends Phaser.Scene {
       if (State.hasBeat('epilogue')) return
       // The ending is the ride HOME: a dusk version of the Day-1 bike ride with the doctor's closing
       // narration, then the campaign summary. Commute (home mode) marks the 'epilogue' beat when seen.
+      // First the charge nurse catches the doctor for a quiet send-off, so the last win doesn't cut
+      // straight to the bike.
       this.entering = true
-      this.scene.start('Commute', { mode: 'home' })
+      new Dialog(this).run(
+        [
+          { name: t('story.nurse'), text: t('story.sendoff.l1') },
+          { name: t('story.nurse'), text: t('story.sendoff.l2') },
+        ],
+        () => this.scene.start('Commute', { mode: 'home' }),
+        'portrait_bea',
+      )
       return
     }
 
