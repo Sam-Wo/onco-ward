@@ -80,8 +80,8 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   'howto.sepsis.title': 'Febrile Neutropenie - ein Notfall der goldenen Stunde',
   'howto.sepsis.why': 'Nach der Chemotherapie hat der Patient fast keine Neutrophilen, sodass eine Infektion rasch in einen septischen Schock übergehen kann. Eine empirische Antibiotikagabe innerhalb der ersten Stunde ist die eine Maßnahme, die über das Überleben entscheidet.',
-  'howto.sepsis.action': 'Beobachte, wie die Vitalwerte Richtung Schock abrutschen. Nimm Kulturen ab, starte rasch breit wirksame i.v. Antibiotika, gib Flüssigkeit für den Druck und Sauerstoff für die Sättigung, und eskaliere, wenn es kippt.',
-  'howto.sepsis.goal': 'Hol alle vier Vitalwerte vom Abgrund zurück - Antibiotika zuerst, und warte nicht auf die Diagnostik.',
+  'howto.sepsis.action': 'Geh zu einer Station, halte E, um zu handeln. Zuerst ERKENNEN: Nimm Kulturen und Laktat ab, um den Schock einzuschätzen - das schaltet das Maßnahmenbündel frei. Dann GEBEN: Sauerstoff, Antibiotika, Flüssigkeit und Vasopressoren, falls die Flüssigkeit den Druck nicht hält.',
+  'howto.sepsis.goal': 'Antibiotika SCHNELL - die Infektion verschlimmert sich mit jeder Minute - dann halte jeden Vitalwert stabil, während sie zu wirken beginnen. Es ist die echte Sepsis Six: erst Blut abnehmen, dann das Maßnahmenbündel geben.',
 
   // B-ALL two-act bridge (RelapseRoom)
   'relapse.title': 'PATIENTENZIMMER 2 · REZIDIV',
@@ -411,6 +411,48 @@ export const de: Partial<Record<I18nKey, string>> = {
   'sepsis.evDesat': 'ENTSÄTTIGUNG - Sauerstoff erhöhen',
   'sepsis.evHypo': 'DRUCK FÄLLT - Flüssigkeit geben',
   'sepsis.evCaught': 'Abgefangen ✓',
+  'sepsis.evRigor': 'SCHÜTTELFROST - Fieber schießt hoch; die Antibiotika brechen es',
+  // triage interaction hints
+  'sepsis.pAct': 'E  ·  {item}',
+  'sepsis.pHold': 'E halten  ·  {item}',
+  'sepsis.pDone': 'erledigt',
+  'sepsis.pLockFluids': 'erst Flüssigkeit geben',
+  'sepsis.pCultFirst': 'erst Kulturen abnehmen',
+  'sepsis.pAssess': 'erst beurteilen',
+  'sepsis.pShock': 'SEPTISCHER SCHOCK  ·  Laktat {v}',
+  'sepsis.pSepsis': 'SEPSIS  ·  Laktat {v}',
+  'sepsis.takeHdr': 'ABNEHMEN - erkennen',
+  'sepsis.giveHdr': 'GEBEN - stabilisieren',
+  'sepsis.pAbxWait': 'ANTIBIOTIKA nicht gegeben  ·  {min} min',
+  'sepsis.pAbxDone': 'Antibiotika gegeben nach {min} min  ✓',
+  'sepsis.pEdema': 'beginnendes Lungenödem  ·  Flüssigkeit drosseln, Vasopressoren starten',
+  'sepsis.pLac': 'Lak {v}',
+  // frantic-bedside interaction hints
+  'sepsis.moveHint': 'Geh zu einer Station und leg los',
+  'sepsis.actHint': '{verb}  ·  {item}',
+  'sepsis.verbTap': 'E zum Hochdrehen',
+  'sepsis.verbHold': 'E halten zum Abnehmen',
+  'sepsis.verbStop': 'E zum Starten, erneut E zum STOPPEN im grünen Bereich',
+  'sepsis.verbBalance': 'E erhöht die Rate; halte den Blutdruck im Zielbereich',
+  'sepsis.verbSteady': 'E halten + mit A/D steuern, um in der Vene zu bleiben',
+  'sepsis.verbSequence': 'E zum Anstechen, dann E halten zum Entlüften',
+  'sepsis.interrupted': 'zu früh losgelassen',
+  'sepsis.busyNudge': 'schon erledigt',
+  // micro-action captions shown over the doctor while she works
+  'sepsis.mStop': 'STOPP im Grünen',
+  'sepsis.mBalance': 'Blutdruck im Zielbereich halten',
+  'sepsis.mSteady': 'in der Vene halten',
+  'sepsis.mSpike': 'E: Beutel anstechen',
+  'sepsis.mPrime': 'E halten: Leitung entlüften',
+  'sepsis.mDraw': 'Blutabnahme…',
+  // Sepsis Six checklist
+  'sepsis.sixTitle': 'SEPSIS SIX',
+  'sepsis.sixCultures': 'Blutkulturen',
+  'sepsis.sixLactate': 'Serumlaktat',
+  'sepsis.sixAbx': 'i.v. Antibiotika',
+  'sepsis.sixFluids': 'i.v. Flüssigkeit',
+  'sepsis.sixOxygen': 'Sauerstoff',
+  'sepsis.sixPressors': 'Vasopressoren (falls refraktär)',
   // reassessment reads
   'sepsis.readAbx': 'Antibiotika laufen noch nicht - oberste Priorität',
   'sepsis.readBp': 'Druck niedrig - erst Flüssigkeit, dann Vasopressoren, wenn refraktär',
@@ -422,7 +464,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'sepsis.winTag': 'ÜBERGABENOTIZ',
   'sepsis.winTitle': 'Septischer Schock abgewendet',
   'sepsis.winBody':
-    'Empirische Breitspektrum-Antibiotika erreichten Arun nach {min} min - innerhalb der goldenen Stunde - und jeder Vitalwert kehrte vom Abgrund zurück. Bei febriler Neutropenie ist die erste Antibiotikagabe innerhalb von 60 Minuten die eine Maßnahme, die über das Überleben entscheidet. Kulturen, Laktat, Flüssigkeit und Sauerstoff sind alle wichtig, aber keines davon darf diese Gabe verzögern - und Flüssigkeit wird titriert, nicht gegossen.',
+    'Du hast die vollständige Sepsis Six durchgeführt, und empirische Breitspektrum-Antibiotika erreichten Arun nach {min} min - innerhalb der goldenen Stunde. Kulturen vor den Antibiotika, Laktat, um die Perfusion einzuschätzen, Flüssigkeit titriert (nicht gegossen) und dann Vasopressoren, als der Druck auf Flüssigkeit allein nicht hielt, Sauerstoff für die Sättigung. Bei febriler Neutropenie ist die erste Antibiotikagabe innerhalb von 60 Minuten die eine Maßnahme, die über das Überleben entscheidet - aber nichts aus dem Bündel darf diese Gabe verzögern.',
   'sepsis.flashWin': 'Sepsis: Antibiotika nach {min} min - Schock abgewendet. ✓',
   // lose
   'sepsis.loseTitle': 'Septischer Schock',
