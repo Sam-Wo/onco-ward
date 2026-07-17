@@ -79,9 +79,12 @@ const ASSETS = [
   // head + oxygen mask emerging at the top edge; composited over the painted bed the green blends and it
   // reads as a whole patient, not a floating torso. noBg for clean alpha; in-scene it gets only a SUBTLE
   // warm face-flush tint (a strong tint would turn the blanket red). Reroll with --force.
+  // Matched to portrait_arun (medium-brown skin, greying hair, salt-and-pepper beard); no mask, since a
+  // mask hid his signature beard - oxygen is the player's intervention anyway.
   // NOTE: the SHIPPED assets/sprites/arun_bed.png was post-processed by hand after generation - its cream
-  // pillow was erased (so his head rests on the bed's own painted pillow) and ~14px cropped off the foot.
-  // A fresh --force run reproduces the raw sprite WITH a pillow; redo that trim if you reroll.
+  // pillow was erased (so his head rests on the bed's own painted pillow) and the bottom ~16 rows were
+  // FEATHERED to transparent so the blanket dissolves into the painted bed with no hard seam. A fresh
+  // --force run reproduces the raw sprite WITH a pillow and a hard foot edge; redo both if you reroll.
   {
     key: 'arun_bed',
     path: 'assets/sprites/arun_bed.png',
@@ -89,7 +92,7 @@ const ASSETS = [
     noBg: true,
     style: 'top-down 2.5D pixel art, clean clinical hospital, cohesive limited palette, soft shading, crisp readable',
     prompt:
-      "a top-down bird's-eye view of a patient lying under a hospital blanket. a sage-green hospital blanket FILLS THE ENTIRE FRAME edge to edge, covering his whole body and legs. only at the very top edge his head and shoulders emerge resting back, wearing a translucent pale oxygen mask over his nose and mouth, short greying dark hair, warm brown skin, feverish flushed, his arms resting on top of the blanket. ABSOLUTELY no bed, no bed frame, no headboard, no pillow - nothing but the green blanket and his head, plain dark background",
+      "a top-down bird's-eye view of a patient lying under a hospital blanket. a sage-green hospital blanket FILLS THE ENTIRE FRAME edge to edge, covering his whole body and legs. only at the very top edge his head and shoulders emerge resting back. he matches his portrait: a 58-year-old man with medium-brown skin, short black hair greying at the temples, and a full salt-and-pepper beard, feverish, no oxygen mask, eyes half-closed. ABSOLUTELY no bed, no bed frame, no headboard, no pillow - nothing but the green blanket and his head, plain dark background",
   },
   // Day-1 cold-open cyclist — a SIDE-VIEW sprite (the ride is a side-scroll), on clean alpha. (Chosen
   // from a batch of candidates; re-run with --force to reroll.)
