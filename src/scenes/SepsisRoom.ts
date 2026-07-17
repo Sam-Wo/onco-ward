@@ -61,7 +61,9 @@ const WIN_HOLD = 1.5 // hold him steady a beat to prove you have control
 const CHAR_H = 150
 const SPEED = 235
 const REACH = 84
-const CAST: Record<Kind, number> = { cultures: 0.6, lactate: 0.6, abx: 0.7, fluids: 0, oxygen: 0, pressors: 0.6 }
+// HOLD E for a few seconds to perform most actions (releasing early cancels) - it commits you and freezes
+// the doctor while the vitals slide. Oxygen is a quick tap (0 = instant) since you step it up repeatedly.
+const CAST: Record<Kind, number> = { cultures: 2.0, lactate: 2.0, abx: 2.2, fluids: 1.3, oxygen: 0, pressors: 2.0 }
 
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 384, w: 200, h: 150 }
@@ -203,7 +205,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private buildArun(): void {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
     if (this.textures.exists('arun_bed')) {
-      const spr = this.add.image(0, -46, 'arun_bed').setDisplaySize(80, 87)
+      const spr = this.add.image(0, -42, 'arun_bed').setDisplaySize(80, 80)
       const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
       this.arunSprite = spr
       c.add([spr, name])
@@ -469,6 +471,12 @@ export default class SepsisRoom extends Phaser.Scene {
   private updateCast(dt: number): void {
     const c = this.cast
     if (!c) return
+    if (!this.keyE.isDown) {
+      // released before it finished - the procedure is abandoned
+      this.cast = null
+      this.flash(this.doc.x, this.doc.y - 66, t('sepsis.interrupted'), PAL.muted)
+      return
+    }
     c.t += dt
     if (c.t >= c.dur) {
       this.applyIntervention(c.st.kind)
@@ -722,7 +730,7 @@ export default class SepsisRoom extends Phaser.Scene {
     if (this.isDone(near.kind)) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${t('sepsis.pDone')}`).setColor(css(PAL.muted))
     const lock = this.lockReason(near.kind)
     if (lock) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${lock}`).setColor(css(PAL.warn))
-    this.promptTxt.setText(t('sepsis.pAct', { item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
+    this.promptTxt.setText(t(CAST[near.kind] > 0 ? 'sepsis.pHold' : 'sepsis.pAct', { item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
   }
 
   // ---- end states ----
