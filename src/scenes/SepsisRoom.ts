@@ -70,7 +70,7 @@ const BAL_LOCK = 1.5 // s in-band to lock the pressor in
 
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 58, w: 200, h: 150 }
-const FLOOR = { x: 112, y: 292, w: 748, h: 214 } // reaches back near the wall equipment
+const FLOOR = { x: 100, y: 258, w: 770, h: 248 } // reaches back near the wall equipment (a tile more each side)
 
 interface StationSpec {
   kind: TaskKind
@@ -85,12 +85,12 @@ interface StationSpec {
 // Pads sit ON their painted equipment: drug cabinet, IV drip stand, O2 cylinder, supply trolley, the bed,
 // and the bottom-left crash cart. The plateDy nudges the crowded back-wall labels apart vertically.
 const STATIONS: StationSpec[] = [
-  { kind: 'abx', x: 200, y: 262, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 0 }, // glass drug cabinet
+  { kind: 'abx', x: 200, y: 262, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 48 }, // glass drug cabinet (label drops clear of the Sepsis-Six card)
   { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.2, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
   { kind: 'fluids', x: 640, y: 268, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
   { kind: 'oxygen', x: 716, y: 270, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder (right)
-  { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley
-  { kind: 'escalate', x: 158, y: 452, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad, plateDy: 0 }, // crash cart
+  { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: 48 }, // supply trolley (label drops clear of the vitals card)
+  { kind: 'escalate', x: 245, y: 452, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad, plateDy: 0 }, // beside the crash cart (off it, so she doesn't stand in it)
 ]
 
 interface Vital {
@@ -219,6 +219,7 @@ export default class SepsisRoom extends Phaser.Scene {
     this.buildChecklist()
     this.buildStations()
     this.buildDoctor()
+    this.buildColliders()
     this.buildHud()
     this.setupInput()
 
@@ -351,6 +352,24 @@ export default class SepsisRoom extends Phaser.Scene {
     this.actG = this.add.graphics().setDepth(12)
     this.o2G = this.add.graphics().setDepth(7)
     this.actTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(13).setVisible(false)
+  }
+
+  // Invisible solids so the doctor walks AROUND the furniture instead of through it. Boxes are the solid
+  // footprints of the bed, the corner crash cart, and the chair; every station pad sits on clear floor
+  // just outside them, so she reaches each one by standing beside the equipment, not inside it.
+  private buildColliders(): void {
+    // Boxes are placed at FEET level (the physics body sits ~40px below the sprite centre), so they catch
+    // where she actually walks, not where the furniture is painted.
+    const boxes: [number, number, number, number][] = [
+      [534, 300, 120, 100], // Arun's bed (foot stays open for the bedside draw)
+      [157, 424, 96, 128], // bottom-left crash cart
+      [173, 316, 112, 92], // teal chair
+    ]
+    for (const [x, y, w, h] of boxes) {
+      const r = this.add.rectangle(x, y, w, h).setVisible(false)
+      this.physics.add.existing(r, true)
+      this.physics.add.collider(this.doc, r)
+    }
   }
 
   private buildHud(): void {
