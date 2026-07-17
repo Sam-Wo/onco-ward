@@ -1,25 +1,21 @@
-// Febrile-neutropenic sepsis EMERGENCY (supportive care, standalone). Arun is neutropenic after his
-// chemotherapy and spikes a fever overnight -> febrile neutropenia, a true oncologic emergency. This is a
-// GOLDEN-HOUR TRIAGE, not a checklist: four vitals drift toward shock on a clock and you must run the
-// Sepsis Six before the patient tips into septic shock.
-//
-// What makes it a game (not "press every button once"):
-//   • ONE PAIR OF HANDS - every action takes real time to perform, and vitals keep sliding while you're
-//     busy. So you must PRIORITIZE: what do you do first while everything worsens?
-//   • Antibiotics are the single hero action - they collapse the infection driver and bend every vital,
-//     but only after the ~2.4s it takes to draw up and hang them. Give them within the hour.
-//   • Fluids are TITRATED, not poured: each bolus rescues BP but adds to a fluid load; past a few boluses
-//     you flood the lungs and the sats fall. Over-resuscitating actively hurts.
-//   • Pressors work only after a fluid challenge (fluid-refractory shock) - reach for them too early and
-//     they underperform.
-//   • Live deterioration events (a desaturation, a pressure dip) fire on a timer and demand the RIGHT
-//     response, right now.
+// Febrile-neutropenic sepsis EMERGENCY - "frantic bedside" (Overcooked-style). Arun is neutropenic after
+// chemo and spikes a fever overnight -> febrile neutropenia, a true oncologic emergency. Instead of a
+// button dashboard, you RUN the room: fetch a supply from its station, carry it to the bedside, and apply
+// it - one pair of hands, while four vitals slide toward shock on the golden-hour clock. The clinical
+// model (the Sepsis Six + fluid/pressor titration) is unchanged; the input is now physical and spatial.
+//   • ONE PAIR OF HANDS: you carry ONE thing at a time. Running + grabbing + hanging all cost real time,
+//     and the vitals keep sliding while you're moving. So you PRIORITIZE and route efficiently.
+//   • Antibiotics are the hero action - they collapse the infection driver and bend every vital - but the
+//     fridge is across the room, so getting them hung fast (within the hour) is the whole race.
+//   • Fluids are TITRATED: each bolus rescues BP but adds fluid load; past a few you flood the lungs and
+//     the sats fall. Pressors work only after a fluid challenge. Oxygen steps up nasal -> mask -> high-flow.
+//   • Live deterioration events (a desat, a pressure dip, a rigor) fire on a timer and demand the right
+//     supply, right now.
 //   • WIN: antibiotics running and all four vitals pulled back and held. LOSE: any vital hits shock.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { howToCard } from '../ui/howto'
-import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
@@ -27,62 +23,89 @@ import { t } from '../i18n'
 
 type VKey = 'temp' | 'hr' | 'bp' | 'spo2'
 type TaskKind = 'cultures' | 'abx' | 'fluids' | 'oxygen' | 'labs' | 'escalate'
-type EvKind = 'desat' | 'hypo'
+type EvKind = 'desat' | 'hypo' | 'rigor'
 
-// ---- tuning (severity is normalized 0 = healthy .. 1 = septic shock) ----
-const MIN_PER_SEC = 0.75 // game-minutes per real second (60 min golden hour ~ 80 real seconds)
-const START: Record<VKey, number> = { temp: 0.3, hr: 0.28, bp: 0.32, spo2: 0.26 } // already unwell overnight
-const BASE: Record<VKey, number> = { temp: 0.024, bp: 0.026, spo2: 0.018, hr: 0 } // per-sec drift at full infection
-const INF_FLOOR = 0.1 // infection factor once antibiotics take hold
-const INF_CRISIS = 1.5 // infection factor after the golden hour lapses with no antibiotics
-const ABX_CLEAR = 0.34 // per-sec collapse of the infection factor after antibiotics
-const ABX_FEVER = 0.06 // antibiotics actively break the fever
-const O2_REC = 0.05 // sats recovery PER oxygen level
-const O2_MAX = 3 // nasal -> mask -> high-flow
-const VASO_BP = 0.1 // vasopressor rescue on BP (at full effect)
-const VASO_EARLY = 0.4 // fraction of that effect if given before a fluid challenge (< 2 boluses)
-const FLUID_PULSE = 0.12 // BP recovery each fluid bolus adds
+// ---- tuning (severity normalized 0 = healthy .. 1 = septic shock) - ported from the dashboard version ----
+const MIN_PER_SEC = 0.6 // game-minutes per real second (a touch slower - you spend time running now)
+const START: Record<VKey, number> = { temp: 0.3, hr: 0.28, bp: 0.32, spo2: 0.26 }
+const BASE: Record<VKey, number> = { temp: 0.022, bp: 0.024, spo2: 0.017, hr: 0 }
+const INF_FLOOR = 0.1
+const INF_CRISIS = 1.5
+const ABX_CLEAR = 0.34
+const ABX_FEVER = 0.06
+const O2_REC = 0.05
+const O2_MAX = 3
+const VASO_BP = 0.1
+const VASO_EARLY = 0.4
+const FLUID_PULSE = 0.12
 const FLUID_CAP = 0.18
-const FLUID_TAU = 3.2 // s - a bolus's effect fades, so refractory hypotension needs escalation
-const OVERLOAD_KNEE = 3 // boluses of fluid load before pulmonary edema starts
-const OVERLOAD_RATE = 0.02 // per-sec sats worsening per unit of fluid load over the knee
-const LOAD_DECAY = 0.05 // per-sec decay of the fluid load
-const HR_RATE = 1.0 // how fast HR chases its driver (fever + hypotension)
-const CRIT = 0.66 // a vital this high is critical (alarm + red pulse)
-const STABLE = 0.18 // a vital below this reads as recovered
-const WIN_HOLD = 0.8 // s all-green must hold to count as recovery
-const TASK_DUR: Record<TaskKind, number> = { cultures: 1.8, abx: 2.4, fluids: 1.2, oxygen: 1.1, labs: 1.3, escalate: 2.2 }
-const EV_FIRST = 11 // first deterioration event (real s)
-const EV_GAP = 15 // min gap between events (real s)
-const EV_KICK = 0.17 // severity jump an event lands on its vital
+const FLUID_TAU = 3.2
+const OVERLOAD_KNEE = 3
+const OVERLOAD_RATE = 0.02
+const LOAD_DECAY = 0.05
+const HR_RATE = 1.0
+const CRIT = 0.66
+const STABLE = 0.18
+const WIN_HOLD = 0.8
+const EV_FIRST = 12
+const EV_GAP = 15
+const EV_KICK = 0.17
+
+// ---- movement / interaction ----
+const CHAR_H = 104
+const SPEED = 190
+const GRAB_DUR = 0.35 // brief pause to pick a supply up
+const APPLY_DUR = 0.55 // brief pause to hang/apply it at the bedside
+const REACH = 52 // how close you must be to a station / the bedside to act
+
+// The bedside (where you apply) + the vitals monitor sit by Arun's bed (upper right of the painted room).
+const BED = { x: 618, y: 300 }
+const MON = { x: 762, y: 96, w: 196, h: 150 }
+// Floor band the doctor is confined to (in front of the painted beds).
+const FLOOR = { x: 70, y: 320, w: 820, h: 176 }
+
+interface StationSpec {
+  kind: TaskKind
+  x: number
+  y: number
+  icon: string
+  color: number
+}
+// Supply stations around the room. Antibiotics sit far left on purpose: the hero action costs the longest run.
+const STATIONS: StationSpec[] = [
+  { kind: 'abx', x: 108, y: 352, icon: '💊', color: PAL.scrub },
+  { kind: 'fluids', x: 120, y: 470, icon: '💧', color: PAL.antibody },
+  { kind: 'oxygen', x: 300, y: 484, icon: '💨', color: PAL.antigen },
+  { kind: 'cultures', x: 470, y: 486, icon: '🧪', color: PAL.nk },
+  { kind: 'labs', x: 700, y: 476, icon: '🩸', color: PAL.warn },
+  { kind: 'escalate', x: 858, y: 372, icon: '⚡', color: PAL.bad },
+]
 
 interface Vital {
   key: VKey
   name: string
-  valueUp: boolean // does the clinical number rise as things worsen? (temp/hr yes, bp/spo2 no)
+  valueUp: boolean
   sev: number
-  prevSev: number
   nameTxt: Phaser.GameObjects.Text
   valueTxt: Phaser.GameObjects.Text
-  arrowTxt: Phaser.GameObjects.Text
-  barBg: Phaser.GameObjects.Rectangle
   fill: Phaser.GameObjects.Rectangle
+  barBg: Phaser.GameObjects.Rectangle
+}
+
+interface StationObj extends StationSpec {
+  glow: Phaser.GameObjects.Ellipse
+  plate: Phaser.GameObjects.Container
+  badge?: Phaser.GameObjects.Text // level/count on the pad (O2 level, fluid boluses)
 }
 
 export default class SepsisRoom extends Phaser.Scene {
   private launch: LaunchData = {}
   private playing = false
   private done = false
-  private elapsed = 0 // real seconds since play began
+  private elapsed = 0
   private stableT = 0
   private alarmT = 0
   private infF = 1
-
-  // one-pair-of-hands task
-  private busyT = 0
-  private busyDur = 0
-  private busyKind: TaskKind | null = null
-  private onBusyDone: (() => void) | null = null
 
   // interventions
   private culturesDone = false
@@ -102,36 +125,35 @@ export default class SepsisRoom extends Phaser.Scene {
   private evKind: EvKind | null = null
   private evT = 0
 
-  private vitals: Vital[] = []
-  private patient!: PatientVitals
+  // one-pair-of-hands: carry + brief grab/apply pauses
+  private carrying: TaskKind | null = null
+  private busyT = 0
+  private busyKind: 'grab' | 'apply' | null = null
 
-  // clock strip
+  private vitals: Vital[] = []
+  private stations: StationObj[] = []
+
+  // actors
+  private doc!: Phaser.Physics.Arcade.Sprite
+  private docScale = 1
+  private carryIcon!: Phaser.GameObjects.Text
+  private busyRing!: Phaser.GameObjects.Graphics
+  private arun!: Phaser.GameObjects.Container
+  private arunHead!: Phaser.GameObjects.Arc
+
+  // input
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
+  private keyWASD!: Record<string, Phaser.Input.Keyboard.Key>
+  private keyE!: Phaser.Input.Keyboard.Key
+
+  // HUD
   private clockTxt!: Phaser.GameObjects.Text
   private ghFill!: Phaser.GameObjects.Rectangle
-  private ghW = 360
+  private ghW = 300
   private abxStatusTxt!: Phaser.GameObjects.Text
-  private pastBanner!: Phaser.GameObjects.Text
-
-  // task strip
-  private taskLabel!: Phaser.GameObjects.Text
-  private taskBarBg!: Phaser.GameObjects.Rectangle
-  private taskBar!: Phaser.GameObjects.Rectangle
-  private taskW = 300
+  private promptTxt!: Phaser.GameObjects.Text
   private eventTxt!: Phaser.GameObjects.Text
-
-  // right column
-  private riskFill!: Phaser.GameObjects.Rectangle
-  private riskW = 270
-  private lactateTxt!: Phaser.GameObjects.Text
-  private abxClockTxt!: Phaser.GameObjects.Text
-
-  // action buttons
-  private btnCultures!: Button
-  private btnAbx!: Button
-  private btnFluids!: Button
-  private btnO2!: Button
-  private btnLabs!: Button
-  private btnEscalate!: Button
+  private pastBanner!: Phaser.GameObjects.Text
 
   constructor() {
     super('SepsisRoom')
@@ -139,16 +161,12 @@ export default class SepsisRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
-    // reset (scene.restart re-runs create; clear all state)
     this.playing = false
     this.done = false
     this.elapsed = 0
     this.stableT = 0
     this.alarmT = 0
     this.infF = 1
-    this.busyT = this.busyDur = 0
-    this.busyKind = null
-    this.onBusyDone = null
     this.culturesDone = this.culturesBeforeAbx = this.labsDone = this.abxGiven = this.vasoOn = false
     this.abxTimeMin = 0
     this.o2Level = 0
@@ -159,27 +177,33 @@ export default class SepsisRoom extends Phaser.Scene {
     this.evTimer = EV_FIRST
     this.evKind = null
     this.evT = 0
+    this.carrying = null
+    this.busyT = 0
+    this.busyKind = null
     this.vitals = []
+    this.stations = []
 
     addExitHatch(this, this.launch)
-    this.cameras.main.fadeIn(180, 0, 0, 0)
+    this.cameras.main.fadeIn(200, 0, 0, 0)
 
-    // painted night ward backdrop (reused), dimmed hard so the clinical UI reads over it
-    if (this.textures.exists('bg_ward')) {
-      this.add.image(0, 0, 'bg_ward').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
-      this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.86).setOrigin(0).setDepth(-9)
+    // painted patient room, pushed to a cold night-emergency tone
+    if (this.textures.exists('bg_patient_room')) {
+      this.add.image(0, 0, 'bg_patient_room').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a1730, 0.62).setOrigin(0).setDepth(-9) // night wash
     } else {
       this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     }
 
-    label(this, GAME_W / 2, 22, t('sepsis.title'), 18, PAL.bad)
-    label(this, GAME_W / 2, 40, t('sepsis.subtitle'), 11, PAL.muted)
+    label(this, GAME_W / 2, 18, t('sepsis.title'), 17, PAL.bad).setDepth(30)
+    label(this, GAME_W / 2, 36, t('sepsis.subtitle'), 10.5, PAL.muted).setDepth(30)
 
+    this.buildBed()
+    this.buildMonitor()
     this.buildClockStrip()
-    this.buildVitals()
-    this.buildPatient()
-    this.buildRightColumn()
-    this.buildActions()
+    this.buildStations()
+    this.buildDoctor()
+    this.buildHud()
+    this.setupInput()
 
     this.renderAll()
     howToCard(this, 'sepsis', () => this.begin(), PAL.bad)
@@ -187,206 +211,223 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private begin(): void {
     this.playing = true
-    Audio.sfx('alarm') // the overnight fever alarm - the clock is running
+    Audio.sfx('alarm')
   }
 
-  // ---- golden-hour clock strip ----
-  private buildClockStrip(): void {
-    const y = 54
-    this.add.rectangle(0, y, GAME_W, 50, PAL.ink, 0.9).setOrigin(0).setStrokeStyle(1, PAL.line)
-    label(this, 24, y + 12, t('sepsis.goldenHour'), 11, PAL.warn, 0)
-    this.clockTxt = this.add.text(24, y + 26, '', { fontFamily: FONT, fontSize: '18px', color: css(PAL.cream) }).setOrigin(0, 0.5)
-
-    const bx = 190
-    const by = y + 25
-    this.add.rectangle(bx, by, this.ghW, 16, PAL.panel).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line)
-    this.ghFill = this.add.rectangle(bx, by, 0, 16, PAL.warn).setOrigin(0, 0.5)
-    this.add.rectangle(bx + this.ghW + 2, by, 3, 22, PAL.bad).setOrigin(0, 0.5) // 60-min deadline cap
-    label(this, bx, y + 6, t('sepsis.ghHint'), 9, PAL.muted, 0)
-
-    label(this, GAME_W - 24, y + 12, t('sepsis.abxStatus'), 11, PAL.antigen, 1)
-    this.abxStatusTxt = this.add.text(GAME_W - 24, y + 30, t('sepsis.abxNotGiven'), { fontFamily: FONT, fontSize: '15px', color: css(PAL.bad) }).setOrigin(1, 0.5)
-
-    this.pastBanner = this.add
-      .text(bx + this.ghW / 2, by, t('sepsis.pastHour'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.bad), fontStyle: 'bold' })
-      .setOrigin(0.5)
-      .setDepth(6)
-      .setVisible(false)
+  // ---- Arun on the bed (a covered figure + head that flushes as he deteriorates) ----
+  private buildBed(): void {
+    const c = this.add.container(BED.x + 6, BED.y - 66).setDepth(4)
+    const blanket = this.add.rectangle(0, 34, 116, 128, PAL.panelHi, 0.9).setStrokeStyle(2, PAL.line)
+    const pillow = this.add.rectangle(0, -34, 84, 30, PAL.cream, 0.9).setStrokeStyle(1, PAL.line)
+    const head = this.add.circle(0, -40, 20, 0xd9a679).setStrokeStyle(2, PAL.line) // skin; tinted by distress
+    this.arunHead = head
+    const name = this.add.text(0, 74, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5)
+    c.add([blanket, pillow, head, name])
+    this.arun = c
+    // faint breathing
+    this.tweens.add({ targets: c, scaleY: { from: 1, to: 1.01 }, duration: 2000, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
   }
 
-  // ---- vitals dashboard ----
-  private buildVitals(): void {
+  // ---- bedside vitals monitor (diegetic) ----
+  private buildMonitor(): void {
+    this.add.rectangle(MON.x, MON.y, MON.w, MON.h, PAL.ink, 0.92).setOrigin(0).setDepth(20).setStrokeStyle(2, PAL.line)
+    label(this, MON.x + 10, MON.y + 12, t('sepsis.vitalsTitle'), 10, PAL.antigen, 0).setDepth(21)
     const specs: { key: VKey; name: string; valueUp: boolean }[] = [
       { key: 'temp', name: t('sepsis.vTemp'), valueUp: true },
       { key: 'hr', name: t('sepsis.vHr'), valueUp: true },
       { key: 'bp', name: t('sepsis.vBp'), valueUp: false },
       { key: 'spo2', name: t('sepsis.vSpo2'), valueUp: false },
     ]
-    const VX = 24
-    const VY = 118
-    const ROWH = 68
-    const barX = VX + 178
-    const barW = 402
-    label(this, VX + 4, VY - 14, t('sepsis.vitalsTitle'), 11, PAL.antigen, 0)
+    const rowH = 30
     for (let i = 0; i < specs.length; i++) {
       const s = specs[i]
-      const top = VY + i * ROWH
-      this.add.rectangle(VX, top, 604, ROWH - 10, PAL.panel, 0.55).setOrigin(0).setStrokeStyle(1, PAL.line)
-      const nameTxt = this.add.text(VX + 14, top + 10, s.name, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) })
-      const valueTxt = this.add.text(VX + 14, top + 28, '', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) })
-      const barBg = this.add.rectangle(barX, top + 30, barW, 20, PAL.ink).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line)
-      const fill = this.add.rectangle(barX, top + 30, 0, 20, PAL.good).setOrigin(0, 0.5)
-      this.add.rectangle(barX + barW - 3, top + 30, 3, 24, PAL.bad).setOrigin(0, 0.5) // shock line
-      const arrowTxt = this.add.text(barX + barW + 12, top + 30, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.muted) }).setOrigin(0, 0.5)
-      this.vitals.push({ key: s.key, name: s.name, valueUp: s.valueUp, sev: START[s.key], prevSev: START[s.key], nameTxt, valueTxt, arrowTxt, barBg, fill })
+      const ry = MON.y + 30 + i * rowH
+      const nameTxt = this.add.text(MON.x + 10, ry, s.name, { fontFamily: FONT, fontSize: '9.5px', color: css(PAL.muted) }).setDepth(21)
+      const valueTxt = this.add.text(MON.x + MON.w - 10, ry - 1, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.good) }).setOrigin(1, 0).setDepth(21)
+      const barBg = this.add.rectangle(MON.x + 10, ry + 17, MON.w - 20, 6, PAL.panel).setOrigin(0, 0.5).setDepth(21).setStrokeStyle(1, PAL.line)
+      const fill = this.add.rectangle(MON.x + 10, ry + 17, 0, 6, PAL.good).setOrigin(0, 0.5).setDepth(22)
+      this.vitals.push({ key: s.key, name: s.name, valueUp: s.valueUp, sev: START[s.key], nameTxt, valueTxt, fill, barBg })
     }
   }
 
-  private buildPatient(): void {
-    // Arun (chemo patient) has no derived distress portraits, so PatientVitals tints the base bust toward
-    // flushed as he deteriorates (its fallback when no strained/flushed textures are supplied).
-    this.patient = new PatientVitals(this, 648, 118, 296, t('sepsis.patientName'), ['fever', 'chills', 'fatigue'], 'portrait_arun')
-    this.patient.setVital(t('sepsis.vTemp'), '', 'warn')
+  // ---- golden-hour clock strip (top) ----
+  private buildClockStrip(): void {
+    const y = 52
+    this.add.rectangle(0, y, 470, 30, PAL.ink, 0.88).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(20)
+    label(this, 14, y + 15, t('sepsis.goldenHour'), 10, PAL.warn, 0).setDepth(21)
+    this.clockTxt = this.add.text(150, y + 15, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0, 0.5).setDepth(21)
+    const bx = 250
+    this.add.rectangle(bx, y + 15, this.ghW, 12, PAL.panel).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line).setDepth(21)
+    this.ghFill = this.add.rectangle(bx, y + 15, 0, 12, PAL.warn).setOrigin(0, 0.5).setDepth(22)
+    this.add.rectangle(bx + this.ghW + 1, y + 15, 3, 18, PAL.bad).setOrigin(0, 0.5).setDepth(22)
+    this.pastBanner = this.add.text(bx + this.ghW / 2, y + 15, t('sepsis.pastHour'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad), fontStyle: 'bold' }).setOrigin(0.5).setDepth(23).setVisible(false)
+
+    // antibiotics status (top-right)
+    this.add.rectangle(GAME_W - 214, y, 214, 30, PAL.ink, 0.88).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(20)
+    this.abxStatusTxt = this.add.text(GAME_W - 12, y + 15, t('sepsis.abxNotGiven'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.bad) }).setOrigin(1, 0.5).setDepth(21)
   }
 
-  // ---- right-hand workup readout ----
-  private buildRightColumn(): void {
-    const x = 648
-    const y = 262
-    this.add.rectangle(x, y, 296, 150, PAL.panel, 0.85).setOrigin(0).setStrokeStyle(1, PAL.line)
-    label(this, x + 14, y + 14, t('sepsis.statusTitle'), 11, PAL.antigen, 0)
-
-    label(this, x + 14, y + 40, t('sepsis.shockRisk'), 11, PAL.muted, 0)
-    this.add.rectangle(x + 14, y + 58, this.riskW, 14, PAL.ink).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line)
-    this.riskFill = this.add.rectangle(x + 14, y + 58, 0, 14, PAL.good).setOrigin(0, 0.5)
-
-    label(this, x + 14, y + 82, t('sepsis.lactateLabel'), 11, PAL.muted, 0)
-    this.lactateTxt = this.add.text(x + 296 - 14, y + 82, t('sepsis.lactatePending'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) }).setOrigin(1, 0)
-
-    label(this, x + 14, y + 108, t('sepsis.abxTimeLabel'), 11, PAL.muted, 0)
-    this.abxClockTxt = this.add.text(x + 296 - 14, y + 108, '-', { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) }).setOrigin(1, 0)
-  }
-
-  // ---- task strip + Sepsis Six action bar ----
-  private buildActions(): void {
-    this.add.rectangle(0, 424, GAME_W, GAME_H - 424, PAL.ink, 0.92).setOrigin(0).setStrokeStyle(1, PAL.line)
-
-    // one-pair-of-hands task strip (what you're doing right now)
-    const ty = 438
-    label(this, 24, ty, t('sepsis.taskDoing'), 10, PAL.antigen, 0)
-    const tbx = 92
-    this.taskBarBg = this.add.rectangle(tbx, ty + 6, this.taskW, 12, PAL.panel).setOrigin(0, 0.5).setStrokeStyle(1, PAL.line)
-    this.taskBar = this.add.rectangle(tbx, ty + 6, 0, 12, PAL.scrub).setOrigin(0, 0.5)
-    this.taskLabel = this.add.text(tbx + this.taskW + 12, ty + 6, t('sepsis.taskIdle'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
-    // live deterioration-event banner (right side of the task strip)
-    this.eventTxt = this.add.text(GAME_W - 24, ty + 6, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.bad), fontStyle: 'bold' }).setOrigin(1, 0.5).setDepth(6)
-
-    const y = 484
-    const w = 146
-    const step = 155
-    const x0 = 92
-    this.btnCultures = new Button(this, { x: x0, y, w, h: 42, label: t('sepsis.actCultures'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.doCultures() })
-    this.btnAbx = new Button(this, { x: x0 + step, y, w, h: 42, label: t('sepsis.actAbx'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.doAbx() })
-    this.btnFluids = new Button(this, { x: x0 + step * 2, y, w, h: 42, label: t('sepsis.actFluids'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.doFluids() })
-    this.btnO2 = new Button(this, { x: x0 + step * 3, y, w, h: 42, label: t('sepsis.actOxygen'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.doOxygen() })
-    this.btnLabs = new Button(this, { x: x0 + step * 4, y, w, h: 42, label: t('sepsis.actLabs'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.doLabs() })
-    this.btnEscalate = new Button(this, { x: x0 + step * 5, y, w, h: 42, label: t('sepsis.actEscalate'), color: PAL.warn, textColor: PAL.ink, onClick: () => this.doEscalate() })
-
-    label(this, GAME_W / 2, 520, t('sepsis.hint'), 11, PAL.muted)
-
-    // keyboard shortcuts for speed (this is a race, not a menu)
-    const kb = this.input.keyboard
-    kb?.on('keydown-C', () => this.doCultures())
-    kb?.on('keydown-A', () => this.doAbx())
-    kb?.on('keydown-F', () => this.doFluids())
-    kb?.on('keydown-O', () => this.doOxygen())
-    kb?.on('keydown-L', () => this.doLabs())
-    kb?.on('keydown-E', () => this.doEscalate())
-  }
-
-  // ---- task system (one pair of hands) ----
-  private canAct(): boolean {
-    return this.playing && !this.done
-  }
-
-  // Try to start a timed task. Rejected (with a nudge) if the hands are already full.
-  private startTask(kind: TaskKind, done: () => void): boolean {
-    if (!this.canAct()) return false
-    if (this.busyKind) {
-      this.flash(GAME_W / 2, 462, t('sepsis.taskBusy'), PAL.warn)
-      return false
+  // ---- supply stations ----
+  private buildStations(): void {
+    for (const s of STATIONS) {
+      const glow = this.add.ellipse(s.x, s.y, 58, 30, s.color, 0.16).setStrokeStyle(2, s.color, 0.7).setDepth(2)
+      this.tweens.add({ targets: glow, scaleX: 1.1, scaleY: 1.1, alpha: 0.3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+      const plate = this.add.container(s.x, s.y - 30).setDepth(6)
+      const nm = this.stationLabel(s.kind)
+      const icon = this.add.text(-nm.length * 3 - 12, 0, s.icon, { fontFamily: FONT, fontSize: '14px' }).setOrigin(0.5)
+      const txt = this.add.text(6, 0, nm, { fontFamily: FONT, fontSize: '10px', color: css(PAL.cream) }).setOrigin(0.5)
+      const bg = this.add.rectangle(0, 0, Math.max(txt.width + 30, 60), 18, PAL.ink, 0.9).setStrokeStyle(1, s.color)
+      plate.add([bg, icon, txt])
+      const badge = this.add.text(s.x + 26, s.y - 4, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(7)
+      this.stations.push({ ...s, glow, plate, badge })
     }
-    this.busyKind = kind
-    this.busyDur = TASK_DUR[kind]
-    this.busyT = TASK_DUR[kind]
-    this.onBusyDone = done
+  }
+
+  private stationLabel(kind: TaskKind): string {
+    switch (kind) {
+      case 'cultures': return t('sepsis.actCultures')
+      case 'abx': return t('sepsis.actAbx')
+      case 'fluids': return t('sepsis.actFluids')
+      case 'oxygen': return t('sepsis.actOxygen')
+      case 'labs': return t('sepsis.actLabs')
+      case 'escalate': return t('sepsis.actEscalate')
+    }
+  }
+
+  // ---- the doctor (walks; reuses the shared walk sheet) ----
+  private buildDoctor(): void {
+    const animated = this.anims.exists('player_walk')
+    this.doc = this.physics.add.sprite(430, 452, animated ? 'player_walk' : 'player', 0).setDepth(10)
+    this.docScale = CHAR_H / this.doc.height
+    this.doc.setScale(this.docScale)
+    this.doc.setCollideWorldBounds(true)
+    const body = this.doc.body as Phaser.Physics.Arcade.Body
+    if (animated) body.setSize(22, 16).setOffset(21, 44)
+    else body.setSize(16, 12).setOffset(16, 42)
+    this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
+
+    // what the doctor is carrying (icon above the head) + a grab/apply progress ring
+    this.carryIcon = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '18px' }).setOrigin(0.5).setDepth(12).setVisible(false)
+    this.busyRing = this.add.graphics().setDepth(12)
+  }
+
+  private buildHud(): void {
+    this.promptTxt = this.add.text(GAME_W / 2, GAME_H - 20, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(30)
+    this.eventTxt = this.add.text(GAME_W / 2, 78, '', { fontFamily: FONT, fontSize: '15px', color: css(PAL.bad), fontStyle: 'bold' }).setOrigin(0.5).setDepth(30)
+  }
+
+  private setupInput(): void {
+    this.cursors = this.input.keyboard!.createCursorKeys()
+    this.keyWASD = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
+    this.keyE = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+    this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => this.tryInteract())
+    this.keyE.on('down', () => this.tryInteract())
+  }
+
+  // ---- interaction ----
+  private nearestStation(): StationObj | null {
+    let best: StationObj | null = null
+    let bd = REACH
+    for (const s of this.stations) {
+      const d = Phaser.Math.Distance.Between(this.doc.x, this.doc.y, s.x, s.y)
+      if (d < bd) {
+        bd = d
+        best = s
+      }
+    }
+    return best
+  }
+
+  private atBedside(): boolean {
+    return Phaser.Math.Distance.Between(this.doc.x, this.doc.y, BED.x, BED.y + 40) < REACH + 16
+  }
+
+  private tryInteract(): void {
+    if (!this.playing || this.done || this.busyKind) return
+    if (this.carrying) {
+      if (this.atBedside()) this.startApply()
+      else this.flash(this.doc.x, this.doc.y - 74, t('sepsis.toBed'), PAL.warn)
+      return
+    }
+    const st = this.nearestStation()
+    if (st) this.startGrab(st.kind)
+  }
+
+  private startGrab(kind: TaskKind): void {
+    // reject grabs that would do nothing (already maxed), with a nudge
+    if (kind === 'oxygen' && this.o2Level >= O2_MAX) return void this.flash(this.doc.x, this.doc.y - 74, t('sepsis.o2Max'), PAL.muted)
+    if (kind === 'abx' && this.abxGiven) return void this.flash(this.doc.x, this.doc.y - 74, t('sepsis.abxDone'), PAL.muted)
+    if (kind === 'cultures' && this.culturesDone) return void this.flash(this.doc.x, this.doc.y - 74, t('sepsis.cxDone'), PAL.muted)
+    if (kind === 'escalate' && this.vasoOn) return void this.flash(this.doc.x, this.doc.y - 74, t('sepsis.pressorsOn'), PAL.muted)
+    this.busyKind = 'grab'
+    this.busyT = GRAB_DUR
+    this.carrying = kind
+    Audio.sfx('click')
+  }
+
+  private startApply(): void {
+    this.busyKind = 'apply'
+    this.busyT = APPLY_DUR
     Audio.sfx('confirm')
-    return true
   }
 
-  // ---- interventions (effects land when the task COMPLETES) ----
-  private doCultures(): void {
-    if (this.culturesDone) return
-    this.startTask('cultures', () => {
-      this.culturesDone = true
-      if (!this.abxGiven) this.culturesBeforeAbx = true
-      this.btnCultures.setLabel(t('sepsis.doneCultures')).setDisabled(true)
-      this.flash(this.btnCultures.x, 462, t('sepsis.flashCultures'), PAL.antigen)
-    })
+  private finishBusy(): void {
+    const kind = this.busyKind
+    this.busyKind = null
+    this.busyT = 0
+    if (kind === 'grab') {
+      this.carryIcon.setText(this.iconFor(this.carrying!)).setVisible(true)
+    } else if (kind === 'apply' && this.carrying) {
+      this.applyIntervention(this.carrying)
+      this.carrying = null
+      this.carryIcon.setVisible(false)
+    }
   }
 
-  private doAbx(): void {
-    if (this.abxGiven) return
-    this.startTask('abx', () => {
-      this.abxGiven = true
-      this.abxTimeMin = Math.max(1, Math.round(this.elapsedMin()))
-      Audio.sfx('bind')
-      this.cameras.main.flash(140, 40, 90, 70)
-      this.btnAbx.setLabel(t('sepsis.doneAbx')).setDisabled(true)
-      this.abxStatusTxt.setText(t('sepsis.abxGivenAt', { min: this.abxTimeMin })).setColor(css(PAL.good))
-      this.pastBanner.setVisible(false)
-      this.flash(this.btnAbx.x, 462, t('sepsis.flashAbx'), PAL.good)
-    })
+  private iconFor(kind: TaskKind): string {
+    return STATIONS.find((s) => s.kind === kind)!.icon
   }
 
-  private doFluids(): void {
-    this.startTask('fluids', () => {
-      this.fluidBoluses++
-      this.fluidRec = Math.min(FLUID_CAP, this.fluidRec + FLUID_PULSE)
-      this.fluidLoad += 1
-      this.btnFluids.setLabel(t('sepsis.fluidsCount', { n: this.fluidBoluses }))
-      const overloaded = this.fluidLoad > OVERLOAD_KNEE
-      this.flash(this.btnFluids.x, 462, overloaded ? t('sepsis.flashOverload') : t('sepsis.flashFluids'), overloaded ? PAL.bad : PAL.antibody)
-    })
-  }
-
-  private doOxygen(): void {
-    if (this.o2Level >= O2_MAX) return
-    this.startTask('oxygen', () => {
-      this.o2Level = Math.min(O2_MAX, this.o2Level + 1)
-      this.btnO2.setLabel(t('sepsis.doneOxygen', { lvl: this.o2Level }))
-      if (this.o2Level >= O2_MAX) this.btnO2.setDisabled(true)
-      this.flash(this.btnO2.x, 462, t('sepsis.flashOxygen'), PAL.antibody)
-    })
-  }
-
-  private doLabs(): void {
-    this.startTask('labs', () => {
-      this.labsDone = true
-      this.lactate = this.currentLactate()
-      this.flash(this.btnLabs.x, 462, t('sepsis.flashReassess', { read: this.reassessRead() }), PAL.antigen)
-    })
-  }
-
-  private doEscalate(): void {
-    if (this.vasoOn) return
-    // pressors before a fluid challenge underperform - nudge toward fluids first, but still allow it
-    if (this.fluidBoluses < 2 && !this.vasoOn) this.flash(this.btnEscalate.x, 462, t('sepsis.flashPressorsEarly'), PAL.warn)
-    this.startTask('escalate', () => {
-      this.vasoOn = true
-      this.btnEscalate.setLabel(t('sepsis.doneEscalate')).setDisabled(true)
-      this.flash(this.btnEscalate.x, 462, t('sepsis.flashEscalate'), PAL.warn)
-    })
+  // ---- intervention effects (fire when the supply is applied at the bedside) ----
+  private applyIntervention(kind: TaskKind): void {
+    switch (kind) {
+      case 'cultures':
+        this.culturesDone = true
+        if (!this.abxGiven) this.culturesBeforeAbx = true
+        this.flash(BED.x, BED.y - 70, t('sepsis.flashCultures'), PAL.antigen)
+        break
+      case 'abx':
+        this.abxGiven = true
+        this.abxTimeMin = Math.max(1, Math.round(this.elapsedMin()))
+        Audio.sfx('bind')
+        this.cameras.main.flash(140, 40, 90, 70)
+        this.abxStatusTxt.setText(t('sepsis.abxGivenAt', { min: this.abxTimeMin })).setColor(css(PAL.good))
+        this.pastBanner.setVisible(false)
+        this.flash(BED.x, BED.y - 70, t('sepsis.flashAbx'), PAL.good)
+        break
+      case 'fluids': {
+        this.fluidBoluses++
+        this.fluidRec = Math.min(FLUID_CAP, this.fluidRec + FLUID_PULSE)
+        this.fluidLoad += 1
+        const overloaded = this.fluidLoad > OVERLOAD_KNEE
+        this.flash(BED.x, BED.y - 70, overloaded ? t('sepsis.flashOverload') : t('sepsis.flashFluids'), overloaded ? PAL.bad : PAL.antibody)
+        break
+      }
+      case 'oxygen':
+        this.o2Level = Math.min(O2_MAX, this.o2Level + 1)
+        this.flash(BED.x, BED.y - 70, t('sepsis.flashOxygen'), PAL.antibody)
+        break
+      case 'labs':
+        this.labsDone = true
+        this.lactate = this.currentLactate()
+        this.flash(BED.x, BED.y - 70, t('sepsis.flashReassess', { read: this.reassessRead() }), PAL.antigen)
+        break
+      case 'escalate':
+        if (this.fluidBoluses < 2) this.flash(BED.x, BED.y - 92, t('sepsis.flashPressorsEarly'), PAL.warn)
+        this.vasoOn = true
+        this.flash(BED.x, BED.y - 70, t('sepsis.flashEscalate'), PAL.warn)
+        break
+    }
   }
 
   private reassessRead(): string {
@@ -413,40 +454,65 @@ export default class SepsisRoom extends Phaser.Scene {
     return this.vitals.find((v) => v.key === k)!
   }
 
-  // ---- simulation ----
+  // ---- main loop ----
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.05)
     if (this.playing && !this.done) {
       this.elapsed += dt
-      this.tickTask(dt)
+      this.tickBusy(dt)
+      this.moveDoctor()
       this.tickEvents(dt)
       this.stepSim(dt)
     }
     this.renderAll()
   }
 
-  private tickTask(dt: number): void {
+  private tickBusy(dt: number): void {
     if (!this.busyKind) return
     this.busyT -= dt
-    if (this.busyT <= 0) {
-      const done = this.onBusyDone
-      this.busyKind = null
-      this.busyT = this.busyDur = 0
-      this.onBusyDone = null
-      if (done) done()
+    if (this.busyT <= 0) this.finishBusy()
+  }
+
+  private moveDoctor(): void {
+    const b = this.doc.body as Phaser.Physics.Arcade.Body
+    b.setVelocity(0)
+    if (this.busyKind) {
+      // frozen while grabbing / applying
+      if (this.anims.exists('player_walk') && this.doc.anims.isPlaying) {
+        this.doc.anims.stop()
+        this.doc.setFrame(0)
+      }
+      return
+    }
+    const left = this.cursors.left.isDown || this.keyWASD.A.isDown
+    const right = this.cursors.right.isDown || this.keyWASD.D.isDown
+    const up = this.cursors.up.isDown || this.keyWASD.W.isDown
+    const down = this.cursors.down.isDown || this.keyWASD.S.isDown
+    if (left) b.setVelocityX(-SPEED)
+    else if (right) b.setVelocityX(SPEED)
+    if (up) b.setVelocityY(-SPEED)
+    else if (down) b.setVelocityY(SPEED)
+    b.velocity.normalize().scale(SPEED)
+    if (right) this.doc.setFlipX(false)
+    if (left) this.doc.setFlipX(true)
+    const moving = left || right || up || down
+    if (this.anims.exists('player_walk')) {
+      if (moving) this.doc.anims.play('player_walk', true)
+      else if (this.doc.anims.isPlaying) {
+        this.doc.anims.stop()
+        this.doc.setFrame(0)
+      }
     }
   }
 
   private tickEvents(dt: number): void {
-    // don't harass a patient who's clearly recovering
     const recovering = this.abxGiven && this.vitals.every((v) => v.sev < 0.3)
     if (this.evKind) {
       this.evT -= dt
-      const target = this.get(this.evKind === 'desat' ? 'spo2' : 'bp')
-      if (target.sev < 0.4) {
-        // pulled back in time
+      const key: VKey = this.evKind === 'desat' ? 'spo2' : this.evKind === 'hypo' ? 'bp' : 'temp'
+      if (this.get(key).sev < 0.4) {
         this.eventTxt.setText('')
-        this.flash(GAME_W - 90, 462, t('sepsis.evCaught'), PAL.good)
+        this.flash(GAME_W / 2, 100, t('sepsis.evCaught'), PAL.good)
         this.evKind = null
       } else if (this.evT <= 0) {
         this.eventTxt.setText('')
@@ -457,19 +523,20 @@ export default class SepsisRoom extends Phaser.Scene {
     if (recovering) return
     this.evTimer -= dt
     if (this.evTimer <= 0) {
-      this.evTimer = EV_GAP + (this.elapsed % 5) // small deterministic jitter (no RNG - keeps replays stable)
-      this.evKind = this.get('bp').sev >= this.get('spo2').sev ? 'desat' : 'hypo' // hit whichever is currently healthier, to spread pressure
+      this.evTimer = EV_GAP + (this.elapsed % 5)
+      // hit whichever defended vital is currently healthiest, to spread the pressure; a rigor spikes temp
+      const roll = Math.floor(this.elapsed) % 3
+      this.evKind = roll === 2 ? 'rigor' : this.get('bp').sev >= this.get('spo2').sev ? 'desat' : 'hypo'
       this.evT = 6
-      const target = this.get(this.evKind === 'desat' ? 'spo2' : 'bp')
-      target.sev = Phaser.Math.Clamp(target.sev + EV_KICK, 0, 0.95)
-      this.eventTxt.setText(this.evKind === 'desat' ? t('sepsis.evDesat') : t('sepsis.evHypo'))
+      const key: VKey = this.evKind === 'desat' ? 'spo2' : this.evKind === 'hypo' ? 'bp' : 'temp'
+      this.get(key).sev = Phaser.Math.Clamp(this.get(key).sev + EV_KICK, 0, 0.95)
+      this.eventTxt.setText(this.evKind === 'desat' ? t('sepsis.evDesat') : this.evKind === 'hypo' ? t('sepsis.evHypo') : t('sepsis.evRigor'))
       Audio.sfx('alarm')
     }
   }
 
   private stepSim(dt: number): void {
     const pastHour = this.elapsedMin() >= 60 && !this.abxGiven
-    // infection factor: full while untreated (crisis once the hour lapses), collapses once abx run
     if (this.abxGiven) {
       const clear = ABX_CLEAR * (1 + (this.culturesBeforeAbx ? 0.4 : 0) + (this.labsDone ? 0.25 : 0))
       this.infF = Math.max(INF_FLOOR, this.infF - clear * dt)
@@ -481,7 +548,6 @@ export default class SepsisRoom extends Phaser.Scene {
       Audio.sfx('alarm')
     }
 
-    // fluid bolus effect fades; the accumulated fluid load slowly clears
     this.fluidRec = this.fluidRec > 0.0005 ? this.fluidRec * Math.exp(-dt / FLUID_TAU) : 0
     this.fluidLoad = Math.max(0, this.fluidLoad - LOAD_DECAY * dt)
 
@@ -490,23 +556,18 @@ export default class SepsisRoom extends Phaser.Scene {
     const spo2 = this.get('spo2')
     const hr = this.get('hr')
 
-    // pulmonary edema from over-resuscitation, blunted by oxygen support
     const edema = Math.max(0, this.fluidLoad - OVERLOAD_KNEE) * OVERLOAD_RATE * Math.max(0.3, 1 - this.o2Level * 0.25)
     const vaso = this.vasoOn ? VASO_BP * (this.fluidBoluses >= 2 ? 1 : VASO_EARLY) : 0
 
     temp.sev += (BASE.temp * this.infF - (this.abxGiven ? ABX_FEVER : 0)) * dt
     bp.sev += (BASE.bp * this.infF - this.fluidRec - vaso) * dt
     spo2.sev += (BASE.spo2 * this.infF + edema - this.o2Level * O2_REC) * dt
-    // tachycardia tracks its drivers (fever + hypotension), so HR recovers as they do
     const hrTarget = Phaser.Math.Clamp(0.1 + 0.5 * bp.sev + 0.45 * temp.sev, 0, 1.2)
     hr.sev += (hrTarget - hr.sev) * Math.min(1, dt * HR_RATE)
 
     for (const v of this.vitals) v.sev = Phaser.Math.Clamp(v.sev, 0, 1.06)
-
-    // live lactate rises until the sample is drawn (then it is frozen at draw time)
     if (!this.labsDone) this.lactate = this.currentLactate()
 
-    // lose: a vital crosses into shock
     for (const v of this.vitals) {
       if (v.sev >= 1) {
         this.lose(v)
@@ -514,7 +575,6 @@ export default class SepsisRoom extends Phaser.Scene {
       }
     }
 
-    // alarm cadence while anything is critical
     const anyCrit = this.vitals.some((v) => v.sev >= CRIT)
     if (anyCrit) {
       if (this.alarmT <= 0) {
@@ -526,7 +586,6 @@ export default class SepsisRoom extends Phaser.Scene {
       this.alarmT = 0
     }
 
-    // win: antibiotics running and every vital pulled back, held briefly
     if (this.abxGiven && this.vitals.every((v) => v.sev < STABLE)) {
       this.stableT += dt
       if (this.stableT >= WIN_HOLD) this.win()
@@ -537,11 +596,12 @@ export default class SepsisRoom extends Phaser.Scene {
 
   // ---- rendering ----
   private renderAll(): void {
-    this.renderVitals()
+    this.renderMonitor()
     this.renderClock()
-    this.renderTask()
-    this.renderPatient()
-    this.renderRight()
+    this.renderStations()
+    this.renderDoctor()
+    this.renderArun()
+    this.renderPrompt()
   }
 
   private toneFor(sev: number): number {
@@ -551,47 +611,22 @@ export default class SepsisRoom extends Phaser.Scene {
   private displayValue(v: Vital): string {
     const s = v.sev
     switch (v.key) {
-      case 'temp':
-        return `${(38.0 + s * 3.0).toFixed(1)} °C`
-      case 'hr':
-        return `${Math.round(95 + s * 70)} bpm`
-      case 'bp':
-        return `${Math.round(120 - s * 62)} mmHg`
-      case 'spo2':
-        return `${Math.round(98 - s * 20)} %`
+      case 'temp': return `${(38.0 + s * 3.0).toFixed(1)}°`
+      case 'hr': return `${Math.round(95 + s * 70)}`
+      case 'bp': return `${Math.round(120 - s * 62)}`
+      case 'spo2': return `${Math.round(98 - s * 20)}%`
     }
   }
 
-  private renderVitals(): void {
-    const barW = 402
+  private renderMonitor(): void {
+    const barW = MON.w - 20
     for (const v of this.vitals) {
       const tone = this.toneFor(v.sev)
       v.valueTxt.setText(this.displayValue(v)).setColor(css(tone))
       v.fill.width = Phaser.Math.Clamp(v.sev, 0, 1) * barW
       v.fill.setFillStyle(tone)
-      // critical pulse
-      if (v.sev >= CRIT) {
-        v.fill.setAlpha(0.6 + 0.4 * Math.abs(Math.sin(this.time.now / 140)))
-        v.barBg.setStrokeStyle(2, PAL.bad)
-      } else {
-        v.fill.setAlpha(1)
-        v.barBg.setStrokeStyle(1, PAL.line)
-      }
-      // trend arrow reflects the clinical number's direction
-      const d = v.sev - v.prevSev
-      const worsening = d > 0.0004
-      const improving = d < -0.0004
-      let arrow = '–'
-      let acol: number = PAL.muted
-      if (worsening) {
-        arrow = v.valueUp ? '▲' : '▼'
-        acol = PAL.bad
-      } else if (improving) {
-        arrow = v.valueUp ? '▼' : '▲'
-        acol = PAL.good
-      }
-      v.arrowTxt.setText(arrow).setColor(css(acol))
-      v.prevSev = v.sev
+      if (v.sev >= CRIT) v.fill.setAlpha(0.55 + 0.45 * Math.abs(Math.sin(this.time.now / 140)))
+      else v.fill.setAlpha(1)
     }
   }
 
@@ -602,46 +637,58 @@ export default class SepsisRoom extends Phaser.Scene {
     this.ghFill.setFillStyle(this.elapsedMin() >= 60 ? PAL.bad : this.elapsedMin() >= 45 ? PAL.warn : PAL.good)
   }
 
-  private renderTask(): void {
+  private renderStations(): void {
+    const near = this.carrying ? null : this.nearestStation()
+    for (const s of this.stations) {
+      const active = near === s
+      s.glow.setStrokeStyle(2, s.color, active ? 1 : 0.7)
+      // pad badges: O2 level, fluid count, done ticks
+      let badge = ''
+      if (s.kind === 'oxygen' && this.o2Level > 0) badge = this.o2Level >= O2_MAX ? '✓' : `${this.o2Level}`
+      else if (s.kind === 'fluids' && this.fluidBoluses > 0) badge = `${this.fluidBoluses}`
+      else if (s.kind === 'abx' && this.abxGiven) badge = '✓'
+      else if (s.kind === 'cultures' && this.culturesDone) badge = '✓'
+      else if (s.kind === 'escalate' && this.vasoOn) badge = '✓'
+      s.badge?.setText(badge).setColor(css(badge === '✓' ? PAL.good : PAL.cream))
+    }
+  }
+
+  private renderDoctor(): void {
+    this.carryIcon.setPosition(this.doc.x, this.doc.y - CHAR_H - 4)
+    // grab/apply progress ring around the doctor
+    const g = this.busyRing
+    g.clear()
     if (this.busyKind) {
-      const p = this.busyDur > 0 ? 1 - this.busyT / this.busyDur : 0
-      this.taskBar.width = Phaser.Math.Clamp(p, 0, 1) * this.taskW
-      this.taskBar.setFillStyle(PAL.scrub)
-      this.taskLabel.setText(this.busyLabel()).setColor(css(PAL.cream))
-    } else {
-      this.taskBar.width = 0
-      this.taskLabel.setText(t('sepsis.taskIdle')).setColor(css(PAL.muted))
+      const dur = this.busyKind === 'grab' ? GRAB_DUR : APPLY_DUR
+      const frac = Phaser.Math.Clamp(1 - this.busyT / dur, 0, 1)
+      g.lineStyle(3, this.busyKind === 'apply' ? PAL.good : PAL.scrub, 0.95)
+      g.beginPath()
+      g.arc(this.doc.x, this.doc.y - CHAR_H / 2, 20, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2)
+      g.strokePath()
     }
   }
 
-  private busyLabel(): string {
-    switch (this.busyKind) {
-      case 'cultures': return t('sepsis.actCultures')
-      case 'abx': return t('sepsis.actAbx')
-      case 'fluids': return t('sepsis.actFluids')
-      case 'oxygen': return t('sepsis.actOxygen')
-      case 'labs': return t('sepsis.actLabs')
-      case 'escalate': return t('sepsis.actEscalate')
-      default: return ''
+  private renderArun(): void {
+    const worst = Math.max(...this.vitals.map((v) => v.sev))
+    // flush the head toward red as he deteriorates
+    const c = Phaser.Display.Color.Interpolate.ColorWithColor(
+      Phaser.Display.Color.IntegerToColor(0xd9a679),
+      Phaser.Display.Color.IntegerToColor(0xd85a4a),
+      100,
+      Math.round(Phaser.Math.Clamp(worst, 0, 1) * 70),
+    )
+    this.arunHead.setFillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b))
+  }
+
+  private renderPrompt(): void {
+    if (this.done) return void this.promptTxt.setText('')
+    if (this.busyKind) return void this.promptTxt.setText('')
+    if (this.carrying) {
+      this.promptTxt.setText(this.atBedside() ? t('sepsis.applyHint', { item: this.stationLabel(this.carrying) }) : t('sepsis.carryHint', { item: this.stationLabel(this.carrying) })).setColor(css(this.atBedside() ? PAL.good : PAL.muted))
+      return
     }
-  }
-
-  private renderPatient(): void {
-    const worst = Math.max(...this.vitals.map((v) => v.sev))
-    this.patient.setDistress(worst)
-    const temp = this.get('temp')
-    this.patient.setVital(t('sepsis.vTemp'), this.displayValue(temp), this.toneFor(temp.sev) === PAL.good ? 'good' : this.toneFor(temp.sev) === PAL.warn ? 'warn' : 'bad')
-    this.patient.setEffect('fever', temp.sev > 0.3, temp.sev >= CRIT ? 'bad' : 'warn')
-    this.patient.setEffect('chills', this.get('hr').sev > 0.4, this.get('hr').sev >= CRIT ? 'bad' : 'warn')
-    this.patient.setEffect('fatigue', this.get('bp').sev > 0.4 || this.get('spo2').sev > 0.4, worst >= CRIT ? 'bad' : 'warn')
-  }
-
-  private renderRight(): void {
-    const worst = Math.max(...this.vitals.map((v) => v.sev))
-    this.riskFill.width = Phaser.Math.Clamp(worst, 0, 1) * this.riskW
-    this.riskFill.setFillStyle(this.toneFor(worst))
-    if (this.labsDone) this.lactateTxt.setText(t('sepsis.lactateVal', { val: this.lactate.toFixed(1) })).setColor(css(this.lactate >= 4 ? PAL.bad : this.lactate >= 2 ? PAL.warn : PAL.good))
-    this.abxClockTxt.setText(this.abxGiven ? t('sepsis.abxTimeVal', { min: this.abxTimeMin }) : '-').setColor(css(this.abxGiven ? PAL.good : PAL.muted))
+    const st = this.nearestStation()
+    this.promptTxt.setText(st ? t('sepsis.grabHint', { item: this.stationLabel(st.kind) }) : t('sepsis.moveHint')).setColor(css(st ? PAL.cream : PAL.muted))
   }
 
   // ---- end states ----
@@ -650,33 +697,14 @@ export default class SepsisRoom extends Phaser.Scene {
     this.done = true
     this.playing = false
     Audio.sfx('win')
-
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 664, 320, PAL.panel).setStrokeStyle(2, PAL.good)
     const tag = this.add.text(0, -138, t('sepsis.winTag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
     const title = this.add.text(0, -110, t('sepsis.winTitle'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
-    const body = this.add
-      .text(0, -76, t('sepsis.winBody', { min: this.abxTimeMin }), {
-        fontFamily: FONT,
-        fontSize: '14px',
-        color: css(PAL.cream),
-        align: 'center',
-        wordWrap: { width: 606 },
-        lineSpacing: 5,
-      })
-      .setOrigin(0.5, 0)
+    const body = this.add.text(0, -76, t('sepsis.winBody', { min: this.abxTimeMin }), { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 606 }, lineSpacing: 5 }).setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
-    new Button(this, {
-      x: GAME_W / 2,
-      y: GAME_H / 2 + 130,
-      w: 240,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('sepsis.flashWin', { min: this.abxTimeMin })),
-    }).setDepth(62)
+    new Button(this, { x: GAME_W / 2, y: GAME_H / 2 + 130, w: 240, h: 46, label: exitLabel(this.launch), color: PAL.scrub, textColor: PAL.ink, onClick: () => leaveRoom(this, this.launch, t('sepsis.flashWin', { min: this.abxTimeMin })) }).setDepth(62)
   }
 
   private lose(culprit: Vital): void {
@@ -684,31 +712,19 @@ export default class SepsisRoom extends Phaser.Scene {
     this.done = true
     this.playing = false
     Audio.sfx('lose')
-
     const body = this.abxGiven ? t('sepsis.loseLate', { min: this.abxTimeMin, vital: culprit.name.toLowerCase() }) : t('sepsis.loseNoAbx', { vital: culprit.name.toLowerCase() })
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -104, t('sepsis.loseTitle'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
-    const bodyTxt = this.add
-      .text(0, -66, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 })
-      .setOrigin(0.5, 0)
+    const bodyTxt = this.add.text(0, -66, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 }).setOrigin(0.5, 0)
     cont.add([bg, title, bodyTxt])
     new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: t('sepsis.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
-      y: GAME_H / 2 + 104,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('sepsis.flashLose')),
-    }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 + 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: exitLabel(this.launch), color: PAL.scrub, textColor: PAL.ink, onClick: () => leaveRoom(this, this.launch, t('sepsis.flashLose')) }).setDepth(62)
   }
 
   private flash(x: number, y: number, text: string, color: number): void {
-    const tx = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '13px', color: css(color), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(6, 3, 6, 3).setDepth(45)
-    this.tweens.add({ targets: tx, y: y - 22, alpha: 0, duration: 900, onComplete: () => tx.destroy() })
+    const tx = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '12px', color: css(color), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(6, 3, 6, 3).setDepth(45)
+    this.tweens.add({ targets: tx, y: y - 22, alpha: 0, duration: 950, onComplete: () => tx.destroy() })
   }
 }

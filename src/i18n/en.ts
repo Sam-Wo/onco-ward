@@ -431,6 +431,17 @@ export const en = {
   'sepsis.evDesat': 'DESATURATING - turn the oxygen up',
   'sepsis.evHypo': 'PRESSURE DROPPING - give fluids',
   'sepsis.evCaught': 'Caught it ✓',
+  'sepsis.evRigor': 'RIGORS - fever spiking; antibiotics break it',
+  // frantic-bedside interaction hints
+  'sepsis.grabHint': 'E  ·  pick up {item}',
+  'sepsis.carryHint': 'carrying {item}  ·  take it to the bedside',
+  'sepsis.applyHint': 'E  ·  give {item}',
+  'sepsis.moveHint': 'Move to a supply station  ·  E to pick it up',
+  'sepsis.toBed': 'Carry it to the bedside first',
+  'sepsis.o2Max': 'oxygen already maxed',
+  'sepsis.abxDone': 'antibiotics already running',
+  'sepsis.cxDone': 'cultures already sent',
+  'sepsis.pressorsOn': 'pressors already running',
   // reassessment reads (what to do next)
   'sepsis.readAbx': 'antibiotics still not running - top priority',
   'sepsis.readBp': 'pressure low - fluids first, then pressors if refractory',
