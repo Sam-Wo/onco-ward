@@ -155,6 +155,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private doc!: Phaser.Physics.Arcade.Sprite
   private docScale = 1
   private arunHead!: Phaser.GameObjects.Arc
+  private arunSprite?: Phaser.GameObjects.Image
   private arun!: Phaser.GameObjects.Container
   private actG!: Phaser.GameObjects.Graphics
   private o2G!: Phaser.GameObjects.Graphics // persistent flowmeter by the oxygen tank
@@ -234,12 +235,20 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private buildArun(): void {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
-    const body = this.add.ellipse(0, 26, 92, 74, PAL.panelHi, 0.55).setStrokeStyle(1, PAL.line, 0.5)
-    const head = this.add.circle(0, -20, 17, 0xd9a679).setStrokeStyle(2, PAL.line)
-    const hair = this.add.ellipse(0, -30, 30, 16, 0x2a2018)
-    const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
-    this.arunHead = head
-    c.add([body, head, hair, name])
+    // Painted sprite of Arun lying in the bed (head on the pillow); falls back to the old drawn placeholder.
+    if (this.textures.exists('arun_bed')) {
+      const spr = this.add.image(0, -38, 'arun_bed').setDisplaySize(122, 132)
+      const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
+      this.arunSprite = spr
+      c.add([spr, name])
+    } else {
+      const body = this.add.ellipse(0, 26, 92, 74, PAL.panelHi, 0.55).setStrokeStyle(1, PAL.line, 0.5)
+      const head = this.add.circle(0, -20, 17, 0xd9a679).setStrokeStyle(2, PAL.line)
+      const hair = this.add.ellipse(0, -30, 30, 16, 0x2a2018)
+      const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
+      this.arunHead = head
+      c.add([body, head, hair, name])
+    }
     this.arun = c
     this.tweens.add({ targets: c, scaleY: { from: 1, to: 1.012 }, duration: 2000, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
   }
@@ -865,12 +874,23 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private renderArun(): void {
-    const worst = Math.max(...this.vitals.map((v) => v.sev))
+    const worst = Phaser.Math.Clamp(Math.max(...this.vitals.map((v) => v.sev)), 0, 1)
+    if (this.arunSprite) {
+      // Flush him feverish: a warm-red multiply tint that deepens as the worst vital worsens.
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.IntegerToColor(0xffffff),
+        Phaser.Display.Color.IntegerToColor(0xff8a72),
+        100,
+        Math.round(worst * 80),
+      )
+      this.arunSprite.setTint(Phaser.Display.Color.GetColor(c.r, c.g, c.b))
+      return
+    }
     const c = Phaser.Display.Color.Interpolate.ColorWithColor(
       Phaser.Display.Color.IntegerToColor(0xd9a679),
       Phaser.Display.Color.IntegerToColor(0xd85a4a),
       100,
-      Math.round(Phaser.Math.Clamp(worst, 0, 1) * 70),
+      Math.round(worst * 70),
     )
     this.arunHead.setFillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b))
   }

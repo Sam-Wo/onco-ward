@@ -27,6 +27,7 @@ const ART_MAP: Record<string, string> = {
   npc_onc: 'assets/sprites/npc_onc.png',
   npc_nurse: 'assets/sprites/npc_nurse.png', // charge nurse (Nurse Bea) - lobby greeter
   npc_mum: 'assets/sprites/npc_mum.png', // Milo's mum - family-member cutscene
+  arun_bed: 'assets/sprites/arun_bed.png', // Arun lying in the bed - sepsis emergency
   cyclist: 'assets/sprites/cyclist.png', // side-view cyclist for the Day-1 cold-open ride
   // Day-1 cold-open ride scenery (side-view sprites scrolled through the parallax)
   cx_tree_a: 'assets/sprites/cx_tree_a.png',
