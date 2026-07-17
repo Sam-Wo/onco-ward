@@ -267,11 +267,13 @@ const SIMS: Sim[] = [
   { id: 'mab', scene: 'MabRoom', case: 'her2_breast', title: 'Monoclonal antibody', sub: 'ADCC - flag & lyse', accent: PAL.nk },
   { id: 'adc', scene: 'AdcRoom', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'Internalise & bystander', accent: PAL.antibody },
   { id: 'cart', scene: 'CarTRoom', case: 'bcell_all', title: 'CAR-T therapy', sub: 'Living drug vs. CRS', accent: PAL.scrub },
+  { id: 'bite', scene: 'BiteRoom', case: 'bcell_all', title: 'Bispecific engager (BiTE)', sub: 'Bridge T-cell to blast', accent: PAL.nk },
   { id: 'checkpoint', scene: 'CheckpointRoom', case: 'melanoma_checkpoint', title: 'Checkpoint inhibitor', sub: 'Release the T-cell brakes', accent: PAL.antigen },
   { id: 'chemo', scene: 'ChemoRoom', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'Strike in S-phase', accent: PAL.decoyA },
   { id: 'rlt', scene: 'RltRoom', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'Aim, dose, spare kidneys', accent: PAL.decoyB },
   { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },
   { id: 'radiation', scene: 'RadiationRoom', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'Cross-fire on the target', accent: PAL.warn },
+  { id: 'tki', scene: 'TkiRoom', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'Plug the ATP pocket, switch at T315I', accent: PAL.good },
 ]
 
 // ---- Imaging station: the real histology + radiology we generate, plus a schematic theranostic PET. ----
