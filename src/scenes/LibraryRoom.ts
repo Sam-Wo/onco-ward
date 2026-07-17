@@ -16,6 +16,11 @@ import Theranostics from '../systems/viz/Theranostics'
 import CellCycle from '../systems/viz/CellCycle'
 import BeamConvergence from '../systems/viz/BeamConvergence'
 import CarTConstruct from '../systems/viz/CarTConstruct'
+import Her2Amp from '../systems/viz/Her2Amp'
+import BrafMapk from '../systems/viz/BrafMapk'
+import AdcBystander from '../systems/viz/AdcBystander'
+import BiteBridge from '../systems/viz/BiteBridge'
+import TkiPocket from '../systems/viz/TkiPocket'
 import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
 import { GLOSSARY } from '../data/glossary'
 import { QUIZ } from '../data/quiz'
@@ -358,10 +363,16 @@ interface AnimItem {
   accent: number
   make: (s: Phaser.Scene, x: number, y: number, w: number, h: number) => MechPanel
 }
+// Ordered to follow the campaign, with each two-act case's pair kept adjacent (HER2 → ADC, CAR-T → BiTE).
 const ANIM: AnimItem[] = [
+  { key: 'her2amp', case: 'her2_breast', title: 'HER2 amplification', sub: 'gene copies to receptors', accent: PAL.antibody, caption: 'Extra ERBB2 gene copies flood the surface with HER2 receptors (IHC 3+) - the target the antibody and the ADC both home in on.', make: (s, x, y, w, h) => new Her2Amp(s, x, y, w, h) },
+  { key: 'adc', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'guided payload + bystander', accent: PAL.antigen, caption: 'The antibody ferries a cytotoxic payload to HER2+ cells; once internalised it releases, and the freed drug also kills neighbouring HER2-low cells (the bystander effect).', make: (s, x, y, w, h) => new AdcBystander(s, x, y, w, h) },
   { key: 'cart', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
+  { key: 'bite', case: 'bcell_all', title: 'Bispecific engager (BiTE)', sub: 'one arm T-cell, one arm blast', accent: PAL.nk, caption: 'A bispecific antibody bridges a T-cell (anti-CD3) to a CD19+ blast, forcing a synapse and lysis - then the freed T-cell moves on to the next (serial killing).', make: (s, x, y, w, h) => new BiteBridge(s, x, y, w, h) },
+  { key: 'brafmapk', case: 'melanoma_checkpoint', title: 'BRAF V600E', sub: 'the MAPK cascade, stuck on', accent: PAL.tumor, caption: 'A single V600E substitution locks BRAF in the "on" state, so the MAPK relay (RAS to MEK to ERK) drives the cell to divide with no signal to start.', make: (s, x, y, w, h) => new BrafMapk(s, x, y, w, h) },
   { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumor and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
   { key: 'theranostics', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
+  { key: 'tki', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'plug the ATP pocket', accent: PAL.good, caption: 'The TKI fills BCR-ABL\'s ATP pocket so the kinase cannot signal; the T315I gatekeeper mutation blocks it, and an allosteric (myristoyl-pocket) drug gets in past it.', make: (s, x, y, w, h) => new TkiPocket(s, x, y, w, h) },
   { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumor - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
 ]
 
@@ -393,6 +404,8 @@ export default class LibraryRoom extends Phaser.Scene {
   private modalWheel?: (p: unknown, o: unknown, dx: number, dy: number) => void
   private glossaryPage = 0
   private glossaryTiles: Phaser.GameObjects.GameObject[] = []
+  private animPage = 0
+  private animTiles: Phaser.GameObjects.GameObject[] = []
   private station?: Station
   private activePanel?: MechPanel
   private panelViewObjs: Phaser.GameObjects.GameObject[] = []
@@ -560,6 +573,8 @@ export default class LibraryRoom extends Phaser.Scene {
     if (this.modalOpen) this.closeModal()
     this.glossaryTiles.forEach((o) => o.destroy())
     this.glossaryTiles = []
+    this.animTiles.forEach((o) => o.destroy())
+    this.animTiles = []
     this.quizObjs.forEach((o) => o.destroy())
     this.quizObjs = []
     this.stationObjs.forEach((o) => o.destroy())
@@ -1071,10 +1086,38 @@ export default class LibraryRoom extends Phaser.Scene {
     })
   }
 
-  // ---- Cancer-mechanisms station: 2×2 tiles that open a full-screen animated panel ----
+  // ---- Cancer-mechanisms station: paginated 2×2 tiles (kept tall + readable however many exist) that
+  // open a full-screen animated panel. Prev/Next appear only once there is more than one page. ----
+  private static readonly ANIM_PER_PAGE = 4 // 2 cols × 2 rows
+
   private buildAnimGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    this.animPage = 0
+    this.animTiles = []
+    const pages = Math.max(1, Math.ceil(ANIM.length / LibraryRoom.ANIM_PER_PAGE))
+
+    // Pager sits on the right half, clear of the shared '‹ Library' back button (centred at x=328).
+    const pageLbl = label(this, 695, 512, '', 12, PAL.muted).setDepth(20)
+    const prev = new Button(this, { x: 590, y: 512, w: 96, h: 34, label: '‹ Prev', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(-1, pages, pageLbl, prev, next) }).setDepth(20)
+    const next = new Button(this, { x: 800, y: 512, w: 96, h: 34, label: 'Next ›', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(1, pages, pageLbl, prev, next) }).setDepth(20)
+    objs.push(pageLbl, prev, next)
+    if (pages === 1) {
+      prev.setVisible(false)
+      next.setVisible(false)
+      pageLbl.setVisible(false)
+    }
+    this.renderAnimPage(pages, pageLbl, prev, next)
+  }
+
+  private turnAnim(dir: number, pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+    this.animPage = Phaser.Math.Clamp(this.animPage + dir, 0, pages - 1)
+    this.renderAnimPage(pages, pageLbl, prev, next)
+  }
+
+  private renderAnimPage(pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+    this.animTiles.forEach((o) => o.destroy())
+    this.animTiles = []
     const cols = 2
-    const rows = Math.ceil(ANIM.length / cols)
+    const rows = 2
     const marginX = 40
     const gapX = 20
     const gapY = 18
@@ -1083,7 +1126,9 @@ export default class LibraryRoom extends Phaser.Scene {
     const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
     const tileH = (bottom - top - (rows - 1) * gapY) / rows
 
-    ANIM.forEach((item, i) => {
+    const start = this.animPage * LibraryRoom.ANIM_PER_PAGE
+    const slice = ANIM.slice(start, start + LibraryRoom.ANIM_PER_PAGE)
+    slice.forEach((item, i) => {
       const col = i % cols
       const row = Math.floor(i / cols)
       const x = marginX + col * (tileW + gapX)
@@ -1103,15 +1148,19 @@ export default class LibraryRoom extends Phaser.Scene {
           .setOrigin(0, 0)
           .setDepth(2)
         const play = label(this, x + 16, y + tileH - 20, '▶ Watch animation', 12, item.accent, 0).setDepth(2)
-        objs.push(bg, strip, title, sub, cap, play)
+        this.animTiles.push(bg, strip, title, sub, cap, play)
       } else {
         const bg = this.add.rectangle(x, y, tileW, tileH, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
         const lock = label(this, x + 16, y + 16, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
         const title = this.add.text(x + 16, y + tileH / 2 - 10, item.title, { fontFamily: FONT, fontSize: '15px', color: css(PAL.muted) }).setOrigin(0, 0).setDepth(2)
         const hint = label(this, x + 16, y + tileH - 20, '🔒 play its case to unlock', 10, PAL.muted, 0).setDepth(2)
-        objs.push(bg, lock, title, hint)
+        this.animTiles.push(bg, lock, title, hint)
       }
     })
+
+    pageLbl.setText(`Page ${this.animPage + 1} / ${pages}`)
+    prev.setDisabled(this.animPage === 0)
+    next.setDisabled(this.animPage >= pages - 1)
   }
 
   // The animated MechPanels use absolute scene depths (they were built to own a scene), so we give one
@@ -1121,6 +1170,8 @@ export default class LibraryRoom extends Phaser.Scene {
     if (this.activePanel) return
     this.stationObjs.forEach((o) => o.destroy())
     this.stationObjs = []
+    this.animTiles.forEach((o) => o.destroy()) // the tiles live in their own array (paginated); clear them too
+    this.animTiles = []
 
     const objs: Phaser.GameObjects.GameObject[] = []
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 1).setOrigin(0).setDepth(-6)) // opaque backdrop
