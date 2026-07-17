@@ -44,9 +44,7 @@ const TCELL_PICK = 20
 
 // ---- Populations ----
 const TCELL_N = 10 // patient's endogenous T-cells (they are the effector - never consumed)
-const BLAST_N_START = 6 // starting CD19+ blasts
-const DIM_N_START = 1 // starting CD19-dim blasts (rare; un-bridgeable)
-const DIM_MAX = 2 // hard cap on CD19-dim blasts ever on the field
+const DIM_MAX = 2 // hard cap on organic CD19-dim daughters (a level's escape wave is scripted, separate)
 const BLAST_CAP = 20 // CD19+ blasts at/over this = marrow overrun → LOSE
 
 // ---- Bridging / synapse ----
@@ -54,11 +52,8 @@ const BRIDGE_RANGE = 160 // how far a BiTE can reach a T-cell to a blast
 const ENGAGE_T = 0.8 // seconds a synapse charges before the blast lyses
 const COMBO_WINDOW = 2.2 // a T-cell keeps its serial-kill combo if re-bridged within this
 
-// ---- Proliferation (escalates as the infusion runs) ----
-const PROLIF_GRACE = 3.0 // seconds before any blast divides (a calm opening)
-const PROLIF_BASE = 7.0 // starting per-blast division interval (s)
-const PROLIF_MIN = 3.2 // fastest it ramps to
-const PROLIF_RAMP = 0.03 // interval shrinks this many s per second elapsed → escalating pressure
+// ---- Proliferation (escalates as the infusion runs; base/min/ramp are per-level - see LEVELS) ----
+const PROLIF_GRACE = 3.0 // seconds before any blast divides (a calm opening, refreshed each level)
 const DIM_SPLIT_CHANCE = 0.08 // chance a daughter emerges CD19-dim (antigen escape creeping in)
 
 // ---- CRS / neurotoxicity (the toxicity lose clock) ----
@@ -68,6 +63,28 @@ const CRS_SYNAPSE_K = 1.5 // continuous gain = K * activeSynapses^2 /s - quadrat
 const CRS_LYSE_BURST = 3 // small cytokine puff per lysis
 const CRS_HINT_AT = 55 // first-spike teaching hint fires here
 const CRS_WARN = 78 // danger banner + alarm
+
+// ---- Levels (a short escalating arc: clear each to advance, win only after the last) ----
+// Each level escalates along the axes the room already models - a denser starting field, faster /
+// tighter proliferation, and a lower CRS ceiling. The final level also injects a CD19-NEGATIVE
+// escape wave once the field is nearly clear, so "antigen escape can still happen" lands as a beat.
+interface LevelCfg {
+  blasts: number // starting CD19+ blasts
+  dim: number // starting CD19-dim blasts (rare; un-bridgeable - foreshadows escape)
+  prolifBase: number // starting per-blast division interval (s)
+  prolifMin: number // fastest the interval ramps to (s)
+  prolifRamp: number // interval shrinks this many s per second elapsed → escalating pressure
+  crsCeiling: number // CRS at/over this = dose-limiting → LOSE (≤ CRS_MAX)
+  escape: number // CD19-negative escape blasts injected once the level is nearly cleared (0 = none)
+}
+const LEVELS: LevelCfg[] = [
+  // 1 - teaching round: a sparse field, lazy regrowth, full CRS headroom. Learn the bridge/serial loop.
+  { blasts: 5, dim: 0, prolifBase: 8.0, prolifMin: 4.4, prolifRamp: 0.02, crsCeiling: CRS_MAX, escape: 0 },
+  // 2 - denser and faster, a first un-bridgeable CD19-dim blast, and a tighter cytokine ceiling.
+  { blasts: 7, dim: 1, prolifBase: 6.5, prolifMin: 3.4, prolifRamp: 0.03, crsCeiling: 92, escape: 0 },
+  // 3 - the squeeze: most blasts, fastest regrowth, lowest ceiling, and a CD19-negative escape wave.
+  { blasts: 8, dim: 0, prolifBase: 5.4, prolifMin: 2.9, prolifRamp: 0.04, crsCeiling: 84, escape: 3 },
+]
 
 type Outcome = '' | 'win' | 'overrun' | 'crs'
 
@@ -113,11 +130,14 @@ export default class BiteRoom extends Phaser.Scene {
   blastCount = 0 // live CD19+ blasts
   killCount = 0
   bestCombo = 0
+  level = 0 // current level index (0-based); HUD shows level+1 / LEVELS.length
 
   private tcells: TCell[] = []
   private blasts: Blast[] = []
   private bridges: Bridge[] = []
   private elapsed = 0
+  private advancing = false // true during the brief between-levels beat (pauses stepping + win checks)
+  private escapeSpawned = false // final level: the CD19-negative escape wave fires once
 
   private selected: TCell | null = null
   private dragging = false
@@ -134,7 +154,9 @@ export default class BiteRoom extends Phaser.Scene {
   // HUD
   private crsFill!: Phaser.GameObjects.Rectangle
   private crsTag!: Phaser.GameObjects.Text
+  private crsCap!: Phaser.GameObjects.Rectangle // per-level CRS ceiling tick on the meter
   private burdenFill!: Phaser.GameObjects.Rectangle
+  private levelTag!: Phaser.GameObjects.Text
   private info!: Phaser.GameObjects.Text
   private neuroHint!: Phaser.GameObjects.Text
   private neuroGrade = -1
@@ -145,6 +167,10 @@ export default class BiteRoom extends Phaser.Scene {
 
   constructor() {
     super('BiteRoom')
+  }
+
+  private get cfg(): LevelCfg {
+    return LEVELS[this.level]
   }
 
   create(data?: LaunchData): void {
@@ -161,6 +187,9 @@ export default class BiteRoom extends Phaser.Scene {
     this.blastCount = 0
     this.killCount = 0
     this.bestCombo = 0
+    this.level = 0
+    this.advancing = false
+    this.escapeSpawned = false
     this.selected = null
     this.dragging = false
     this.taughtCrs = false
@@ -191,8 +220,9 @@ export default class BiteRoom extends Phaser.Scene {
     this.buildHud()
     this.setupInput()
 
-    // build the starting population behind the intro scrim
-    this.spawnPopulation()
+    // T-cells persist for the whole arc; blasts are (re)seeded per level, behind the intro scrim
+    this.spawnTCells()
+    this.startLevel(0)
     this.showIntro()
     this.updateHud()
   }
@@ -273,11 +303,33 @@ export default class BiteRoom extends Phaser.Scene {
   }
 
   // ============================================================= population
-  private spawnPopulation(): void {
+  private spawnTCells(): void {
     const tPts = this.scatter(TCELL_N, 42)
     for (const p of tPts) this.makeTCell(p.x, p.y)
-    const bPts = this.scatter(BLAST_N_START + DIM_N_START, 54)
-    for (let i = 0; i < bPts.length; i++) this.makeBlast(bPts[i].x, bPts[i].y, i >= BLAST_N_START ? false : true)
+  }
+
+  // (re)seed the field for a level: clear any leftover blasts (e.g. a prior level's inert CD19-dim
+  // survivors), reset the proliferation clock, then scatter this level's CD19+ / CD19-dim population.
+  // T-cells persist across levels (the patient's own effectors), so they are untouched here.
+  private startLevel(i: number): void {
+    this.level = i
+    this.elapsed = 0
+    this.escapeSpawned = false
+    for (const b of [...this.blasts]) {
+      if (b.bridge) {
+        const t = b.bridge.tcell
+        this.removeBridge(b.bridge)
+        t.busy = false
+        t.bridge = null
+        t.ring.setStrokeStyle(2.5, PAL.good, 0)
+      }
+      b.cont.destroy()
+    }
+    this.blasts = []
+    const cfg = this.cfg
+    const bPts = this.scatter(cfg.blasts + cfg.dim, 54)
+    for (let k = 0; k < bPts.length; k++) this.makeBlast(bPts[k].x, bPts[k].y, k >= cfg.blasts ? false : true)
+    this.updateHud()
   }
 
   private makeTCell(x: number, y: number): void {
@@ -318,7 +370,7 @@ export default class BiteRoom extends Phaser.Scene {
       cd19,
       engaged: false,
       bridge: null,
-      prolifT: PROLIF_BASE + Phaser.Math.FloatBetween(0, 2),
+      prolifT: this.cfg.prolifBase + Phaser.Math.FloatBetween(0, 2),
       alive: true,
       taughtDim: false,
     })
@@ -354,6 +406,8 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(16, top + 28, 180, 13, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.crsFill = this.add.rectangle(16, top + 28, 0, 13, PAL.good).setOrigin(0).setDepth(32)
     this.crsTag = this.add.text(200, top + 27, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(32)
+    // per-level CRS ceiling tick - the red line this level must stay under (lower in later levels)
+    this.crsCap = this.add.rectangle(16, top + 25, 2, 19, PAL.bad).setOrigin(0.5, 0).setDepth(33)
 
     // leukemic burden (the overrun lose clock)
     label(this, 258, top + 8, 'leukemic burden', 11, PAL.muted, 0)
@@ -364,12 +418,16 @@ export default class BiteRoom extends Phaser.Scene {
       .text(470, top + 12, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), lineSpacing: 3 })
       .setOrigin(0, 0)
       .setDepth(32)
+
+    // level indicator (this room is a short escalating arc) - far right of the HUD
+    this.add.text(GAME_W - 16, top + 6, 'level', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(32)
+    this.levelTag = this.add.text(GAME_W - 16, top + 22, '', { fontFamily: FONT, fontSize: '17px', color: css(PAL.antigen) }).setOrigin(1, 0).setDepth(32)
   }
 
   // ============================================================= input
   private setupInput(): void {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (this.phase !== 'playing') return
+      if (this.phase !== 'playing' || this.advancing) return
       if (p.y >= GAME_H - HUD_H) return
       Audio.unlock()
       const blast = this.blastAt(p.x, p.y)
@@ -566,11 +624,12 @@ export default class BiteRoom extends Phaser.Scene {
     // CRS baseline clearance runs even before play so the HUD is stable
     if (this.crs > 0) this.crs = Math.max(0, this.crs - CRS_DECAY * dt)
 
-    if (this.phase === 'playing') {
+    if (this.phase === 'playing' && !this.advancing) {
       this.elapsed += dt
       this.stepTCells(dt)
       this.stepBlasts(dt)
       this.stepBridges(dt)
+      this.maybeSpawnEscape()
       this.checkWinLose()
     }
 
@@ -599,7 +658,7 @@ export default class BiteRoom extends Phaser.Scene {
   }
 
   private stepBlasts(dt: number): void {
-    const interval = Math.max(PROLIF_MIN, PROLIF_BASE - this.elapsed * PROLIF_RAMP)
+    const interval = Math.max(this.cfg.prolifMin, this.cfg.prolifBase - this.elapsed * this.cfg.prolifRamp)
     const dimCount = this.blasts.filter((b) => b.alive && !b.cd19).length
     for (const b of this.blasts) {
       if (!b.alive) continue
@@ -691,7 +750,7 @@ export default class BiteRoom extends Phaser.Scene {
   private checkWinLose(): void {
     const cd19 = this.blasts.filter((b) => b.alive && b.cd19).length
     this.blastCount = cd19
-    if (this.crs >= CRS_MAX) {
+    if (this.crs >= this.cfg.crsCeiling) {
       this.lose('crs')
       return
     }
@@ -699,7 +758,59 @@ export default class BiteRoom extends Phaser.Scene {
       this.lose('overrun')
       return
     }
-    if (cd19 === 0 && this.killCount > 0) this.win()
+    // field clear: advance to the next level, or win once the last is cleared
+    if (cd19 === 0 && this.killCount > 0) {
+      if (this.level < LEVELS.length - 1) this.advanceLevel()
+      else this.win()
+    }
+  }
+
+  // Final level: once the CD19+ field is nearly clear, a wave of CD19-NEGATIVE blasts emerges - the
+  // BiTE has nothing to grab on them. They do NOT block the clear (only CD19+ count matters), so the
+  // level still ends; they simply persist to the debrief as the antigen-escape lesson.
+  private maybeSpawnEscape(): void {
+    const cfg = this.cfg
+    if (cfg.escape <= 0 || this.escapeSpawned) return
+    if (this.blasts.filter((b) => b.alive && b.cd19).length > 3) return
+    this.escapeSpawned = true
+    const pts = this.scatter(cfg.escape, 54)
+    for (const p of pts) this.makeBlast(p.x, p.y, false)
+    Audio.sfx('back')
+    this.banner('CD19-negative escape - under selection the leukemia dropped its CD19. The BiTE cannot grab these.', PAL.warn)
+  }
+
+  // A level is clear but it is not the last - show a brief beat, then seed the next level. The scene
+  // keeps running (CRS keeps clearing) so the pause reads as a breath before the pressure ramps.
+  private advanceLevel(): void {
+    if (this.advancing) return
+    this.advancing = true
+    this.clearSelection()
+    Audio.sfx('win')
+    const cleared = this.level + 1 // 1-based number of the level just finished
+
+    const fieldH = GAME_H - FIELD.y - HUD_H
+    const scrim = this.add.rectangle(0, FIELD.y, GAME_W, fieldH, PAL.bg, 0.6).setOrigin(0).setDepth(50)
+    const cont = this.add.container(GAME_W / 2, FIELD.y + fieldH / 2).setDepth(51).setAlpha(0)
+    const bg = this.add.rectangle(0, 0, 470, 128, PAL.panel).setStrokeStyle(2, PAL.good)
+    const tag = this.add.text(0, -42, `LEVEL ${cleared} / ${LEVELS.length} CLEARED`, { fontFamily: FONT, fontSize: '20px', color: css(PAL.good) }).setOrigin(0.5)
+    const sub = this.add.text(0, -6, this.beatLine(cleared), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 430 }, lineSpacing: 4 }).setOrigin(0.5)
+    const go = this.add.text(0, 42, 'next level starting...', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0.5)
+    cont.add([bg, tag, sub, go])
+    this.tweens.add({ targets: cont, alpha: 1, duration: 200 })
+
+    this.time.delayedCall(1700, () => {
+      this.tweens.add({ targets: [cont, scrim], alpha: 0, duration: 260, onComplete: () => { cont.destroy(); scrim.destroy() } })
+      this.startLevel(this.level + 1)
+      this.advancing = false
+      this.banner(`Level ${this.level + 1} of ${LEVELS.length} - denser marrow, faster regrowth, tighter cytokine ceiling.`, PAL.scrub)
+    })
+  }
+
+  // one-line teaser for the level about to start (hardcoded English for now)
+  private beatLine(clearedLevel: number): string {
+    const next = LEVELS[clearedLevel] // clearedLevel is 1-based → indexes the NEXT level
+    if (next?.escape) return "Milo's marrow runs deeper now - and under pressure some blasts may shed CD19 entirely."
+    return 'The blasts come denser and divide faster from here. Keep the serial rhythm and pace the synapses.'
   }
 
   // ============================================================= drawing
@@ -765,6 +876,12 @@ export default class BiteRoom extends Phaser.Scene {
     const crsCol = this.crs >= CRS_WARN ? PAL.bad : this.crs >= 40 ? PAL.warn : PAL.good
     this.crsFill.setFillStyle(crsCol)
     if (this.crsTag) this.crsTag.setText(`${Math.round(this.crs)}%`).setColor(css(crsCol))
+    // ceiling tick + level chip
+    if (this.crsCap) {
+      const ceil = this.cfg.crsCeiling
+      this.crsCap.setX(16 + 180 * Phaser.Math.Clamp(ceil / CRS_MAX, 0, 1)).setVisible(ceil < CRS_MAX)
+    }
+    if (this.levelTag) this.levelTag.setText(`${this.level + 1} / ${LEVELS.length}`)
 
     // leukemic burden meter
     const bT = Phaser.Math.Clamp(this.blastCount / BLAST_CAP, 0, 1)
