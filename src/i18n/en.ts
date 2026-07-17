@@ -456,6 +456,18 @@ export const en = {
   'recap.home.sarcoma_surgery': 'Back to the dance studio.',
   'recap.home.pancreatic_rt': 'Home, and steady for now.',
   'recap.home.cml_tki': 'Home to his quiet routine.',
+
+  // Nightshift terrace - an on-rails contemplative beat that hands into the sepsis emergency
+  'terrace.l1': 'The small hours. The ward has finally gone quiet.',
+  'terrace.l2': 'You slip out onto the terrace. Cold air, and the whole sky open above you.',
+  'terrace.l3': 'Past the rail, the town keeps a few lights burning.',
+  'terrace.l4': 'A minute to yourself. Just breathe.',
+  'terrace.page1': 'Your pager breaks the quiet.',
+  'terrace.page2': 'Bed 2 - Milo. Temp 39.8 and climbing, heart racing. Febrile, and neutropenic.',
+  'terrace.page3': 'No time to think. Go.',
+  'terrace.close1': 'Outside again. The sky has gone gray at its edges.',
+  'terrace.close2': 'The antibiotics are running. He held on.',
+  'terrace.close3': 'Dawn soon. You did the job.',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.

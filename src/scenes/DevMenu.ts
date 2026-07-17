@@ -19,6 +19,7 @@ const MINIGAMES: [string, string][] = [
   ['Case 6 · Surgery', 'SurgeryRoom'],
   ['Case 7 · Radiation', 'RadiationRoom'],
   ['Emergency · Sepsis', 'SepsisRoom'],
+  ['Nightshift · Terrace', 'TerraceScene'],
   ['Finale · Ward round', 'WardRound'],
 ]
 const ROOMS: [string, string][] = [
