@@ -237,7 +237,7 @@ export default class SepsisRoom extends Phaser.Scene {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
     // Painted sprite of Arun lying in the bed (head on the pillow); falls back to the old drawn placeholder.
     if (this.textures.exists('arun_bed')) {
-      const spr = this.add.image(0, -38, 'arun_bed').setDisplaySize(122, 132)
+      const spr = this.add.image(0, -46, 'arun_bed').setDisplaySize(80, 87)
       const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
       this.arunSprite = spr
       c.add([spr, name])
