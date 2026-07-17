@@ -205,7 +205,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private buildArun(): void {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
     if (this.textures.exists('arun_bed')) {
-      const spr = this.add.image(0, -42, 'arun_bed').setDisplaySize(80, 80)
+      const spr = this.add.image(6, -5, 'arun_bed').setDisplaySize(128, 175)
       const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
       this.arunSprite = spr
       c.add([spr, name])
@@ -705,11 +705,12 @@ export default class SepsisRoom extends Phaser.Scene {
   private renderArun(): void {
     const worst = Phaser.Math.Clamp(Math.max(...this.vitals.map((v) => v.sev)), 0, 1)
     if (this.arunSprite) {
+      // subtle warm flush only - a strong tint would turn the whole green blanket red
       const c = Phaser.Display.Color.Interpolate.ColorWithColor(
         Phaser.Display.Color.IntegerToColor(0xffffff),
-        Phaser.Display.Color.IntegerToColor(0xff8a72),
+        Phaser.Display.Color.IntegerToColor(0xffcaba),
         100,
-        Math.round(worst * 80),
+        Math.round(worst * 35),
       )
       this.arunSprite.setTint(Phaser.Display.Color.GetColor(c.r, c.g, c.b))
       return

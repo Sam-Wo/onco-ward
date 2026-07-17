@@ -74,19 +74,19 @@ const ASSETS = [
     prompt:
       'a single friendly senior charge nurse woman in navy-blue scrubs with a lanyard, neat tied-back dark hair with the whole head fully visible, a warm reassuring look, seen from a top-down 3/4 view, standing full body and centered with headroom',
   },
-  // Arun — the febrile-neutropenic patient lying in the sepsis-room bed. Head-on-pillow framing so it
-  // overlays the painted bed (the sage blanket blends with the bed's blanket). noBg for clean alpha;
-  // in-scene it gets a warm-red tint that deepens as his worst vital worsens. Deliberately on ROOM AIR
-  // (no cannula/mask): oxygen is the intervention the player escalates, and small-scale masks/cannulae
-  // render badly. A full-mask variant exists if wanted. Reroll with --force.
+  // Arun — the febrile-neutropenic patient lying FULL-LENGTH in the sepsis-room bed. Trick: prompt the
+  // sage-green blanket to FILL the whole frame (so PixelLab can't add its own bed frame) with only his
+  // head + oxygen mask emerging at the top edge; composited over the painted bed the green blends and it
+  // reads as a whole patient, not a floating torso. noBg for clean alpha; in-scene it gets only a SUBTLE
+  // warm face-flush tint (a strong tint would turn the blanket red). Reroll with --force.
   {
     key: 'arun_bed',
     path: 'assets/sprites/arun_bed.png',
-    size: { width: 96, height: 104 },
+    size: { width: 76, height: 104 },
     noBg: true,
-    style: 'top-down 2.5D pixel art for a clean clinical hospital game, cohesive limited palette, crisp readable, soft shading',
+    style: 'top-down 2.5D pixel art, clean clinical hospital, cohesive limited palette, soft shading, crisp readable',
     prompt:
-      'a sick older south-asian man patient lying on his back in a hospital bed, seen from a top-down three-quarter view from the foot of the bed, his head resting on a pale pillow at the top of the frame, head shoulders and a blanket-covered chest visible, short greying dark hair, warm brown skin, eyes gently closed resting, flushed feverish cheeks, a thin sage-green blanket pulled up to his chest, his face bare with no oxygen equipment, a pale hospital gown collar, centered, plain dark background',
+      "a top-down bird's-eye view of a patient lying under a hospital blanket. a sage-green hospital blanket FILLS THE ENTIRE FRAME edge to edge, covering his whole body and legs. only at the very top edge his head and shoulders emerge resting back, wearing a translucent pale oxygen mask over his nose and mouth, short greying dark hair, warm brown skin, feverish flushed, his arms resting on top of the blanket. ABSOLUTELY no bed, no bed frame, no headboard, no pillow - nothing but the green blanket and his head, plain dark background",
   },
   // Day-1 cold-open cyclist — a SIDE-VIEW sprite (the ride is a side-scroll), on clean alpha. (Chosen
   // from a batch of candidates; re-run with --force to reroll.)
