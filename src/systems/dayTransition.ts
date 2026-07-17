@@ -19,6 +19,7 @@ export interface DayTransitionOpts {
   kind: 'rollover' | 'epilogue'
   toDay?: number // the day we wake into (rollover only)
   last?: boolean // waking into the final day → a "last morning" line
+  plain?: boolean // skip the break-room backdrop → a plain nightfall (the break room is a mid-shift beat now)
   onDone: () => void
 }
 
@@ -40,9 +41,10 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
   const glow = scene.add.rectangle(0, GAME_H * 0.58, GAME_W, GAME_H * 0.42, GLOW).setOrigin(0).setAlpha(0).setDepth(D_GLOW).setBlendMode(Phaser.BlendModes.ADD)
   const dawn = scene.add.rectangle(0, 0, GAME_W, GAME_H, DAWN).setOrigin(0).setAlpha(0).setDepth(D_DAWN)
 
-  // The painted break room backdrop (cover-fit). Falls back to the plain night veil if the art is absent.
+  // The painted break room backdrop (cover-fit). Falls back to the plain night veil if the art is absent,
+  // or when `plain` is set (the break room is now a mid-shift beat, so day-end is a plain nightfall).
   let room: Phaser.GameObjects.Image | undefined
-  if (scene.textures.exists('bg_breakroom')) {
+  if (!opts.plain && scene.textures.exists('bg_breakroom')) {
     room = scene.add.image(cx, cy, 'bg_breakroom').setDepth(D_ROOM).setAlpha(0)
     room.setScale(Math.max(GAME_W / room.width, GAME_H / room.height))
   }

@@ -254,6 +254,18 @@ const CARD_CASE: Record<string, string> = {
   bcr_abl_tki: 'cml_tki',
 }
 
+// Unlock every Mechanism Card whose case is complete. Exported so the Hub can run it the MOMENT a case
+// finishes (which drives the "new material in the Library" badge), not only when the Library is opened.
+// Returns true if anything was newly unlocked.
+export function syncCodexUnlocks(): boolean {
+  let any = false
+  for (const card of CARDS) {
+    const caseId = CARD_CASE[card.id]
+    if (caseId && State.case(caseId).complete && State.unlockCodex(card.id)) any = true
+  }
+  return any
+}
+
 // ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. ----
 interface Sim {
   id: string
@@ -449,6 +461,7 @@ export default class LibraryRoom extends Phaser.Scene {
     this.station = undefined
     this.quizObjs = []
     this.syncCodex()
+    State.markLibrarySeen() // visiting clears the "new material" badge on the Library door
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
@@ -479,10 +492,7 @@ export default class LibraryRoom extends Phaser.Scene {
 
   // Reveal a card once its case is complete (so clearing a case unlocks its mechanism card).
   private syncCodex(): void {
-    for (const card of CARDS) {
-      const caseId = CARD_CASE[card.id]
-      if (caseId && State.case(caseId).complete) State.unlockCodex(card.id)
-    }
+    syncCodexUnlocks()
   }
 
   // ---- Lobby: seven diegetic stations anchored onto the painted furniture - the back computers are the

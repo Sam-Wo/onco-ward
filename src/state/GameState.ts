@@ -24,6 +24,7 @@ export interface SaveData {
   difficulty: Difficulty
   cases: Record<string, CaseProgress>
   codex: string[] // unlocked Mechanism Card ids
+  codexSeen?: string[] // codex ids already viewed in the Library (drives the "new material" badge)
   storyBeats: string[] // narration interludes already played (fire-once day framing / epilogue)
   day: number // current ward day (1-based); drives which cases are admittable / matured (ward-round model)
 }
@@ -107,6 +108,17 @@ class GameStateStore {
 
   hasCodex(id: string): boolean {
     return this.data.codex.includes(id)
+  }
+
+  // "New material" tracking for the Library: a card is NEW until the player has next visited the Library.
+  libraryHasNew(): boolean {
+    const seen = this.data.codexSeen ?? []
+    return this.data.codex.some((id) => !seen.includes(id))
+  }
+
+  markLibrarySeen(): void {
+    this.data.codexSeen = [...this.data.codex]
+    this.save()
   }
 
   // --- Story arc: fire-once narration beats (day framing, coffee, epilogue) ---

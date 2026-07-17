@@ -6,6 +6,7 @@ import { CAMPAIGN, caseById } from '../data/campaign'
 import { patientTalk } from '../data/patients'
 import { caseState, allCasesComplete, dayWorkRemaining, admittableCases, type CaseState } from '../data/schedule'
 import { runDayTransition } from '../systems/dayTransition'
+import { syncCodexUnlocks } from './LibraryRoom'
 import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
@@ -182,9 +183,12 @@ export default class Hub extends Phaser.Scene {
         () => {
           const done = () => {
             this.entering = false
+            syncCodexUnlocks() // unlock this case's mechanism card now, so the Library door lights up
             if (flash) this.toast(flash, 3200)
+            if (!allCasesComplete() && State.libraryHasNew()) this.time.delayedCall(flash ? 3300 : 250, () => this.toast(t('story.libraryNew'), 3000))
             this.maybeAdvanceDay() // clearing this case may have finished the day's work
             this.maybeCoffeeNudge() // else, mid-shift: a one-time steer toward the cantina
+            this.maybeBreakroom() // and, once, a quiet mid-shift breather in the break room
           }
           // Once Milo's arc is finished, his mum comes to find the doctor after his own thank-you (once).
           if (pending === 'bcell_all' && State.markBeat('mum:milo:post')) this.playMumScene('post', done)
@@ -196,6 +200,7 @@ export default class Hub extends Phaser.Scene {
       if (flash) this.toast(flash)
       this.maybeAdvanceDay()
       this.maybeCoffeeNudge()
+      this.maybeBreakroom()
     }
 
     this.refreshObjective()
@@ -306,6 +311,48 @@ export default class Hub extends Phaser.Scene {
     if (k) this.tweens.add({ targets: k.sign, scale: { from: 1, to: 1.2 }, duration: 440, yoyo: true, repeat: 3, ease: 'Sine.inOut' })
   }
 
+  // A one-time MID-SHIFT breather: partway through the round the doctor takes a quiet minute in the break
+  // room. A soft interlude (painted backdrop + a calm card + a line), then back to the ward. The break
+  // belongs in the middle of the shift, not wedged against going home. Fires once, ever.
+  private maybeBreakroom(): void {
+    if (this.entering) return
+    if (this.mode !== 'wardA' && this.mode !== 'wardB') return
+    if (State.hasBeat('breakroom') || allCasesComplete()) return
+    if (CAMPAIGN.filter((c) => State.case(c.id).complete).length < 3) return
+    this.runBreakroomBreather()
+  }
+
+  private runBreakroomBreather(): void {
+    this.entering = true
+    State.markBeat('breakroom') // fire once, ever
+    this.prompt.setVisible(false)
+    const cx = GAME_W / 2
+    const cy = GAME_H / 2
+    const veil = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0f1830).setOrigin(0).setAlpha(0).setDepth(848).setInteractive()
+    let room: Phaser.GameObjects.Image | undefined
+    if (this.textures.exists('bg_breakroom')) {
+      room = this.add.image(cx, cy, 'bg_breakroom').setDepth(849).setAlpha(0)
+      room.setScale(Math.max(GAME_W / room.width, GAME_H / room.height))
+    }
+    const backdrop = room ?? veil
+    const eyebrow = this.add.text(cx, cy - 28, t('story.break.eyebrow'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5).setDepth(862).setAlpha(0).setShadow(0, 2, '#000000', 6, false, true)
+    const title = this.add.text(cx, cy + 8, t('story.break.title'), { fontFamily: FONT, fontSize: '26px', color: css(PAL.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(862).setAlpha(0).setShadow(0, 3, '#000000', 8, false, true)
+    const cleanup = (): void => {
+      ;[veil, room, eyebrow, title].forEach((o) => o?.destroy())
+      this.entering = false
+    }
+    this.tweens.add({ targets: backdrop, alpha: room ? 1 : 0.82, duration: 700, ease: 'Sine.inOut' })
+    this.time.delayedCall(760, () => {
+      this.tweens.add({ targets: [eyebrow, title], alpha: 1, duration: 420, delay: 60 })
+      this.time.delayedCall(1900, () =>
+        void new Dialog(this).run([{ text: t('story.break.l1') }], () => {
+          this.tweens.add({ targets: [eyebrow, title], alpha: 0, duration: 280 })
+          this.tweens.add({ targets: backdrop, alpha: 0, duration: 600, delay: 100, onComplete: cleanup })
+        }),
+      )
+    })
+  }
+
   // Roll into the next day: a short railed cut - the charge nurse walks onto the ward, collects the
   // doctor and leads them to the break room; the goodnight/dawn cards take over, then the save advances
   // and a new morning starts back in the lobby.
@@ -313,20 +360,22 @@ export default class Hub extends Phaser.Scene {
     const toDay = State.day + 1
     const lastDay = toDay >= Math.max(...CAMPAIGN.map((c) => c.admitDay))
     this.entering = true
-    this.leadToBreakroom(() =>
-      runDayTransition(this, {
-        kind: 'rollover',
-        toDay,
-        last: lastDay,
-        onDone: () => {
-          State.advanceDay() // persists the new day (the "Progress saved" cue)
-          // A new morning starts back in the LOBBY: you walk in, check in with the charge nurse (her
-          // returning-day greeting), then head through. The rebuild also matures resistances / new admits.
-          this.registry.set('hubMode', 'lobby')
-          this.enter('Hub', { mode: 'lobby' })
-        },
-      }),
-    )
+    // Night falls on the ward directly - the break room is a mid-shift breather now (see maybeBreakroom),
+    // so the day-end is a plain nightfall → goodnight → dawn, no "lead me off to a break" before bed.
+    this.prompt.setVisible(false)
+    runDayTransition(this, {
+      kind: 'rollover',
+      toDay,
+      last: lastDay,
+      plain: true,
+      onDone: () => {
+        State.advanceDay() // persists the new day (the "Progress saved" cue)
+        // A new morning starts back in the LOBBY: you walk in, check in with the charge nurse (her
+        // returning-day greeting), then head through. The rebuild also matures resistances / new admits.
+        this.registry.set('hubMode', 'lobby')
+        this.enter('Hub', { mode: 'lobby' })
+      },
+    })
   }
 
   // A short railed cut at the end of the day: Nurse Bea steps onto the ward from the corridor side,
@@ -544,6 +593,13 @@ export default class Hub extends Phaser.Scene {
     const plate = this.add.rectangle(0, -26, plateW, 16, PAL.ink, 0.9).setStrokeStyle(1, color)
     const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.cream) }).setOrigin(0.5)
     cont.add([pad, plate, txt])
+    // A pulsing "new material" dot on the Library door when a completed case has unlocked reading you
+    // haven't seen yet (cleared the moment you visit the Library).
+    if (type === 'L' && State.libraryHasNew()) {
+      const badge = this.add.text(plateW / 2 + 7, -26, '●', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(0.5)
+      cont.add(badge)
+      this.tweens.add({ targets: badge, alpha: { from: 1, to: 0.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    }
     this.doors.push({ type, x, y, name: meta.name, sign: cont, state: st ?? undefined })
   }
 
