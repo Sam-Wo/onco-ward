@@ -82,8 +82,10 @@ const LEVELS: LevelCfg[] = [
   { blasts: 5, dim: 0, prolifBase: 8.0, prolifMin: 4.4, prolifRamp: 0.02, crsCeiling: CRS_MAX, escape: 0 },
   // 2 - denser and faster, a first un-bridgeable CD19-dim blast, and a tighter cytokine ceiling.
   { blasts: 7, dim: 1, prolifBase: 6.5, prolifMin: 3.4, prolifRamp: 0.03, crsCeiling: 92, escape: 0 },
-  // 3 - the squeeze: most blasts, fastest regrowth, lowest ceiling, and a CD19-negative escape wave.
-  { blasts: 8, dim: 0, prolifBase: 5.4, prolifMin: 2.9, prolifRamp: 0.04, crsCeiling: 84, escape: 3 },
+  // 3 - the squeeze: most blasts, lowest ceiling, and a CD19-negative escape wave. Regrowth eased back
+  // from the first pass (it outran the player); still faster than L2, and the extra blasts + escape carry
+  // the difficulty.
+  { blasts: 8, dim: 0, prolifBase: 6.2, prolifMin: 3.4, prolifRamp: 0.03, crsCeiling: 84, escape: 3 },
 ]
 
 type Outcome = '' | 'win' | 'overrun' | 'crs'
