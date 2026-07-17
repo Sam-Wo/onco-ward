@@ -19,6 +19,8 @@ export interface CaseDef {
   // --- Day-based sequencing (design doc §5, ward-round model) ---
   admitDay: number // first ward day this case appears at the Tumor Board to be admitted
   resistanceDay?: number // day the SECOND act matures (resistance/relapse); absent ⇒ single-act case
+  resistanceAfter?: string[] // case ids that must ALSO be complete before the 2nd act surfaces (so the
+  // relapse re-presents amid/after that day's fresh cases, not the instant the day turns over)
   act1Key?: string // roomsCleared token that marks Act 1 done ('mab' | 'cart'); two-act cases only
 }
 
@@ -37,6 +39,7 @@ export const CAMPAIGN: CaseDef[] = [
     ready: true,
     admitDay: 1,
     resistanceDay: 2, // HER2-low clones rebiopsied "days later" → ADC
+    resistanceAfter: ['melanoma_checkpoint', 'nen_sstr'], // surfaces once Day-2's fresh cases (Sofia, Greta) are cleared
     act1Key: 'mab',
   },
   {
@@ -51,6 +54,7 @@ export const CAMPAIGN: CaseDef[] = [
     ready: true,
     admitDay: 1,
     resistanceDay: 2, // CD19-negative relapse surfaces overnight → BiTE
+    resistanceAfter: ['melanoma_checkpoint', 'nen_sstr'], // surfaces once Day-2's fresh cases (Sofia, Greta) are cleared
     act1Key: 'cart',
   },
   {

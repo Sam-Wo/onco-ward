@@ -30,7 +30,11 @@ export function caseState(id: string): CaseState {
   if (def.resistanceDay == null) return 'act1' // single-act case, admitted, not done → play it
   const act1Done = def.act1Key ? p.roomsCleared.includes(def.act1Key) : false
   if (!act1Done) return 'act1'
-  return day < def.resistanceDay ? 'pending' : 'act2'
+  if (day < def.resistanceDay) return 'pending'
+  // The relapse waits not only for the day, but for that day's fresh cases to be cleared first, so it
+  // re-presents amid the new work rather than the moment the day turns over.
+  if (def.resistanceAfter && !def.resistanceAfter.every((id) => State.case(id).complete)) return 'pending'
+  return 'act2'
 }
 
 // Cases the player can admit at the board right now (this day's referrals not yet admitted).
