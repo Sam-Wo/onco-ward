@@ -55,7 +55,7 @@ const EV_KICK = 0.11
 // ---- movement / interaction ----
 const CHAR_H = 150 // the doctor reads large in this room (per playtest)
 const SPEED = 235
-const REACH = 72 // she can walk up close to the back-wall equipment now
+const REACH = 84 // she can walk up close to the back-wall equipment now
 
 // per-mechanic tuning
 const STOP_RATE = 1.2 // fluids bar rises at this /s; tap to stop
@@ -157,6 +157,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private arunHead!: Phaser.GameObjects.Arc
   private arun!: Phaser.GameObjects.Container
   private actG!: Phaser.GameObjects.Graphics
+  private o2G!: Phaser.GameObjects.Graphics // persistent flowmeter by the oxygen tank
   private actTxt!: Phaser.GameObjects.Text
 
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
@@ -348,6 +349,7 @@ export default class SepsisRoom extends Phaser.Scene {
     else body.setSize(16, 12).setOffset(16, 42)
     this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
     this.actG = this.add.graphics().setDepth(12)
+    this.o2G = this.add.graphics().setDepth(7)
     this.actTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(13).setVisible(false)
   }
 
@@ -737,69 +739,104 @@ export default class SepsisRoom extends Phaser.Scene {
     }
   }
 
-  // A small floating panel above the doctor, drawn per mechanic so each one LOOKS different.
+  // A floating panel above the doctor, drawn as the actual INSTRUMENT for each action (a blood-filling
+  // syringe, an IV drip chamber, a syringe pump, a vial + primed syringe) so the tools read on screen.
   private renderAction(): void {
     const g = this.actG
     g.clear()
     this.actTxt.setVisible(false)
+    this.renderO2Flowmeter()
     const a = this.act
     if (!a) return
     const cx = this.doc.x
-    const cy = this.doc.y - CHAR_H - 6
-    const w = 84
-    const x0 = cx - w / 2
-    // backing chip
-    g.fillStyle(PAL.ink, 0.92).fillRoundedRect(x0 - 6, cy - 26, w + 12, 46, 4)
-    g.lineStyle(1, PAL.line, 0.8).strokeRoundedRect(x0 - 6, cy - 26, w + 12, 46, 4)
+    const cy = this.doc.y - CHAR_H + 22
+    g.fillStyle(PAL.ink, 0.94).fillRoundedRect(cx - 56, cy - 30, 112, 56, 5)
+    g.lineStyle(1.5, a.st.color, 0.85).strokeRoundedRect(cx - 56, cy - 30, 112, 56, 5)
 
-    if (a.st.type === 'stopbar') {
-      // a rising bar with a green good-bolus window; tap to stop
-      g.fillStyle(PAL.panel, 1).fillRect(x0, cy - 6, w, 12)
-      g.fillStyle(PAL.good, 0.5).fillRect(x0 + w * STOP_GREEN[0], cy - 6, w * (STOP_GREEN[1] - STOP_GREEN[0]), 12)
-      const fx = x0 + Phaser.Math.Clamp(a.val, 0, 1) * w
-      g.fillStyle(a.val > STOP_GREEN[1] ? PAL.bad : PAL.cream, 1).fillRect(fx - 2, cy - 9, 4, 18)
-      this.setActTxt(cx, cy - 20, t('sepsis.mStop'))
+    if (a.st.type === 'steady' || a.st.type === 'hold') {
+      // a SYRINGE drawing blood: barrel fills red, plunger tracks it, a needle at the tip
+      const bx = cx - 34
+      const by = cy + 6
+      const bw = 54
+      const bh = 14
+      const fn = Phaser.Math.Clamp(a.t / a.st.dur, 0, 1)
+      g.fillStyle(0xe6edf1, 1).fillRoundedRect(bx, by - bh / 2, bw, bh, 3)
+      g.fillStyle(PAL.bad, 0.85).fillRect(bx + 2, by - bh / 2 + 2, (bw - 4) * fn, bh - 4)
+      g.fillStyle(PAL.cream, 1).fillRect(bx + 2 + (bw - 6) * fn, by - 7, 4, 14) // plunger
+      g.fillStyle(PAL.line, 1).fillRect(bx + bw, by - 2, 3, 4) // hub
+      g.lineStyle(2, PAL.line, 1).lineBetween(bx + bw + 3, by, bx + bw + 20, by) // needle
+      if (a.st.type === 'steady') {
+        // the vein track + the wandering needle-tip you must keep centred
+        const tw = 68
+        const ty = cy - 16
+        g.fillStyle(PAL.panel, 1).fillRect(cx - tw / 2, ty, tw, 4)
+        g.fillStyle(PAL.good, 0.5).fillRect(cx - (tw * STEADY_ZONE) / 2, ty, tw * STEADY_ZONE, 4)
+        const nx = cx + (a.marker / 2) * tw
+        const inz = Math.abs(a.marker) < STEADY_ZONE
+        g.fillStyle(inz ? PAL.good : PAL.bad, 1).fillRect(nx - 1.5, ty - 4, 3, 12)
+        this.setActTxt(cx, cy - 24, t('sepsis.mSteady'))
+      } else {
+        this.setActTxt(cx, cy - 22, t('sepsis.mDraw'))
+      }
+    } else if (a.st.type === 'stopbar') {
+      // an IV DRIP CHAMBER filling; a green good-bolus window; a drip at the top
+      const tx = cx - 10
+      const tw = 20
+      const ty = cy - 22
+      const th = 44
+      const lv = Phaser.Math.Clamp(a.val, 0, 1)
+      g.fillStyle(PAL.panel, 1).fillRoundedRect(tx, ty, tw, th, 3)
+      g.fillStyle(PAL.good, 0.4).fillRect(tx, ty + th - th * STOP_GREEN[1], tw, th * (STOP_GREEN[1] - STOP_GREEN[0]))
+      g.fillStyle(lv > STOP_GREEN[1] ? PAL.bad : PAL.antibody, 0.9).fillRect(tx + 1, ty + th - th * lv, tw - 2, th * lv)
+      g.lineStyle(1, PAL.line, 0.8).strokeRoundedRect(tx, ty, tw, th, 3)
+      g.fillStyle(PAL.antibody, 1).fillCircle(cx, ty + 6, 2) // a falling drop
+      this.setActTxt(cx, cy - 26, t('sepsis.mStop'))
     } else if (a.st.type === 'balance') {
-      // vertical band gauge: keep the needle in the green, lock timer fills
-      const gx = x0 + 10
-      g.fillStyle(PAL.panel, 1).fillRect(gx, cy - 20, 10, 40)
-      g.fillStyle(PAL.good, 0.5).fillRect(gx, cy + 20 - 40 * BAL_BAND[1], 10, 40 * (BAL_BAND[1] - BAL_BAND[0]))
-      const ny = cy + 20 - 40 * Phaser.Math.Clamp(a.val, 0, 1)
-      g.fillStyle(PAL.cream, 1).fillRect(gx - 3, ny - 2, 16, 4)
-      // lock progress
-      g.fillStyle(PAL.line, 1).fillRect(gx + 22, cy - 20, 8, 40)
-      g.fillStyle(PAL.warn, 1).fillRect(gx + 22, cy + 20 - 40 * (a.lockT / BAL_LOCK), 8, 40 * (a.lockT / BAL_LOCK))
-      this.setActTxt(cx + 8, cy - 20, t('sepsis.mBalance'))
-    } else if (a.st.type === 'steady') {
-      // horizontal track with a centre safe-zone + the wandering needle + a draw-fill bar
-      g.fillStyle(PAL.panel, 1).fillRect(x0, cy - 8, w, 8)
-      g.fillStyle(PAL.good, 0.5).fillRect(cx - w * STEADY_ZONE / 2, cy - 8, w * STEADY_ZONE, 8)
-      const nx = cx + (a.marker / 2) * w
-      const inZone = Math.abs(a.marker) < STEADY_ZONE
-      g.fillStyle(inZone ? PAL.cream : PAL.bad, 1).fillRect(nx - 2, cy - 11, 4, 14)
-      g.fillStyle(PAL.nk, 1).fillRect(x0, cy + 6, (a.t / a.st.dur) * w, 5)
-      this.setActTxt(cx, cy - 20, t('sepsis.mSteady'))
+      // a SYRINGE PUMP: the rate needle in its band + the lock-in progress
+      const gx = cx - 30
+      g.fillStyle(PAL.panel, 1).fillRect(gx, cy - 20, 12, 42)
+      g.fillStyle(PAL.good, 0.5).fillRect(gx, cy + 22 - 42 * BAL_BAND[1], 12, 42 * (BAL_BAND[1] - BAL_BAND[0]))
+      const ny = cy + 22 - 42 * Phaser.Math.Clamp(a.val, 0, 1)
+      g.fillStyle(PAL.cream, 1).fillRect(gx - 3, ny - 2, 18, 4)
+      g.fillStyle(PAL.line, 1).fillRect(gx + 28, cy - 20, 8, 42)
+      g.fillStyle(PAL.warn, 1).fillRect(gx + 28, cy + 22 - 42 * (a.lockT / BAL_LOCK), 8, 42 * (a.lockT / BAL_LOCK))
+      this.setActTxt(cx + 6, cy - 24, t('sepsis.mBalance'))
     } else if (a.st.type === 'sequence') {
       if (a.phase === 0) {
-        g.fillStyle(PAL.scrub, 1).fillCircle(cx, cy, 8)
-        this.setActTxt(cx, cy - 20, t('sepsis.mSpike'))
+        // a VIAL to spike
+        g.fillStyle(0xe6edf1, 1).fillRoundedRect(cx - 7, cy - 4, 14, 24, 2)
+        g.fillStyle(PAL.scrub, 0.6).fillRect(cx - 6, cy + 6, 12, 12)
+        g.fillStyle(PAL.line, 1).fillRect(cx - 4, cy - 8, 8, 4) // cap
+        this.setActTxt(cx, cy - 22, t('sepsis.mSpike'))
       } else {
-        g.fillStyle(PAL.good, 1).fillCircle(x0 + 8, cy, 6) // spike done
-        g.fillStyle(PAL.panel, 1).fillRect(x0 + 22, cy - 5, w - 30, 10)
-        g.fillStyle(PAL.scrub, 1).fillRect(x0 + 22, cy - 5, (w - 30) * (a.t / a.st.dur), 10)
-        this.setActTxt(cx + 6, cy - 20, t('sepsis.mPrime'))
+        // priming syringe
+        const bx = cx - 30
+        const by = cy + 6
+        const bw = 50
+        const bh = 13
+        const fn = Phaser.Math.Clamp(a.t / a.st.dur, 0, 1)
+        g.fillStyle(0xe6edf1, 1).fillRoundedRect(bx, by - bh / 2, bw, bh, 3)
+        g.fillStyle(PAL.scrub, 0.85).fillRect(bx + 2, by - bh / 2 + 2, (bw - 4) * fn, bh - 4)
+        g.fillStyle(PAL.cream, 1).fillRect(bx + 2 + (bw - 6) * fn, by - 7, 4, 14)
+        g.lineStyle(2, PAL.line, 1).lineBetween(bx + bw, by, bx + bw + 18, by)
+        this.setActTxt(cx, cy - 22, t('sepsis.mPrime'))
       }
-    } else {
-      // plain hold ring (lactate)
-      const r = 15
-      g.lineStyle(4, PAL.line, 0.5).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2)
-      g.strokePath()
-      g.lineStyle(4, a.st.color, 1).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (a.t / a.st.dur) * Math.PI * 2)
-      g.strokePath()
-      this.setActTxt(cx, cy - 22, t('sepsis.mDraw'))
     }
+  }
+
+  // Persistent little flowmeter by the O2 tank: a ball that rises with the flow level.
+  private renderO2Flowmeter(): void {
+    const s = this.stations.find((st) => st.kind === 'oxygen')
+    const g = this.o2G
+    g.clear()
+    if (!s) return
+    const x = s.x + 24
+    const yb = s.y + 6
+    const h = 30
+    g.fillStyle(PAL.ink, 0.85).fillRoundedRect(x - 5, yb - h, 10, h, 3)
+    g.lineStyle(1, PAL.line, 0.8).strokeRoundedRect(x - 5, yb - h, 10, h, 3)
+    const lvl = this.o2Level / O2_MAX
+    g.fillStyle(this.o2Level > 0 ? PAL.antigen : PAL.muted, 1).fillCircle(x, yb - 4 - (h - 8) * lvl, 3)
   }
 
   private setActTxt(x: number, y: number, s: string): void {
