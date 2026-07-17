@@ -42,7 +42,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   C: { name: 'To the wards →', color: PAL.good },
   X: { name: 'Beds 5–7 →', color: PAL.good },
   A: { name: '← Beds 1–4', color: PAL.muted },
-  K: { name: 'Cantina →', color: PAL.warn }, // the staff canteen - Dr. Okafor coffee beat (off the second ward hall)
+  K: { name: 'Cafeteria →', color: PAL.warn }, // the staff cafeteria - Dr. Okafor coffee beat (off the second ward hall)
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },

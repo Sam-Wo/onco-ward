@@ -500,7 +500,7 @@ export const en = {
   'terrace.close3': 'Dawn soon. You did the job.',
 
   // Staff canteen - a colleague coffee beat with Dr. Okafor (both on-screen, so lines run bare).
-  'cantina.set': 'The canteen is near empty this time of day. Trays clatter somewhere; the coffee machine sighs. For a few minutes, nobody needs anything.',
+  'cantina.set': 'The cafeteria is near empty this time of day. Trays clatter somewhere; the coffee machine sighs. For a few minutes, nobody needs anything.',
   'cantina.l1': 'There you are. Sit before you fall down - I got you the passable coffee, not the truly terrible one.',
   'cantina.l2': 'That obvious?',
   'cantina.l3': 'You have the look. Still up on the ward in your head.',
@@ -511,8 +511,8 @@ export const en = {
   // One-time mid-shift nudge (fires the first time you reach the far ward with real work behind you):
   // the doctor's own fatigue surfaces as bare internal monologue, steering toward the cantina coffee beat.
   'coffee.nudge1': '(The morning has caught up with me. Focus fraying at the edges, and there is a fair bit of list still to go.)',
-  'coffee.nudge2': '(A coffee would not be a luxury right now. The cantina is just off this hall, and Okafor all but lives in there this time of day.)',
-  'coffee.toast': 'Take five - the cantina is off this hall →',
+  'coffee.nudge2': '(A coffee would not be a luxury right now. The cafeteria is just off this hall, and Okafor all but lives in there this time of day.)',
+  'coffee.toast': 'Take five - the cafeteria is off this hall →',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.

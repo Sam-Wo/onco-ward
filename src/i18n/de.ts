@@ -460,7 +460,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'terrace.close3': 'Bald Morgengrauen. Du hast deine Arbeit getan.',
 
   // Staff canteen - a colleague coffee beat with Dr. Okafor
-  'cantina.set': 'Die Kantine ist um diese Tageszeit fast leer. Irgendwo klappern Tabletts; die Kaffeemaschine seufzt. Für ein paar Minuten braucht niemand etwas.',
+  'cantina.set': 'Die Cafeteria ist um diese Tageszeit fast leer. Irgendwo klappern Tabletts; die Kaffeemaschine seufzt. Für ein paar Minuten braucht niemand etwas.',
   'cantina.l1': 'Da bist du ja. Setz dich, bevor du umfällst - ich habe dir den passablen Kaffee geholt, nicht den wirklich furchtbaren.',
   'cantina.l2': 'So offensichtlich?',
   'cantina.l3': 'Du hast diesen Blick. Im Kopf noch oben auf der Station.',
@@ -470,6 +470,6 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   // One-time mid-shift nudge
   'coffee.nudge1': '(Der Morgen hat mich eingeholt. Die Konzentration franst an den Rändern aus, und es steht noch ein gutes Stück Liste aus.)',
-  'coffee.nudge2': '(Ein Kaffee wäre jetzt kein Luxus. Die Kantine liegt gleich an diesem Flur, und Okafor wohnt um diese Zeit praktisch dort.)',
-  'coffee.toast': 'Mach fünf Minuten Pause - die Kantine liegt an diesem Flur →',
+  'coffee.nudge2': '(Ein Kaffee wäre jetzt kein Luxus. Die Cafeteria liegt gleich an diesem Flur, und Okafor wohnt um diese Zeit praktisch dort.)',
+  'coffee.toast': 'Mach fünf Minuten Pause - die Cafeteria liegt an diesem Flur →',
 }
