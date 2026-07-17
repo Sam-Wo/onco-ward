@@ -76,8 +76,9 @@ const ASSETS = [
   },
   // Arun — the febrile-neutropenic patient lying in the sepsis-room bed. Head-on-pillow framing so it
   // overlays the painted bed (the sage blanket blends with the bed's blanket). noBg for clean alpha;
-  // in-scene it gets a warm-red tint that deepens as his worst vital worsens. Chosen from a batch of 3
-  // (this cannula version over the mask / bare-arm variants); reroll with --force.
+  // in-scene it gets a warm-red tint that deepens as his worst vital worsens. Deliberately on ROOM AIR
+  // (no cannula/mask): oxygen is the intervention the player escalates, and small-scale masks/cannulae
+  // render badly. A full-mask variant exists if wanted. Reroll with --force.
   {
     key: 'arun_bed',
     path: 'assets/sprites/arun_bed.png',
@@ -85,7 +86,7 @@ const ASSETS = [
     noBg: true,
     style: 'top-down 2.5D pixel art for a clean clinical hospital game, cohesive limited palette, crisp readable, soft shading',
     prompt:
-      'a sick older south-asian man patient lying on his back in a hospital bed, seen from a top-down three-quarter view from the foot of the bed, his head resting on a pale pillow at the top of the frame, head shoulders and a blanket-covered chest visible, short greying dark hair, warm brown skin, eyes gently closed resting, flushed feverish cheeks, a thin sage-green blanket pulled up to his chest, a clear plastic oxygen nasal cannula under his nose, a pale hospital gown collar, centered, plain dark background',
+      'a sick older south-asian man patient lying on his back in a hospital bed, seen from a top-down three-quarter view from the foot of the bed, his head resting on a pale pillow at the top of the frame, head shoulders and a blanket-covered chest visible, short greying dark hair, warm brown skin, eyes gently closed resting, flushed feverish cheeks, a thin sage-green blanket pulled up to his chest, his face bare with no oxygen equipment, a pale hospital gown collar, centered, plain dark background',
   },
   // Day-1 cold-open cyclist — a SIDE-VIEW sprite (the ride is a side-scroll), on clean alpha. (Chosen
   // from a batch of candidates; re-run with --force to reroll.)
