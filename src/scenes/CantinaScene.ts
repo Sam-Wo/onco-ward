@@ -23,9 +23,10 @@ const WALK_SPEED = 165 // px/s - an unhurried break-room stroll, not a sprint
 
 // The open floor the doctor may roam - the light-tiled clearing in front of the counter, clear of the
 // tables. Feet are clamped to this box.
-const FLOOR = { minX: 172, maxX: 812, minY: 348, maxY: 452 }
-// The coffee-machine pad: on the floor directly in front of the painted espresso machines (~x452).
-const COFFEE = { x: 452, y: 352 }
+const FLOOR = { minX: 172, maxX: 812, minY: 330, maxY: 452 }
+// The coffee-machine pad: on the floor right at the counter base, directly below the painted espresso
+// machines, so it reads as being AT the machine rather than out in the middle of the floor.
+const COFFEE = { x: 448, y: 336 }
 
 export default class CantinaScene extends Phaser.Scene {
   private returnScene = 'DevMenu'
