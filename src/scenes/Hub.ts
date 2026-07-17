@@ -184,6 +184,7 @@ export default class Hub extends Phaser.Scene {
             this.entering = false
             if (flash) this.toast(flash, 3200)
             this.maybeAdvanceDay() // clearing this case may have finished the day's work
+            this.maybeCoffeeNudge() // else, mid-shift: a one-time steer toward the cantina
           }
           // Once Milo's arc is finished, his mum comes to find the doctor after his own thank-you (once).
           if (pending === 'bcell_all' && State.markBeat('mum:milo:post')) this.playMumScene('post', done)
@@ -194,6 +195,7 @@ export default class Hub extends Phaser.Scene {
     } else {
       if (flash) this.toast(flash)
       this.maybeAdvanceDay()
+      this.maybeCoffeeNudge()
     }
 
     this.refreshObjective()
@@ -266,6 +268,42 @@ export default class Hub extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () =>
       this.scene.start('TerraceScene', { practice: false, returnScene: 'Hub', returnData: { mode: this.mode } }),
     )
+  }
+
+  // A one-time, self-care beat: the first time the doctor reaches the far ward with a couple of cases
+  // already behind her, her own fatigue surfaces (bare internal monologue) and steers her toward the
+  // cantina, where Dr. Okafor is waiting with a coffee. A soft nudge - never a gate; it fires once, ever,
+  // and only when nothing else owns the screen. Deliberately on wardB, where the Cantina pad + Okafor live.
+  private maybeCoffeeNudge(): void {
+    if (this.entering) return // a thanks / rollover / emergency beat is already playing
+    if (!this.coffeeNudgeDue()) return
+    this.runCoffeeNudge()
+  }
+
+  private coffeeNudgeDue(): boolean {
+    if (this.mode !== 'wardB') return false
+    if (State.hasBeat('coffee_nudge')) return false
+    if (allCasesComplete()) return false // no "grab a coffee" on the very last stretch
+    return CAMPAIGN.filter((c) => State.case(c.id).complete).length >= 2
+  }
+
+  private runCoffeeNudge(): void {
+    this.entering = true
+    State.markBeat('coffee_nudge') // fire once, ever
+    new Dialog(this).run(
+      [{ text: t('coffee.nudge1') }, { text: t('coffee.nudge2') }],
+      () => {
+        this.entering = false
+        this.toast(t('coffee.toast'), 3400)
+        this.flashCantinaPad() // pop the Cantina pad so the eye lands on where to go
+      },
+    )
+  }
+
+  // A brief attention pulse on the Cantina floor pad (its container), on top of its idle glow.
+  private flashCantinaPad(): void {
+    const k = this.doors.find((d) => d.type === 'K')
+    if (k) this.tweens.add({ targets: k.sign, scale: { from: 1, to: 1.2 }, duration: 440, yoyo: true, repeat: 3, ease: 'Sine.inOut' })
   }
 
   // Roll into the next day: a short railed cut - the charge nurse walks onto the ward, collects the

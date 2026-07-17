@@ -488,6 +488,12 @@ export const en = {
   'cantina.l4': 'One of yours was asking after you, by the way - the little one, all the questions. You are on his fridge now, apparently.',
   'cantina.l5': 'Whatever is on the board will keep for one cup. Drink. The work is better for a doctor who remembered to breathe.',
   'cantina.close': 'The coffee is, as promised, passable. It helps more than it has any right to.',
+
+  // One-time mid-shift nudge (fires the first time you reach the far ward with real work behind you):
+  // the doctor's own fatigue surfaces as bare internal monologue, steering toward the cantina coffee beat.
+  'coffee.nudge1': '(The morning has caught up with me. Focus fraying at the edges, and there is a fair bit of list still to go.)',
+  'coffee.nudge2': '(A coffee would not be a luxury right now. The cantina is just off this hall, and Okafor all but lives in there this time of day.)',
+  'coffee.toast': 'Take five - the cantina is off this hall →',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.
