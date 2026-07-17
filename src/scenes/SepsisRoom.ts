@@ -53,9 +53,9 @@ const EV_GAP = 19
 const EV_KICK = 0.11
 
 // ---- movement / interaction ----
-const CHAR_H = 100
-const SPEED = 225
-const REACH = 58
+const CHAR_H = 150 // the doctor reads large in this room (per playtest)
+const SPEED = 235
+const REACH = 100 // generous: the pads sit ON the back-wall equipment, reached from the floor in front
 
 // per-mechanic tuning
 const STOP_RATE = 1.2 // fluids bar rises at this /s; tap to stop
@@ -70,7 +70,7 @@ const BAL_LOCK = 1.5 // s in-band to lock the pressor in
 
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 58, w: 200, h: 150 }
-const FLOOR = { x: 112, y: 338, w: 748, h: 168 }
+const FLOOR = { x: 112, y: 330, w: 748, h: 176 } // the doctor stays on the front floor, below the HUD panels
 
 interface StationSpec {
   kind: TaskKind
@@ -80,14 +80,17 @@ interface StationSpec {
   dur: number // hold time for hold / steady / the prime step of sequence
   icon: string
   color: number
+  plateDy: number // vertical nudge for the name plate (keeps crowded back-wall labels from colliding)
 }
+// Pads sit ON their painted equipment: drug cabinet, IV drip stand, O2 cylinder, supply trolley, the bed,
+// and the bottom-left crash cart. The plateDy nudges the crowded back-wall labels apart vertically.
 const STATIONS: StationSpec[] = [
-  { kind: 'abx', x: 176, y: 352, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub },
-  { kind: 'cultures', x: 452, y: 360, type: 'steady', dur: 1.5, icon: '🧪', color: PAL.nk },
-  { kind: 'fluids', x: 632, y: 356, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody },
-  { kind: 'oxygen', x: 690, y: 366, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen },
-  { kind: 'labs', x: 828, y: 352, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn },
-  { kind: 'escalate', x: 150, y: 462, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad },
+  { kind: 'abx', x: 200, y: 262, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 0 }, // glass drug cabinet
+  { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.5, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
+  { kind: 'fluids', x: 640, y: 268, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
+  { kind: 'oxygen', x: 716, y: 270, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder (right)
+  { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley
+  { kind: 'escalate', x: 158, y: 452, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad, plateDy: 0 }, // crash cart
 ]
 
 interface Vital {
@@ -312,7 +315,7 @@ export default class SepsisRoom extends Phaser.Scene {
     for (const s of STATIONS) {
       const glow = this.add.ellipse(s.x, s.y, 58, 30, s.color, 0.16).setStrokeStyle(2, s.color, 0.7).setDepth(2)
       this.tweens.add({ targets: glow, scaleX: 1.1, scaleY: 1.1, alpha: 0.3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-      const plate = this.add.container(s.x, s.y - 30).setDepth(6)
+      const plate = this.add.container(s.x, s.y - 30 + s.plateDy).setDepth(6)
       const nm = this.stationLabel(s.kind)
       const icon = this.add.text(-nm.length * 3 - 12, 0, s.icon, { fontFamily: FONT, fontSize: '14px' }).setOrigin(0.5)
       const txt = this.add.text(6, 0, nm, { fontFamily: FONT, fontSize: '10px', color: css(PAL.cream) }).setOrigin(0.5)
