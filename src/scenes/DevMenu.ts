@@ -32,7 +32,7 @@ const WARD: [string, string][] = [
   ['Lobby', 'lobby'],
   ['Corridor', 'corridor'],
   ['Ward A · 1–4', 'wardA'],
-  ['Ward B · 5–7', 'wardB'],
+  ['Ward B · 5–8', 'wardB'],
 ]
 const UTILS: [string, string][] = [
   ['Reset save', 'reset'],

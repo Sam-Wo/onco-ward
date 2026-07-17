@@ -14,8 +14,8 @@ import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 // The hospital hub - ONE walkable scene rendered in several modes over full-scene painted backgrounds:
 //   • 'lobby' - the entrance you walk into first; a door on to the corridor.
 //   • 'corridor' - four doors (Tumor Board, Library, Pharmacy, Patient Wing).
-//   • 'wardA' - patient wing beds 1–4 (one pad per painted door), a "Beds 5–7 →" door.
-//   • 'wardB' - patient wing beds 5–7, a "← Beds 1–4" door.
+//   • 'wardA' - patient wing beds 1–4 (one pad per painted door), a "Beds 5–8 →" door.
+//   • 'wardB' - patient wing beds 5–8, a "← Beds 1–4" door.
 // Doors gate on progress (a case bed stays locked until you review it at the Tumor Board). The player
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
@@ -40,7 +40,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   W: { name: 'Patient Wing', color: PAL.good },
   B: { name: '← Corridor', color: PAL.muted },
   C: { name: 'To the wards →', color: PAL.good },
-  X: { name: 'Beds 5–7 →', color: PAL.good },
+  X: { name: 'Beds 5–8 →', color: PAL.good },
   A: { name: '← Beds 1–4', color: PAL.muted },
   K: { name: 'Cafeteria →', color: PAL.warn }, // the staff cafeteria - Dr. Okafor coffee beat (off the second ward hall)
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
@@ -97,7 +97,7 @@ const CORRIDOR: SceneCfg = {
 }
 
 // Patient wing, split so every case lines up one-per-door (bg_wardhall reliably paints 4 doors).
-// Wing A = beds 1–4, Wing B = beds 5–7. Each has "← Corridor"; A has "Beds 5–7 →", B has "← Beds 1–4".
+// Wing A = beds 1–4, Wing B = beds 5–8. Each has "← Corridor"; A has "Beds 5–8 →", B has "← Beds 1–4".
 const WARD_A: SceneCfg = {
   bg: 'bg_wardhall',
   floor: { x: 30, y: 262, w: 900, h: 216 },
@@ -579,7 +579,7 @@ export default class Hub extends Phaser.Scene {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
     this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
     const dm = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
-    const where = this.mode === 'wardA' ? 'Patient Wing · Beds 1–4' : this.mode === 'wardB' ? 'Patient Wing · Beds 5–7' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
+    const where = this.mode === 'wardA' ? 'Patient Wing · Beds 1–4' : this.mode === 'wardB' ? 'Patient Wing · Beds 5–8' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
     this.add
       .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
       .setOrigin(1, 0)
