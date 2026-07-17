@@ -84,8 +84,8 @@ export const en = {
 
   'howto.sepsis.title': 'Febrile neutropenia - a golden-hour emergency',
   'howto.sepsis.why': 'After chemo the patient has almost no neutrophils, so an infection can race to septic shock. Empiric antibiotics within the hour are the one action that changes survival.',
-  'howto.sepsis.action': 'Watch the vitals slide toward shock. Send cultures, start broad-spectrum IV antibiotics fast, give fluids for the pressure and oxygen for the sats, and escalate if it tips.',
-  'howto.sepsis.goal': 'Pull all four vitals back from the brink - antibiotics first, and do not wait for the workup.',
+  'howto.sepsis.action': 'Run the room: pick a supply up at its station (E) and carry it to the bedside to give it (E). One pair of hands - the vitals slide while you move. Antibiotics are across the room on purpose.',
+  'howto.sepsis.goal': 'Complete the Sepsis Six - cultures + lactate, antibiotics + fluids + oxygen, and pressors once the pressure will not hold on fluids alone - and steady every vital. Antibiotics first; do not delay them for the workup.',
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
   'relapse.title': 'PATIENT ROOM 2 · RELAPSE',
@@ -442,6 +442,14 @@ export const en = {
   'sepsis.abxDone': 'antibiotics already running',
   'sepsis.cxDone': 'cultures already sent',
   'sepsis.pressorsOn': 'pressors already running',
+  // Sepsis Six checklist (the win needs the whole bundle, not just stable vitals)
+  'sepsis.sixTitle': 'SEPSIS SIX',
+  'sepsis.sixCultures': 'Blood cultures',
+  'sepsis.sixLactate': 'Serum lactate',
+  'sepsis.sixAbx': 'IV antibiotics',
+  'sepsis.sixFluids': 'IV fluids',
+  'sepsis.sixOxygen': 'Oxygen',
+  'sepsis.sixPressors': 'Pressors (if refractory)',
   // reassessment reads (what to do next)
   'sepsis.readAbx': 'antibiotics still not running - top priority',
   'sepsis.readBp': 'pressure low - fluids first, then pressors if refractory',
@@ -453,7 +461,7 @@ export const en = {
   'sepsis.winTag': 'HANDOVER NOTE',
   'sepsis.winTitle': 'Septic shock averted',
   'sepsis.winBody':
-    'Empiric broad-spectrum antibiotics reached Arun at {min} min - inside the golden hour - and every vital pulled back from the brink. In febrile neutropenia the first antibiotic dose within 60 minutes is the single action that changes survival. Cultures, lactate, fluids and oxygen all matter, but none of them may delay that dose - and fluids are titrated, not poured.',
+    'You ran the full Sepsis Six and empiric broad-spectrum antibiotics reached Arun at {min} min - inside the golden hour. Cultures before antibiotics, lactate to read the perfusion, fluids titrated (not poured) and then pressors when the pressure would not hold on fluids alone, oxygen for the sats. In febrile neutropenia the first antibiotic dose within 60 minutes is the single action that changes survival - but none of the bundle may delay that dose.',
   'sepsis.flashWin': 'Sepsis: antibiotics in at {min} min - shock averted. ✓',
   // lose
   'sepsis.loseTitle': 'Septic shock',

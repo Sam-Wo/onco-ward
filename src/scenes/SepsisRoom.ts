@@ -28,7 +28,13 @@ type EvKind = 'desat' | 'hypo' | 'rigor'
 // ---- tuning (severity normalized 0 = healthy .. 1 = septic shock) - ported from the dashboard version ----
 const MIN_PER_SEC = 0.6 // game-minutes per real second (a touch slower - you spend time running now)
 const START: Record<VKey, number> = { temp: 0.3, hr: 0.28, bp: 0.32, spo2: 0.26 }
-const BASE: Record<VKey, number> = { temp: 0.022, bp: 0.024, spo2: 0.017, hr: 0 }
+const BASE: Record<VKey, number> = { temp: 0.022, bp: 0.03, spo2: 0.02, hr: 0 }
+// Distributive (septic) shock: a persistent hypotensive driver that does NOT resolve the instant antibiotics
+// go in - source control lags. Fluid boluses only BRIDGE it (they fade), so holding BP through the window
+// needs PRESSORS. It lifts once antibiotics have been running for SHOCK_RESOLVE seconds.
+const SHOCK_BP = 0.048
+const SHOCK_RESOLVE = 8 // s after antibiotics before the distributive shock lifts
+const REFRACTORY_SEV = 0.5 // bp this low despite a fluid challenge = fluid-refractory shock (needs pressors)
 const INF_FLOOR = 0.1
 const INF_CRISIS = 1.5
 const ABX_CLEAR = 0.34
@@ -113,8 +119,10 @@ export default class SepsisRoom extends Phaser.Scene {
   private labsDone = false
   private abxGiven = false
   private abxTimeMin = 0
+  private abxAt = 0 // elapsed (real s) when antibiotics were hung - the distributive shock lifts SHOCK_RESOLVE later
   private o2Level = 0
   private vasoOn = false
+  private sawRefractory = false // BP went fluid-refractory at some point -> pressors are required to win
   private fluidBoluses = 0
   private fluidRec = 0
   private fluidLoad = 0
@@ -132,6 +140,7 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private vitals: Vital[] = []
   private stations: StationObj[] = []
+  private checkRows: { key: string; txt: Phaser.GameObjects.Text; label: string }[] = []
 
   // actors
   private doc!: Phaser.Physics.Arcade.Sprite
@@ -168,7 +177,9 @@ export default class SepsisRoom extends Phaser.Scene {
     this.alarmT = 0
     this.infF = 1
     this.culturesDone = this.culturesBeforeAbx = this.labsDone = this.abxGiven = this.vasoOn = false
+    this.sawRefractory = false
     this.abxTimeMin = 0
+    this.abxAt = 0
     this.o2Level = 0
     this.fluidBoluses = 0
     this.fluidRec = 0
@@ -200,6 +211,7 @@ export default class SepsisRoom extends Phaser.Scene {
     this.buildBed()
     this.buildMonitor()
     this.buildClockStrip()
+    this.buildChecklist()
     this.buildStations()
     this.buildDoctor()
     this.buildHud()
@@ -265,6 +277,43 @@ export default class SepsisRoom extends Phaser.Scene {
     // antibiotics status (top-right)
     this.add.rectangle(GAME_W - 214, y, 214, 30, PAL.ink, 0.88).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(20)
     this.abxStatusTxt = this.add.text(GAME_W - 12, y + 15, t('sepsis.abxNotGiven'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.bad) }).setOrigin(1, 0.5).setDepth(21)
+  }
+
+  // ---- Sepsis Six checklist (what the win still needs) ----
+  private buildChecklist(): void {
+    const x = 14
+    const y = 90
+    this.add.rectangle(x, y, 176, 138, PAL.ink, 0.82).setOrigin(0).setDepth(20).setStrokeStyle(1, PAL.line)
+    label(this, x + 10, y + 12, t('sepsis.sixTitle'), 10, PAL.antigen, 0).setDepth(21)
+    const items: [string, string][] = [
+      ['cultures', t('sepsis.sixCultures')],
+      ['labs', t('sepsis.sixLactate')],
+      ['abx', t('sepsis.sixAbx')],
+      ['fluids', t('sepsis.sixFluids')],
+      ['oxygen', t('sepsis.sixOxygen')],
+      ['pressors', t('sepsis.sixPressors')],
+    ]
+    items.forEach(([key, lbl], i) => {
+      const txt = this.add.text(x + 10, y + 30 + i * 17, `○  ${lbl}`, { fontFamily: FONT, fontSize: '10.5px', color: css(PAL.muted) }).setDepth(21)
+      this.checkRows.push({ key, txt, label: lbl })
+    })
+  }
+
+  private renderChecklist(): void {
+    const st: Record<string, { done: boolean; needed: boolean }> = {
+      cultures: { done: this.culturesDone, needed: true },
+      labs: { done: this.labsDone, needed: true },
+      abx: { done: this.abxGiven, needed: true },
+      fluids: { done: this.fluidBoluses >= 1, needed: true },
+      oxygen: { done: this.o2Level >= 1, needed: true },
+      pressors: { done: this.vasoOn, needed: this.sawRefractory },
+    }
+    for (const r of this.checkRows) {
+      const s = st[r.key]
+      const mark = s.done ? '✓' : s.needed ? '○' : '·'
+      const col = s.done ? PAL.good : s.needed ? PAL.cream : PAL.muted
+      r.txt.setText(`${mark}  ${r.label}`).setColor(css(col))
+    }
   }
 
   // ---- supply stations ----
@@ -399,6 +448,7 @@ export default class SepsisRoom extends Phaser.Scene {
       case 'abx':
         this.abxGiven = true
         this.abxTimeMin = Math.max(1, Math.round(this.elapsedMin()))
+        this.abxAt = this.elapsed
         Audio.sfx('bind')
         this.cameras.main.flash(140, 40, 90, 70)
         this.abxStatusTxt.setText(t('sepsis.abxGivenAt', { min: this.abxTimeMin })).setColor(css(PAL.good))
@@ -558,14 +608,18 @@ export default class SepsisRoom extends Phaser.Scene {
 
     const edema = Math.max(0, this.fluidLoad - OVERLOAD_KNEE) * OVERLOAD_RATE * Math.max(0.3, 1 - this.o2Level * 0.25)
     const vaso = this.vasoOn ? VASO_BP * (this.fluidBoluses >= 2 ? 1 : VASO_EARLY) : 0
+    // distributive shock persists until antibiotics have had SHOCK_RESOLVE seconds of source control
+    const shock = !this.abxGiven || this.elapsed - this.abxAt < SHOCK_RESOLVE ? SHOCK_BP : 0
 
     temp.sev += (BASE.temp * this.infF - (this.abxGiven ? ABX_FEVER : 0)) * dt
-    bp.sev += (BASE.bp * this.infF - this.fluidRec - vaso) * dt
+    bp.sev += (BASE.bp * this.infF + shock - this.fluidRec - vaso) * dt
     spo2.sev += (BASE.spo2 * this.infF + edema - this.o2Level * O2_REC) * dt
     const hrTarget = Phaser.Math.Clamp(0.1 + 0.5 * bp.sev + 0.45 * temp.sev, 0, 1.2)
     hr.sev += (hrTarget - hr.sev) * Math.min(1, dt * HR_RATE)
 
     for (const v of this.vitals) v.sev = Phaser.Math.Clamp(v.sev, 0, 1.06)
+    // once BP is severe DESPITE a fluid challenge, the shock is fluid-refractory - only pressors will hold it
+    if (bp.sev >= REFRACTORY_SEV && this.fluidBoluses >= 2 && !this.vasoOn) this.sawRefractory = true
     if (!this.labsDone) this.lactate = this.currentLactate()
 
     for (const v of this.vitals) {
@@ -586,7 +640,8 @@ export default class SepsisRoom extends Phaser.Scene {
       this.alarmT = 0
     }
 
-    if (this.abxGiven && this.vitals.every((v) => v.sev < STABLE)) {
+    // WIN requires the full Sepsis Six bundle done AND every vital held below the stable line.
+    if (this.bundleComplete() && this.vitals.every((v) => v.sev < STABLE)) {
       this.stableT += dt
       if (this.stableT >= WIN_HOLD) this.win()
     } else {
@@ -594,10 +649,18 @@ export default class SepsisRoom extends Phaser.Scene {
     }
   }
 
+  // The Sepsis Six: give (antibiotics, fluids, oxygen) + take (cultures, lactate), and pressors once the
+  // shock is fluid-refractory. Cultures + lactate don't move a vital, so they only "matter" via this gate -
+  // which is the point: you are not done until the whole bundle is done.
+  private bundleComplete(): boolean {
+    return this.abxGiven && this.culturesDone && this.labsDone && this.fluidBoluses >= 1 && this.o2Level >= 1 && (!this.sawRefractory || this.vasoOn)
+  }
+
   // ---- rendering ----
   private renderAll(): void {
     this.renderMonitor()
     this.renderClock()
+    this.renderChecklist()
     this.renderStations()
     this.renderDoctor()
     this.renderArun()
