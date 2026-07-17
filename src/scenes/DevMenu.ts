@@ -13,11 +13,13 @@ const MINIGAMES: [string, string][] = [
   ['Case 1 · mAb (ADCC)', 'MabRoom'],
   ['Case 1 · ADC', 'AdcRoom'],
   ['Case 2 · CAR-T', 'CarTRoom'],
+  ['Case 2 · BiTE', 'BiteRoom'],
   ['Case 3 · Checkpoint', 'CheckpointRoom'],
   ['Case 4 · Chemo', 'ChemoRoom'],
   ['Case 5 · RLT', 'RltRoom'],
   ['Case 6 · Surgery', 'SurgeryRoom'],
   ['Case 7 · Radiation', 'RadiationRoom'],
+  ['Case 8 · TKI', 'TkiRoom'],
   ['Emergency · Sepsis', 'SepsisRoom'],
   ['Nightshift · Terrace', 'TerraceScene'],
   ['Colleague · Cafeteria', 'CantinaScene'],
@@ -59,7 +61,7 @@ export default class DevMenu extends Phaser.Scene {
     this.add.text(GAME_W - 10, 8, `dev · ${VERSION}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0)
 
     this.section('MINIGAMES', 92)
-    this.grid(MINIGAMES, 108, 4, 218, 42, (k) => this.launchScene(k))
+    this.grid(MINIGAMES, 108, 5, 168, 42, (k) => this.launchScene(k))
 
     this.section('ROOMS', 264)
     this.grid(ROOMS, 280, 3, 180, 42, (k) => this.launchScene(k))

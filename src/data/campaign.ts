@@ -87,7 +87,7 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'RltRoom',
     color: 0xe0674f,
     ready: true,
-    admitDay: 3,
+    admitDay: 2, // a fresh Day-2 case, so Dana's ADC + Milo's BiTE re-present amid new patients (not alone)
   },
   {
     id: 'sarcoma_surgery',
@@ -123,7 +123,7 @@ export const CAMPAIGN: CaseDef[] = [
     entryScene: 'TkiRoom',
     color: 0xa77bd6,
     ready: true,
-    admitDay: 4, // finale; the T315I second act is internal to TkiRoom, not campaign-level
+    admitDay: 3, // finale case, but shares the last day with Mara + Tomas so it isn't a lone bed
   },
 ]
 
