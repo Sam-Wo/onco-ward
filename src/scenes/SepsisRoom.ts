@@ -1,13 +1,13 @@
 // Febrile-neutropenic sepsis EMERGENCY - "frantic bedside". Arun is neutropenic after chemo and spikes a
 // fever overnight -> febrile neutropenia. You RUN a single-bed resus room and work the Sepsis Six against
-// the golden-hour clock. The clinical model (fluid/pressor titration, source control) is a sim; the input
-// is spatial AND differentiated - each intervention is its OWN bedside micro-action, not the same fetch:
-//   • OXYGEN   - TAP to step the flowmeter up (nasal -> mask -> high-flow).
-//   • CULTURES - a STEADY HOLD to draw blood (take them before antibiotics).
-//   • LACTATE  - a STEADY HOLD to draw + run the gas; it reveals a NUMBER (how deep the shock is).
-//   • FLUIDS   - HOLD to run a bolus; a gauge fills; let go in the GREEN zone. Overfill floods the lungs.
-//   • PRESSORS - HOLD to bring the noradrenaline rate up onto its target band; sustained BP support.
-//   • ANTIBIOTICS - the hero: a longer HOLD at the drug cabinet to draw up + hang. Across the room on purpose.
+// the golden-hour clock. The clinical model is a sim; the input is spatial AND each intervention is its
+// OWN distinct micro-mechanic (not the same hold six times):
+//   • OXYGEN     - TAP to step the flowmeter up (nasal -> mask -> high-flow).
+//   • ANTIBIOTICS- a 2-STEP RUSH: spike the bag (tap), then prime the line (hold). The hero, far cabinet.
+//   • FLUIDS     - STOP-THE-BAR: a bar shoots up; tap to stop it in the GREEN (good bolus). Overshoot floods.
+//   • CULTURES   - STEADY-HAND: hold to draw, steer A/D to keep the needle in the vein; jitter contaminates.
+//   • LACTATE    - a quick HOLD to draw + run the gas; it reveals a NUMBER (how deep the shock is).
+//   • PRESSORS   - a live BALANCE: tap to raise the noradrenaline rate (it decays); hold BP in the green band.
 //   WIN: the whole Sepsis Six done + every vital held. LOSE: a vital hits shock.
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
@@ -21,7 +21,7 @@ import { t } from '../i18n'
 type VKey = 'temp' | 'hr' | 'bp' | 'spo2'
 type TaskKind = 'cultures' | 'abx' | 'fluids' | 'oxygen' | 'labs' | 'escalate'
 type EvKind = 'desat' | 'hypo' | 'rigor'
-type ActType = 'tap' | 'hold' | 'target' // the micro-action verb a station uses
+type ActType = 'tap' | 'hold' | 'steady' | 'stopbar' | 'balance' | 'sequence'
 
 // ---- tuning (severity normalized 0 = healthy .. 1 = septic shock) ----
 const MIN_PER_SEC = 0.5
@@ -55,31 +55,39 @@ const EV_KICK = 0.11
 // ---- movement / interaction ----
 const CHAR_H = 100
 const SPEED = 225
-const REACH = 58 // how close you must stand to a station to work it
+const REACH = 58
 
-// The bed + Arun sit on the painted bed (upper-centre of bg_sepsis); the doctor works from the floor band.
+// per-mechanic tuning
+const STOP_RATE = 1.2 // fluids bar rises at this /s; tap to stop
+const STOP_GREEN: [number, number] = [0.55, 0.9] // good-bolus window
+const STEADY_ZONE = 0.4 // cultures: |needle| under this = in the vein (drawing)
+const STEADY_DRIFT = 1.35 // needle wander speed
+const STEADY_STEER = 1.7 // A/D correction speed
+const BAL_BUMP = 0.16 // pressors: each tap raises the rate this much
+const BAL_DECAY = 0.3 // the rate bleeds off this /s
+const BAL_BAND: [number, number] = [0.45, 0.75] // hold the needle in here
+const BAL_LOCK = 1.5 // s in-band to lock the pressor in
+
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 58, w: 200, h: 150 }
 const FLOOR = { x: 112, y: 338, w: 748, h: 168 }
 
-// Per-station micro-action spec. `at` is the FLOOR spot the doctor stands on (in front of the painted
-// furniture). `type` is the verb; `dur` is the hold time (hold/target). `icon` marks the pad.
 interface StationSpec {
   kind: TaskKind
   x: number
   y: number
   type: ActType
-  dur: number
+  dur: number // hold time for hold / steady / the prime step of sequence
   icon: string
   color: number
 }
 const STATIONS: StationSpec[] = [
-  { kind: 'abx', x: 176, y: 352, type: 'hold', dur: 1.5, icon: '💊', color: PAL.scrub }, // drug cabinet (far, the hero)
-  { kind: 'cultures', x: 452, y: 360, type: 'hold', dur: 1.0, icon: '🧪', color: PAL.nk }, // draw at the bedside
-  { kind: 'fluids', x: 632, y: 356, type: 'target', dur: 1.5, icon: '💧', color: PAL.antibody }, // IV pole
-  { kind: 'oxygen', x: 690, y: 366, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen }, // O2 cylinder
-  { kind: 'labs', x: 828, y: 352, type: 'hold', dur: 1.0, icon: '🩸', color: PAL.warn }, // lab bench / gas
-  { kind: 'escalate', x: 150, y: 462, type: 'target', dur: 1.6, icon: '⚡', color: PAL.bad }, // crash cart / pump
+  { kind: 'abx', x: 176, y: 352, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub },
+  { kind: 'cultures', x: 452, y: 360, type: 'steady', dur: 1.5, icon: '🧪', color: PAL.nk },
+  { kind: 'fluids', x: 632, y: 356, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody },
+  { kind: 'oxygen', x: 690, y: 366, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen },
+  { kind: 'labs', x: 828, y: 352, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn },
+  { kind: 'escalate', x: 150, y: 462, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad },
 ]
 
 interface Vital {
@@ -96,6 +104,18 @@ interface StationObj extends StationSpec {
   badge: Phaser.GameObjects.Text
 }
 
+// The in-progress micro-action. Fields are reused per type: t=fill/prime timer, val=bar/rate needle,
+// lockT=balance in-band timer, marker=steady needle position, phase=sequence step (0 spike, 1 prime).
+interface ActState {
+  st: StationObj
+  t: number
+  val: number
+  lockT: number
+  marker: number
+  wob: number
+  phase: number
+}
+
 export default class SepsisRoom extends Phaser.Scene {
   private launch: LaunchData = {}
   private playing = false
@@ -105,7 +125,6 @@ export default class SepsisRoom extends Phaser.Scene {
   private alarmT = 0
   private infF = 1
 
-  // interventions
   private culturesDone = false
   private culturesBeforeAbx = false
   private labsDone = false
@@ -120,31 +139,27 @@ export default class SepsisRoom extends Phaser.Scene {
   private fluidLoad = 0
   private lactate = 0
 
-  // deterioration events
   private evTimer = EV_FIRST
   private evKind: EvKind | null = null
   private evT = 0
 
-  // active micro-action (the differentiated verb in progress)
-  private act: { st: StationObj; t: number } | null = null
+  private act: ActState | null = null
 
   private vitals: Vital[] = []
   private stations: StationObj[] = []
   private checkRows: { key: string; txt: Phaser.GameObjects.Text; label: string }[] = []
 
-  // actors
   private doc!: Phaser.Physics.Arcade.Sprite
   private docScale = 1
   private arunHead!: Phaser.GameObjects.Arc
   private arun!: Phaser.GameObjects.Container
-  private actG!: Phaser.GameObjects.Graphics // the micro-action gauge around the doctor
+  private actG!: Phaser.GameObjects.Graphics
+  private actTxt!: Phaser.GameObjects.Text
 
-  // input
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private keyWASD!: Record<string, Phaser.Input.Keyboard.Key>
   private keyE!: Phaser.Input.Keyboard.Key
 
-  // HUD
   private clockTxt!: Phaser.GameObjects.Text
   private ghFill!: Phaser.GameObjects.Rectangle
   private ghW = 300
@@ -186,7 +201,7 @@ export default class SepsisRoom extends Phaser.Scene {
 
     if (this.textures.exists('bg_sepsis')) {
       this.add.image(0, 0, 'bg_sepsis').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
-      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a1730, 0.5).setOrigin(0).setDepth(-9) // night wash
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a1730, 0.5).setOrigin(0).setDepth(-9)
     } else {
       this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     }
@@ -212,10 +227,9 @@ export default class SepsisRoom extends Phaser.Scene {
     Audio.sfx('alarm')
   }
 
-  // ---- Arun on the painted bed (head on the pillow, flushing as he deteriorates) ----
   private buildArun(): void {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
-    const body = this.add.ellipse(0, 26, 92, 74, PAL.panelHi, 0.55).setStrokeStyle(1, PAL.line, 0.5) // covered form on the bed
+    const body = this.add.ellipse(0, 26, 92, 74, PAL.panelHi, 0.55).setStrokeStyle(1, PAL.line, 0.5)
     const head = this.add.circle(0, -20, 17, 0xd9a679).setStrokeStyle(2, PAL.line)
     const hair = this.add.ellipse(0, -30, 30, 16, 0x2a2018)
     const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
@@ -225,7 +239,6 @@ export default class SepsisRoom extends Phaser.Scene {
     this.tweens.add({ targets: c, scaleY: { from: 1, to: 1.012 }, duration: 2000, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
   }
 
-  // ---- bedside vitals monitor ----
   private buildMonitor(): void {
     this.add.rectangle(MON.x, MON.y, MON.w, MON.h, PAL.ink, 0.92).setOrigin(0).setDepth(20).setStrokeStyle(2, PAL.line)
     label(this, MON.x + 10, MON.y + 12, t('sepsis.vitalsTitle'), 10, PAL.antigen, 0).setDepth(21)
@@ -332,6 +345,7 @@ export default class SepsisRoom extends Phaser.Scene {
     else body.setSize(16, 12).setOffset(16, 42)
     this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
     this.actG = this.add.graphics().setDepth(12)
+    this.actTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(13).setVisible(false)
   }
 
   private buildHud(): void {
@@ -343,18 +357,7 @@ export default class SepsisRoom extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys()
     this.keyWASD = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
     this.keyE = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
-    // START an action on the key-down EVENT (robust even for a very fast tap); hold/target then continue
-    // while the key stays down (polled in updateAction).
     this.keyE.on('down', () => this.onEDown())
-  }
-
-  private onEDown(): void {
-    if (!this.playing || this.done || this.act) return
-    const near = this.nearestStation()
-    if (!near) return
-    if (!this.canStart(near.kind)) return void this.flash(this.doc.x, this.doc.y - 70, t('sepsis.busyNudge'), PAL.muted)
-    if (near.type === 'tap') this.tapStart(near)
-    else this.act = { st: near, t: 0 } // begin a hold / target action
   }
 
   // ---- interaction ----
@@ -379,56 +382,114 @@ export default class SepsisRoom extends Phaser.Scene {
     return true
   }
 
-  // TAP stations fire once on the key press; HOLD/TARGET run while E is held (see updateAction).
-  private tapStart(st: StationObj): void {
-    if (st.kind === 'oxygen') {
+  // E key-down: start an action, or feed the in-progress one its tap (stop the bar / bump the rate /
+  // spike the bag).
+  private onEDown(): void {
+    if (!this.playing || this.done) return
+    if (this.act) {
+      const a = this.act
+      if (a.st.type === 'stopbar') this.resolveStopbar()
+      else if (a.st.type === 'balance') a.val = Math.min(1, a.val + BAL_BUMP)
+      else if (a.st.type === 'sequence' && a.phase === 0) {
+        a.phase = 1 // bag spiked -> now prime the line (hold)
+        a.t = 0
+        Audio.sfx('click')
+      }
+      return
+    }
+    const near = this.nearestStation()
+    if (!near) return
+    if (!this.canStart(near.kind)) return void this.flash(this.doc.x, this.doc.y - 70, t('sepsis.busyNudge'), PAL.muted)
+    if (near.type === 'tap') {
       this.o2Level = Math.min(O2_MAX, this.o2Level + 1)
       Audio.sfx('click')
       this.flash(BED.x, BED.y - 34, t('sepsis.flashOxygen'), PAL.antibody)
-    }
-  }
-
-  // Continue an in-progress hold/target while E stays down; resolve on release or on walking off.
-  private updateAction(_dt: number): void {
-    if (!this.act) return
-    const st = this.act.st
-    if (!this.keyE.isDown || this.nearestStation() !== st) {
-      this.resolveAction(false) // released, or walked off -> release-point evaluated for TARGET; interrupted for HOLD
       return
     }
-    this.act.t += _dt
-    if (st.type === 'hold' && this.act.t >= st.dur) this.resolveAction(true)
+    this.act = { st: near, t: 0, val: near.type === 'balance' ? 0.5 : 0, lockT: 0, marker: 0, wob: 0, phase: 0 }
+    Audio.sfx('hover')
   }
 
-  // Resolve the in-progress hold/target action. `full` = a HOLD reached its duration.
-  private resolveAction(full: boolean): void {
-    const a = this.act
+  private cancelAct(msg?: string): void {
+    if (msg) this.flash(this.doc.x, this.doc.y - 70, msg, PAL.warn)
     this.act = null
+  }
+
+  // ---- per-mechanic update ----
+  private updateAction(dt: number): void {
+    const a = this.act
     if (!a) return
-    const st = a.st
-    if (st.type === 'hold') {
-      if (full) this.applyIntervention(st.kind)
-      else this.flash(this.doc.x, this.doc.y - 70, t('sepsis.interrupted'), PAL.warn) // let go too soon
-      return
-    }
-    // TARGET: the gauge is a.t / st.dur (0..1+). Green band is 0.55..0.9; overshoot past 0.9.
-    const g = a.t / st.dur
-    if (g < 0.4) {
-      this.flash(this.doc.x, this.doc.y - 70, t('sepsis.tooLittle'), PAL.warn)
-      return
-    }
-    if (st.kind === 'fluids') {
-      this.fluidBoluses++
-      this.fluidRec = Math.min(FLUID_CAP, this.fluidRec + FLUID_PULSE * Phaser.Math.Clamp(g, 0.4, 1))
-      this.fluidLoad += g > 0.9 ? 1.8 : 1 // holding into the red overfills -> extra pulmonary load
-      this.flash(BED.x, BED.y - 34, g > 0.9 ? t('sepsis.flashOverload') : t('sepsis.flashFluids'), g > 0.9 ? PAL.bad : PAL.antibody)
-    } else if (st.kind === 'escalate') {
-      this.vasoOn = true
-      this.flash(BED.x, BED.y - 34, t('sepsis.flashEscalate'), PAL.warn)
+    // walking off any station cancels the current action (except the instant stopbar/balance which the
+    // player may release E on) - actually all of them cancel if you leave reach.
+    if (this.nearestStation() !== a.st) return this.cancelAct()
+    switch (a.st.type) {
+      case 'hold': {
+        if (!this.keyE.isDown) return this.cancelAct(t('sepsis.interrupted'))
+        a.t += dt
+        if (a.t >= a.st.dur) {
+          this.applyIntervention(a.st.kind)
+          this.act = null
+        }
+        break
+      }
+      case 'steady': {
+        if (!this.keyE.isDown) return this.cancelAct(t('sepsis.interrupted'))
+        a.wob += dt
+        // the needle wanders on a slow wobble; steer with A/D to keep it centred
+        const wander = Math.sin(a.wob * 2.1) * STEADY_DRIFT + Math.sin(a.wob * 5.3) * STEADY_DRIFT * 0.4
+        const steer = (this.keyWASD.D.isDown || this.cursors.right.isDown ? 1 : 0) - (this.keyWASD.A.isDown || this.cursors.left.isDown ? 1 : 0)
+        a.marker = Phaser.Math.Clamp(a.marker + (wander - a.marker * 3) * dt * 0.6 + steer * STEADY_STEER * dt, -1, 1)
+        if (Math.abs(a.marker) < STEADY_ZONE) a.t += dt // only draws while in the vein
+        if (a.t >= a.st.dur) {
+          this.applyIntervention('cultures')
+          this.act = null
+        }
+        break
+      }
+      case 'stopbar': {
+        a.val += STOP_RATE * dt
+        if (a.val >= 1.25) this.resolveStopbar() // let it run off the top -> a miss (overload)
+        break
+      }
+      case 'balance': {
+        a.val = Math.max(0, a.val - BAL_DECAY * dt) // the rate bleeds off
+        const inBand = a.val >= BAL_BAND[0] && a.val <= BAL_BAND[1]
+        a.lockT = inBand ? a.lockT + dt : Math.max(0, a.lockT - dt * 0.6)
+        if (a.lockT >= BAL_LOCK) {
+          this.vasoOn = true
+          Audio.sfx('confirm')
+          this.flash(BED.x, BED.y - 34, t('sepsis.flashEscalate'), PAL.warn)
+          this.act = null
+        }
+        break
+      }
+      case 'sequence': {
+        // phase 0 waits for the spike tap (handled in onEDown); phase 1 primes only while E is held, but
+        // does NOT cancel on release (the spike tap briefly lifts E) - re-grip to keep priming.
+        if (a.phase === 1) {
+          if (this.keyE.isDown) a.t += dt
+          if (a.t >= a.st.dur) {
+            this.applyIntervention('abx')
+            this.act = null
+          }
+        }
+        break
+      }
     }
   }
 
-  // ---- intervention effects that aren't inline in resolveAction (draws + antibiotics) ----
+  private resolveStopbar(): void {
+    const a = this.act
+    if (!a) return
+    this.act = null
+    const g = a.val
+    this.fluidBoluses++
+    const over = g > STOP_GREEN[1]
+    this.fluidRec = Math.min(FLUID_CAP, this.fluidRec + FLUID_PULSE * Phaser.Math.Clamp(g, 0.35, 1))
+    this.fluidLoad += over ? 1.8 : 1
+    this.flash(BED.x, BED.y - 34, over ? t('sepsis.flashOverload') : t('sepsis.flashFluids'), over ? PAL.bad : PAL.antibody)
+  }
+
   private applyIntervention(kind: TaskKind): void {
     switch (kind) {
       case 'cultures':
@@ -456,7 +517,6 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private reassessRead(): string {
-    // the lactate read tells you the shock depth / whether pressors are coming
     if (this.lactate >= 4) return t('sepsis.readBp')
     if (this.get('spo2').sev >= 0.4) return t('sepsis.readSpo2')
     if (!this.abxGiven) return t('sepsis.readAbx')
@@ -493,7 +553,6 @@ export default class SepsisRoom extends Phaser.Scene {
     const b = this.doc.body as Phaser.Physics.Arcade.Body
     b.setVelocity(0)
     if (this.act) {
-      // frozen while working a micro-action
       if (this.anims.exists('player_walk') && this.doc.anims.isPlaying) {
         this.doc.anims.stop()
         this.doc.setFrame(0)
@@ -621,7 +680,7 @@ export default class SepsisRoom extends Phaser.Scene {
     this.renderClock()
     this.renderChecklist()
     this.renderStations()
-    this.renderDoctor()
+    this.renderAction()
     this.renderArun()
     this.renderPrompt()
   }
@@ -674,38 +733,73 @@ export default class SepsisRoom extends Phaser.Scene {
     }
   }
 
-  // The micro-action gauge around the doctor: a filling ring for HOLD, a ring with a GREEN target band
-  // for TARGET (fill into the band, release there).
-  private renderDoctor(): void {
+  // A small floating panel above the doctor, drawn per mechanic so each one LOOKS different.
+  private renderAction(): void {
     const g = this.actG
     g.clear()
-    if (!this.act) return
-    const st = this.act.st
+    this.actTxt.setVisible(false)
+    const a = this.act
+    if (!a) return
     const cx = this.doc.x
-    const cy = this.doc.y - CHAR_H / 2
-    const r = 22
-    const TAU = Math.PI * 2
-    if (st.type === 'target') {
-      // full grey ring + green target arc (0.55..0.9 of the sweep) + the filling needle
-      g.lineStyle(4, PAL.line, 0.5).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU)
-      g.strokePath()
-      g.lineStyle(4, PAL.good, 0.9).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2 + 0.55 * TAU, -Math.PI / 2 + 0.9 * TAU)
-      g.strokePath()
-      const gg = Phaser.Math.Clamp(this.act.t / st.dur, 0, 1)
-      g.lineStyle(4, gg > 0.9 ? PAL.bad : PAL.cream, 1).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + gg * TAU)
-      g.strokePath()
+    const cy = this.doc.y - CHAR_H - 6
+    const w = 84
+    const x0 = cx - w / 2
+    // backing chip
+    g.fillStyle(PAL.ink, 0.92).fillRoundedRect(x0 - 6, cy - 26, w + 12, 46, 4)
+    g.lineStyle(1, PAL.line, 0.8).strokeRoundedRect(x0 - 6, cy - 26, w + 12, 46, 4)
+
+    if (a.st.type === 'stopbar') {
+      // a rising bar with a green good-bolus window; tap to stop
+      g.fillStyle(PAL.panel, 1).fillRect(x0, cy - 6, w, 12)
+      g.fillStyle(PAL.good, 0.5).fillRect(x0 + w * STOP_GREEN[0], cy - 6, w * (STOP_GREEN[1] - STOP_GREEN[0]), 12)
+      const fx = x0 + Phaser.Math.Clamp(a.val, 0, 1) * w
+      g.fillStyle(a.val > STOP_GREEN[1] ? PAL.bad : PAL.cream, 1).fillRect(fx - 2, cy - 9, 4, 18)
+      this.setActTxt(cx, cy - 20, t('sepsis.mStop'))
+    } else if (a.st.type === 'balance') {
+      // vertical band gauge: keep the needle in the green, lock timer fills
+      const gx = x0 + 10
+      g.fillStyle(PAL.panel, 1).fillRect(gx, cy - 20, 10, 40)
+      g.fillStyle(PAL.good, 0.5).fillRect(gx, cy + 20 - 40 * BAL_BAND[1], 10, 40 * (BAL_BAND[1] - BAL_BAND[0]))
+      const ny = cy + 20 - 40 * Phaser.Math.Clamp(a.val, 0, 1)
+      g.fillStyle(PAL.cream, 1).fillRect(gx - 3, ny - 2, 16, 4)
+      // lock progress
+      g.fillStyle(PAL.line, 1).fillRect(gx + 22, cy - 20, 8, 40)
+      g.fillStyle(PAL.warn, 1).fillRect(gx + 22, cy + 20 - 40 * (a.lockT / BAL_LOCK), 8, 40 * (a.lockT / BAL_LOCK))
+      this.setActTxt(cx + 8, cy - 20, t('sepsis.mBalance'))
+    } else if (a.st.type === 'steady') {
+      // horizontal track with a centre safe-zone + the wandering needle + a draw-fill bar
+      g.fillStyle(PAL.panel, 1).fillRect(x0, cy - 8, w, 8)
+      g.fillStyle(PAL.good, 0.5).fillRect(cx - w * STEADY_ZONE / 2, cy - 8, w * STEADY_ZONE, 8)
+      const nx = cx + (a.marker / 2) * w
+      const inZone = Math.abs(a.marker) < STEADY_ZONE
+      g.fillStyle(inZone ? PAL.cream : PAL.bad, 1).fillRect(nx - 2, cy - 11, 4, 14)
+      g.fillStyle(PAL.nk, 1).fillRect(x0, cy + 6, (a.t / a.st.dur) * w, 5)
+      this.setActTxt(cx, cy - 20, t('sepsis.mSteady'))
+    } else if (a.st.type === 'sequence') {
+      if (a.phase === 0) {
+        g.fillStyle(PAL.scrub, 1).fillCircle(cx, cy, 8)
+        this.setActTxt(cx, cy - 20, t('sepsis.mSpike'))
+      } else {
+        g.fillStyle(PAL.good, 1).fillCircle(x0 + 8, cy, 6) // spike done
+        g.fillStyle(PAL.panel, 1).fillRect(x0 + 22, cy - 5, w - 30, 10)
+        g.fillStyle(PAL.scrub, 1).fillRect(x0 + 22, cy - 5, (w - 30) * (a.t / a.st.dur), 10)
+        this.setActTxt(cx + 6, cy - 20, t('sepsis.mPrime'))
+      }
     } else {
-      const frac = Phaser.Math.Clamp(this.act.t / st.dur, 0, 1)
+      // plain hold ring (lactate)
+      const r = 15
       g.lineStyle(4, PAL.line, 0.5).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU)
+      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2)
       g.strokePath()
-      g.lineStyle(4, st.color, 1).beginPath()
-      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + frac * TAU)
+      g.lineStyle(4, a.st.color, 1).beginPath()
+      g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (a.t / a.st.dur) * Math.PI * 2)
       g.strokePath()
+      this.setActTxt(cx, cy - 22, t('sepsis.mDraw'))
     }
+  }
+
+  private setActTxt(x: number, y: number, s: string): void {
+    this.actTxt.setText(s).setPosition(x, y).setVisible(true)
   }
 
   private renderArun(): void {
@@ -721,15 +815,21 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private renderPrompt(): void {
     if (this.done) return void this.promptTxt.setText('')
-    if (this.act) {
-      const st = this.act.st
-      this.promptTxt.setText(st.type === 'target' ? t('sepsis.holdTarget', { item: this.stationLabel(st.kind) }) : t('sepsis.holding', { item: this.stationLabel(st.kind) })).setColor(css(PAL.cream))
-      return
-    }
+    if (this.act) return void this.promptTxt.setText('')
     const near = this.nearestStation()
     if (!near) return void this.promptTxt.setText(t('sepsis.moveHint')).setColor(css(PAL.muted))
-    const verb = near.type === 'tap' ? t('sepsis.verbTap') : near.type === 'target' ? t('sepsis.verbHoldRelease') : t('sepsis.verbHold')
-    this.promptTxt.setText(t('sepsis.actHint', { verb, item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
+    this.promptTxt.setText(t('sepsis.actHint', { verb: this.verbFor(near.type), item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
+  }
+
+  private verbFor(type: ActType): string {
+    switch (type) {
+      case 'tap': return t('sepsis.verbTap')
+      case 'stopbar': return t('sepsis.verbStop')
+      case 'balance': return t('sepsis.verbBalance')
+      case 'steady': return t('sepsis.verbSteady')
+      case 'sequence': return t('sepsis.verbSequence')
+      default: return t('sepsis.verbHold')
+    }
   }
 
   // ---- end states ----
