@@ -21,6 +21,12 @@ import BrafMapk from '../systems/viz/BrafMapk'
 import AdcBystander from '../systems/viz/AdcBystander'
 import BiteBridge from '../systems/viz/BiteBridge'
 import TkiPocket from '../systems/viz/TkiPocket'
+import Angiogenesis from '../systems/viz/Angiogenesis'
+import ApoptosisEvasion from '../systems/viz/ApoptosisEvasion'
+import ReplicativeImmortality from '../systems/viz/ReplicativeImmortality'
+import Metastasis from '../systems/viz/Metastasis'
+import WarburgMetabolism from '../systems/viz/WarburgMetabolism'
+import GenomeInstability from '../systems/viz/GenomeInstability'
 import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
 import { GLOSSARY } from '../data/glossary'
 import { QUIZ } from '../data/quiz'
@@ -353,9 +359,13 @@ const GALLERY: GalleryItem[] = [
   },
 ]
 
-// ---- Cancer-mechanisms station: the animated MechPanel explainers (one per weaker case). ----
+// ---- Cancer-mechanisms station: the animated MechPanel explainers. Split into two tabs: the therapy/
+// driver mechanisms tied to each minigame, and the classical hallmarks of cancer (reference biology
+// that isn't a minigame but frames every case). Each unlocks with a case it genuinely connects to. ----
+type AnimGroup = 'therapy' | 'hallmark'
 interface AnimItem {
   key: string
+  group: AnimGroup
   case: string
   title: string
   sub: string
@@ -363,17 +373,25 @@ interface AnimItem {
   accent: number
   make: (s: Phaser.Scene, x: number, y: number, w: number, h: number) => MechPanel
 }
-// Ordered to follow the campaign, with each two-act case's pair kept adjacent (HER2 → ADC, CAR-T → BiTE).
+// THERAPIES & DRIVERS - ordered to follow the campaign, each two-act case's pair kept adjacent
+// (HER2 → ADC, CAR-T → BiTE). HALLMARKS - one per case, ordered by the case that unlocks it.
 const ANIM: AnimItem[] = [
-  { key: 'her2amp', case: 'her2_breast', title: 'HER2 amplification', sub: 'gene copies to receptors', accent: PAL.antibody, caption: 'Extra ERBB2 gene copies flood the surface with HER2 receptors (IHC 3+) - the target the antibody and the ADC both home in on.', make: (s, x, y, w, h) => new Her2Amp(s, x, y, w, h) },
-  { key: 'adc', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'guided payload + bystander', accent: PAL.antigen, caption: 'The antibody ferries a cytotoxic payload to HER2+ cells; once internalised it releases, and the freed drug also kills neighbouring HER2-low cells (the bystander effect).', make: (s, x, y, w, h) => new AdcBystander(s, x, y, w, h) },
-  { key: 'cart', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
-  { key: 'bite', case: 'bcell_all', title: 'Bispecific engager (BiTE)', sub: 'one arm T-cell, one arm blast', accent: PAL.nk, caption: 'A bispecific antibody bridges a T-cell (anti-CD3) to a CD19+ blast, forcing a synapse and lysis - then the freed T-cell moves on to the next (serial killing).', make: (s, x, y, w, h) => new BiteBridge(s, x, y, w, h) },
-  { key: 'brafmapk', case: 'melanoma_checkpoint', title: 'BRAF V600E', sub: 'the MAPK cascade, stuck on', accent: PAL.tumor, caption: 'A single V600E substitution locks BRAF in the "on" state, so the MAPK relay (RAS to MEK to ERK) drives the cell to divide with no signal to start.', make: (s, x, y, w, h) => new BrafMapk(s, x, y, w, h) },
-  { key: 'cellcycle', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumor and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
-  { key: 'theranostics', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
-  { key: 'tki', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'plug the ATP pocket', accent: PAL.good, caption: 'The TKI fills BCR-ABL\'s ATP pocket so the kinase cannot signal; the T315I gatekeeper mutation blocks it, and an allosteric (myristoyl-pocket) drug gets in past it.', make: (s, x, y, w, h) => new TkiPocket(s, x, y, w, h) },
-  { key: 'beams', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumor - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
+  { key: 'her2amp', group: 'therapy', case: 'her2_breast', title: 'HER2 amplification', sub: 'gene copies to receptors', accent: PAL.antibody, caption: 'Extra ERBB2 gene copies flood the surface with HER2 receptors (IHC 3+) - the target the antibody and the ADC both home in on.', make: (s, x, y, w, h) => new Her2Amp(s, x, y, w, h) },
+  { key: 'adc', group: 'therapy', case: 'her2_breast', title: 'Antibody-drug conjugate', sub: 'guided payload + bystander', accent: PAL.antigen, caption: 'The antibody ferries a cytotoxic payload to HER2+ cells; once internalised it releases, and the freed drug also kills neighbouring HER2-low cells (the bystander effect).', make: (s, x, y, w, h) => new AdcBystander(s, x, y, w, h) },
+  { key: 'cart', group: 'therapy', case: 'bcell_all', title: 'CAR-T cells', sub: 'the engineered receptor', accent: PAL.scrub, caption: 'How the CAR is built (scFv → costim → CD3ζ) and why it kills CD19+ cells directly, without MHC.', make: (s, x, y, w, h) => new CarTConstruct(s, x, y, w, h) },
+  { key: 'bite', group: 'therapy', case: 'bcell_all', title: 'Bispecific engager (BiTE)', sub: 'one arm T-cell, one arm blast', accent: PAL.nk, caption: 'A bispecific antibody bridges a T-cell (anti-CD3) to a CD19+ blast, forcing a synapse and lysis - then the freed T-cell moves on to the next (serial killing).', make: (s, x, y, w, h) => new BiteBridge(s, x, y, w, h) },
+  { key: 'brafmapk', group: 'therapy', case: 'melanoma_checkpoint', title: 'BRAF V600E', sub: 'the MAPK cascade, stuck on', accent: PAL.tumor, caption: 'A single V600E substitution locks BRAF in the "on" state, so the MAPK relay (RAS to MEK to ERK) drives the cell to divide with no signal to start.', make: (s, x, y, w, h) => new BrafMapk(s, x, y, w, h) },
+  { key: 'cellcycle', group: 'therapy', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'the cell cycle', accent: PAL.decoyA, caption: 'Antimetabolites strike cells in S-phase - tumor and fast-turnover healthy tissue alike; efflux pumps drive resistance.', make: (s, x, y, w, h) => new CellCycle(s, x, y, w, h) },
+  { key: 'theranostics', group: 'therapy', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'image, then irradiate', accent: PAL.warn, caption: 'The same DOTATATE peptide images the SSTR2 target (Ga-68) then treats it (Lu-177); β-crossfire covers low-receptor cells; kidneys are dose-limiting.', make: (s, x, y, w, h) => new Theranostics(s, x, y, w, h) },
+  { key: 'tki', group: 'therapy', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'plug the ATP pocket', accent: PAL.good, caption: 'The TKI fills BCR-ABL\'s ATP pocket so the kinase cannot signal; the T315I gatekeeper mutation blocks it, and an allosteric (myristoyl-pocket) drug gets in past it.', make: (s, x, y, w, h) => new TkiPocket(s, x, y, w, h) },
+  { key: 'beams', group: 'therapy', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'crossed beams', accent: PAL.bad, caption: 'Many beams cross-fire on the tumor - high dose at the target, low dose through any one organ; fractionation lets the hypoxic core reoxygenate.', make: (s, x, y, w, h) => new BeamConvergence(s, x, y, w, h) },
+
+  { key: 'genome', group: 'hallmark', case: 'her2_breast', title: 'Genome instability', sub: 'the mutator phenotype', accent: PAL.nk, caption: 'Defective DNA repair lets mutations accumulate unchecked - the enabling "mutator phenotype" behind every other hallmark, and behind the copy-number amplification that creates a HER2+ tumor.', make: (s, x, y, w, h) => new GenomeInstability(s, x, y, w, h) },
+  { key: 'apoptosis', group: 'hallmark', case: 'bcell_all', title: 'Evading apoptosis', sub: 'the BCL-2 death switch', accent: PAL.decoyB, caption: 'Tumor cells over-express BCL-2 to hold the mitochondrial death switch shut; a BH3-mimetic displaces it and lets programmed cell death run - the basis of venetoclax in leukaemia.', make: (s, x, y, w, h) => new ApoptosisEvasion(s, x, y, w, h) },
+  { key: 'metastasis', group: 'hallmark', case: 'melanoma_checkpoint', title: 'Invasion & metastasis', sub: 'losing anchorage, spreading', accent: PAL.warn, caption: 'Cells lose adhesion (E-cadherin down), invade through basement membrane, travel the circulation and seed a distant organ - the step behind most cancer death, and why melanoma is staged so carefully.', make: (s, x, y, w, h) => new Metastasis(s, x, y, w, h) },
+  { key: 'angiogenesis', group: 'hallmark', case: 'crc_hcc', title: 'Inducing angiogenesis', sub: 'the VEGF blood supply', accent: PAL.bad, caption: 'A hypoxic tumor secretes VEGF to grow its own leaky blood supply; anti-VEGF therapy (bevacizumab in bowel cancer, TKIs in liver cancer) prunes those vessels back.', make: (s, x, y, w, h) => new Angiogenesis(s, x, y, w, h) },
+  { key: 'immortality', group: 'hallmark', case: 'sarcoma_surgery', title: 'Replicative immortality', sub: 'telomeres & telomerase', accent: PAL.antibody, caption: 'Normal cells count divisions by shortening telomeres (the Hayflick limit); tumors switch telomere maintenance back on - telomerase, or the ALT pathway that sarcomas favour - to divide without limit.', make: (s, x, y, w, h) => new ReplicativeImmortality(s, x, y, w, h) },
+  { key: 'warburg', group: 'hallmark', case: 'pancreatic_rt', title: 'Deregulated metabolism', sub: 'the Warburg effect', accent: PAL.decoyA, caption: 'Even with oxygen to spare, tumor cells run glycolysis hot (aerobic glycolysis) for fast building blocks - the sugar-avidity an FDG-PET lights up.', make: (s, x, y, w, h) => new WarburgMetabolism(s, x, y, w, h) },
 ]
 
 // One rendered answer option in the Diagnostic Quiz - kept so it can be recolored on answer.
@@ -391,7 +409,7 @@ const STATION_META: Record<Exclude<Station, 'quiz'>, { emoji: string; title: str
   mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS - how each therapy works', accent: PAL.scrub },
   papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS - the landmark trials behind each therapy', accent: PAL.antibody },
   glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY - plain-English definitions', accent: PAL.nk },
-  anim: { emoji: '🧬', title: 'Animations', sub: 'animated explainers', head: 'ANIMATIONS - watch how each therapy works', accent: PAL.tumor },
+  anim: { emoji: '🧬', title: 'Animations', sub: 'animated explainers', head: 'ANIMATIONS - mechanisms of cancer & therapy', accent: PAL.tumor },
   img: { emoji: '🔬', title: 'Scans & Slides', sub: 'histology & imaging', head: 'SCANS & SLIDES - the diagnostic pictures', accent: PAL.antigen },
   sim: { emoji: '🖥️', title: 'Simulator', sub: 'replay any minigame', head: 'SIMULATOR - play any mechanism (practice)', accent: PAL.good },
 }
@@ -405,6 +423,7 @@ export default class LibraryRoom extends Phaser.Scene {
   private glossaryPage = 0
   private glossaryTiles: Phaser.GameObjects.GameObject[] = []
   private animPage = 0
+  private animGroup: AnimGroup = 'therapy'
   private animTiles: Phaser.GameObjects.GameObject[] = []
   private station?: Station
   private activePanel?: MechPanel
@@ -1087,47 +1106,87 @@ export default class LibraryRoom extends Phaser.Scene {
   }
 
   // ---- Cancer-mechanisms station: paginated 2×2 tiles (kept tall + readable however many exist) that
-  // open a full-screen animated panel. Prev/Next appear only once there is more than one page. ----
+  // open a full-screen animated panel. Two tabs - therapy/driver mechanisms and the hallmarks of cancer -
+  // filter the set; Prev/Next appear only once the active tab has more than one page. ----
   private static readonly ANIM_PER_PAGE = 4 // 2 cols × 2 rows
 
+  private animList(): AnimItem[] {
+    return ANIM.filter((a) => a.group === this.animGroup)
+  }
+
   private buildAnimGrid(objs: Phaser.GameObjects.GameObject[]): void {
-    this.animPage = 0
+    this.animPage = 0 // group is preserved across panel views (field default 'therapy' on first open)
     this.animTiles = []
-    const pages = Math.max(1, Math.ceil(ANIM.length / LibraryRoom.ANIM_PER_PAGE))
 
     // Pager sits on the right half, clear of the shared '‹ Library' back button (centred at x=328).
     const pageLbl = label(this, 695, 512, '', 12, PAL.muted).setDepth(20)
-    const prev = new Button(this, { x: 590, y: 512, w: 96, h: 34, label: '‹ Prev', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(-1, pages, pageLbl, prev, next) }).setDepth(20)
-    const next = new Button(this, { x: 800, y: 512, w: 96, h: 34, label: 'Next ›', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(1, pages, pageLbl, prev, next) }).setDepth(20)
+    const prev = new Button(this, { x: 590, y: 512, w: 96, h: 34, label: '‹ Prev', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(-1, pageLbl, prev, next) }).setDepth(20)
+    const next = new Button(this, { x: 800, y: 512, w: 96, h: 34, label: 'Next ›', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.turnAnim(1, pageLbl, prev, next) }).setDepth(20)
     objs.push(pageLbl, prev, next)
-    if (pages === 1) {
-      prev.setVisible(false)
-      next.setVisible(false)
-      pageLbl.setVisible(false)
-    }
-    this.renderAnimPage(pages, pageLbl, prev, next)
+
+    // Two-segment tab toggle, centred just under the header. The active tab reads in its group accent.
+    const tabs: { g: AnimGroup; label: string; accent: number }[] = [
+      { g: 'therapy', label: 'Therapies & drivers', accent: PAL.good },
+      { g: 'hallmark', label: 'Hallmarks of cancer', accent: PAL.tumor },
+    ]
+    const tw = 214
+    const gap = 8
+    const totalW = tabs.length * tw + (tabs.length - 1) * gap
+    const x0 = GAME_W / 2 - totalW / 2
+    // Opaque backing so the active tab's translucent accent fill sits on dark ink, not the painted room.
+    objs.push(this.add.rectangle(GAME_W / 2, 62, totalW + 8, 32, PAL.ink).setDepth(19))
+    const restyle: (() => void)[] = []
+    tabs.forEach((tab, i) => {
+      const tx = x0 + i * (tw + gap)
+      const rect = this.add.rectangle(tx, 62, tw, 28, PAL.panelHi).setOrigin(0, 0.5).setDepth(20).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+      const txt = this.add.text(tx + tw / 2, 62, tab.label, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(21)
+      const style = (): void => {
+        const on = this.animGroup === tab.g
+        rect.setFillStyle(on ? tab.accent : PAL.panelHi, on ? 0.22 : 1).setStrokeStyle(2, on ? tab.accent : PAL.line)
+        txt.setColor(css(on ? tab.accent : PAL.muted))
+      }
+      restyle.push(style)
+      rect.on('pointerover', () => this.animGroup !== tab.g && rect.setStrokeStyle(2, tab.accent))
+      rect.on('pointerout', () => this.animGroup !== tab.g && rect.setStrokeStyle(2, PAL.line))
+      rect.on('pointerdown', () => {
+        if (this.animGroup === tab.g) return
+        Audio.sfx('click')
+        this.animGroup = tab.g
+        this.animPage = 0
+        restyle.forEach((s) => s())
+        this.renderAnimPage(pageLbl, prev, next)
+      })
+      objs.push(rect, txt)
+    })
+    restyle.forEach((s) => s())
+
+    this.renderAnimPage(pageLbl, prev, next)
   }
 
-  private turnAnim(dir: number, pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+  private turnAnim(dir: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+    const pages = Math.max(1, Math.ceil(this.animList().length / LibraryRoom.ANIM_PER_PAGE))
     this.animPage = Phaser.Math.Clamp(this.animPage + dir, 0, pages - 1)
-    this.renderAnimPage(pages, pageLbl, prev, next)
+    this.renderAnimPage(pageLbl, prev, next)
   }
 
-  private renderAnimPage(pages: number, pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
+  private renderAnimPage(pageLbl: ReturnType<typeof label>, prev: Button, next: Button): void {
     this.animTiles.forEach((o) => o.destroy())
     this.animTiles = []
+    const list = this.animList()
+    const pages = Math.max(1, Math.ceil(list.length / LibraryRoom.ANIM_PER_PAGE))
+    this.animPage = Phaser.Math.Clamp(this.animPage, 0, pages - 1)
     const cols = 2
     const rows = 2
     const marginX = 40
     const gapX = 20
     const gapY = 18
-    const top = 92
+    const top = 100
     const bottom = 474
     const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
     const tileH = (bottom - top - (rows - 1) * gapY) / rows
 
     const start = this.animPage * LibraryRoom.ANIM_PER_PAGE
-    const slice = ANIM.slice(start, start + LibraryRoom.ANIM_PER_PAGE)
+    const slice = list.slice(start, start + LibraryRoom.ANIM_PER_PAGE)
     slice.forEach((item, i) => {
       const col = i % cols
       const row = Math.floor(i / cols)
@@ -1158,9 +1217,11 @@ export default class LibraryRoom extends Phaser.Scene {
       }
     })
 
-    pageLbl.setText(`Page ${this.animPage + 1} / ${pages}`)
-    prev.setDisabled(this.animPage === 0)
-    next.setDisabled(this.animPage >= pages - 1)
+    // Pager only when the active tab spans more than one page (Therapies does, Hallmarks may not).
+    const solo = pages === 1
+    pageLbl.setVisible(!solo).setText(`Page ${this.animPage + 1} / ${pages}`)
+    prev.setVisible(!solo).setDisabled(this.animPage === 0)
+    next.setVisible(!solo).setDisabled(this.animPage >= pages - 1)
   }
 
   // The animated MechPanels use absolute scene depths (they were built to own a scene), so we give one
