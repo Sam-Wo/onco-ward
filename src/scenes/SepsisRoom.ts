@@ -205,7 +205,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private buildArun(): void {
     const c = this.add.container(BED.x, BED.y).setDepth(4)
     if (this.textures.exists('arun_bed')) {
-      const spr = this.add.image(6, -5, 'arun_bed').setDisplaySize(128, 175)
+      const spr = this.add.image(6, -16, 'arun_bed').setDisplaySize(128, 152)
       const name = this.add.text(0, 52, t('sepsis.patientName'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), backgroundColor: css(PAL.ink) }).setOrigin(0.5).setPadding(4, 1, 4, 1)
       this.arunSprite = spr
       c.add([spr, name])

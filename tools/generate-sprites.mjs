@@ -79,6 +79,9 @@ const ASSETS = [
   // head + oxygen mask emerging at the top edge; composited over the painted bed the green blends and it
   // reads as a whole patient, not a floating torso. noBg for clean alpha; in-scene it gets only a SUBTLE
   // warm face-flush tint (a strong tint would turn the blanket red). Reroll with --force.
+  // NOTE: the SHIPPED assets/sprites/arun_bed.png was post-processed by hand after generation - its cream
+  // pillow was erased (so his head rests on the bed's own painted pillow) and ~14px cropped off the foot.
+  // A fresh --force run reproduces the raw sprite WITH a pillow; redo that trim if you reroll.
   {
     key: 'arun_bed',
     path: 'assets/sprites/arun_bed.png',
