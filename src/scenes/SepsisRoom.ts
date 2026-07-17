@@ -69,7 +69,7 @@ const BAL_BAND: [number, number] = [0.45, 0.75] // hold the needle in here
 const BAL_LOCK = 1.5 // s in-band to lock the pressor in
 
 const BED = { x: 528, y: 232 }
-const MON = { x: 748, y: 58, w: 200, h: 150 }
+const MON = { x: 748, y: 384, w: 200, h: 150 } // vitals card lives bottom-right, clear of the back-wall stations
 const FLOOR = { x: 100, y: 258, w: 770, h: 248 } // reaches back near the wall equipment (a tile more each side)
 
 interface StationSpec {
@@ -85,11 +85,11 @@ interface StationSpec {
 // Pads sit ON their painted equipment: drug cabinet, IV drip stand, O2 cylinder, supply trolley, the bed,
 // and the bottom-left crash cart. The plateDy nudges the crowded back-wall labels apart vertically.
 const STATIONS: StationSpec[] = [
-  { kind: 'abx', x: 200, y: 262, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 48 }, // glass drug cabinet (label drops clear of the Sepsis-Six card)
+  { kind: 'abx', x: 210, y: 284, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 0 }, // in front of the drug cabinet, dropped clear of the Sepsis-Six card
   { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.2, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
   { kind: 'fluids', x: 640, y: 268, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
   { kind: 'oxygen', x: 716, y: 270, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder (right)
-  { kind: 'labs', x: 800, y: 452, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: 0 }, // bottom-right floor, clear of the vitals card
+  { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley (vitals card no longer sits on top of it)
   { kind: 'escalate', x: 245, y: 452, type: 'balance', dur: 0, icon: '⚡', color: PAL.bad, plateDy: 0 }, // beside the crash cart (off it, so she doesn't stand in it)
 ]
 
