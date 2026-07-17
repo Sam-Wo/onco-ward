@@ -468,6 +468,15 @@ export const en = {
   'terrace.close1': 'Outside again. The sky has gone gray at its edges.',
   'terrace.close2': 'The antibiotics are running. He held on.',
   'terrace.close3': 'Dawn soon. You did the job.',
+
+  // Staff canteen - a colleague coffee beat with Dr. Okafor (both on-screen, so lines run bare).
+  'cantina.set': 'The canteen is near empty this time of day. Trays clatter somewhere; the coffee machine sighs. For a few minutes, nobody needs anything.',
+  'cantina.l1': 'There you are. Sit before you fall down - I got you the passable coffee, not the truly terrible one.',
+  'cantina.l2': 'That obvious?',
+  'cantina.l3': 'You have the look. Still up on the ward in your head.',
+  'cantina.l4': 'One of yours was asking after you, by the way - the little one, all the questions. You are on his fridge now, apparently.',
+  'cantina.l5': 'Whatever is on the board will keep for one cup. Drink. The work is better for a doctor who remembered to breathe.',
+  'cantina.close': 'The coffee is, as promised, passable. It helps more than it has any right to.',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.

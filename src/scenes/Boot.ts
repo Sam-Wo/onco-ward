@@ -89,6 +89,7 @@ const ART_MAP: Record<string, string> = {
   bg_commute: 'assets/backgrounds/bg_commute.png', // exterior establishing shot for the Day-1 cold-open
   bg_breakroom: 'assets/backgrounds/bg_breakroom.png', // end-of-day staff break room (day-rollover interlude)
   bg_terrace: 'assets/backgrounds/bg_terrace.png', // hospital terrace at night - nightshift contemplation beat
+  bg_cantina: 'assets/backgrounds/bg_cantina.png', // hospital staff canteen - the Okafor colleague beat over coffee
 }
 
 // Optional walk-cycle spritesheets (task #60). Convention: assets/sprites/<key>_walk.png is a HORIZONTAL
