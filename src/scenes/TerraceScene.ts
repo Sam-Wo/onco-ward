@@ -11,12 +11,15 @@ import { t } from '../i18n'
 interface TerraceLaunch {
   returnScene?: string // where the emergency returns to afterwards (default DevMenu; the ward once wired)
   returnData?: object
+  practice?: boolean // forwarded to SepsisRoom: DevMenu = practice (default), campaign = false (real)
 }
 
 const CHAR_H = 120
 
 export default class TerraceScene extends Phaser.Scene {
   private returnScene = 'DevMenu'
+  private returnData: object = {}
+  private practice = true
 
   constructor() {
     super('TerraceScene')
@@ -24,6 +27,8 @@ export default class TerraceScene extends Phaser.Scene {
 
   create(data?: TerraceLaunch): void {
     this.returnScene = data?.returnScene ?? 'DevMenu'
+    this.returnData = data?.returnData ?? {}
+    this.practice = data?.practice ?? true
     this.cameras.main.fadeIn(600, 0, 0, 0)
     Audio.music('melancholy') // reflective 3am bed
 
@@ -87,7 +92,7 @@ export default class TerraceScene extends Phaser.Scene {
   private toEmergency(): void {
     this.cameras.main.fadeOut(420, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () =>
-      this.scene.start('SepsisRoom', { practice: true, returnScene: this.returnScene }),
+      this.scene.start('SepsisRoom', { practice: this.practice, returnScene: this.returnScene, returnData: this.returnData }),
     )
   }
 }

@@ -239,9 +239,39 @@ export default class Hub extends Phaser.Scene {
 
     if (dayWorkRemaining()) return // still patients to admit / treat / review today
 
-    // Day's work done and the campaign isn't over → roll into the next day. First a short railed cut:
-    // the charge nurse walks onto the ward, collects the doctor and leads them off to the break room;
-    // the break-room backdrop and the goodnight/dawn cards take over from there.
+    // Nightshift emergency: the first night after Arun's chemo, he spikes a fever - febrile neutropenia,
+    // the classic cytotoxic-chemo emergency. Plays once (the scripted terrace beat → the sepsis resus)
+    // before the day rolls over. On return to the ward this method runs again; the beat is now set, so it
+    // falls through to the normal rollover below.
+    if (this.sepsisDue()) {
+      this.runNightEmergency()
+      return
+    }
+
+    this.rollOverToNextDay()
+  }
+
+  // The febrile-neutropenia emergency is due the first time the day ends with Arun's chemo behind us.
+  private sepsisDue(): boolean {
+    return State.case('crc_hcc').complete && !State.hasBeat('sepsis_arun')
+  }
+
+  private runNightEmergency(): void {
+    this.entering = true
+    State.markBeat('sepsis_arun') // fire once, ever
+    this.cameras.main.fadeOut(400, 0, 0, 0)
+    // practice:false → SepsisRoom runs as a real campaign event and, on exit, returns to the Hub (which
+    // re-runs maybeAdvanceDay → the normal rollover, since the beat is now marked). returnData carries the
+    // ward only for symmetry; campaign leaveRoom restores the ward from the registry regardless.
+    this.cameras.main.once('camerafadeoutcomplete', () =>
+      this.scene.start('TerraceScene', { practice: false, returnScene: 'Hub', returnData: { mode: this.mode } }),
+    )
+  }
+
+  // Roll into the next day: a short railed cut - the charge nurse walks onto the ward, collects the
+  // doctor and leads them to the break room; the goodnight/dawn cards take over, then the save advances
+  // and a new morning starts back in the lobby.
+  private rollOverToNextDay(): void {
     const toDay = State.day + 1
     const lastDay = toDay >= Math.max(...CAMPAIGN.map((c) => c.admitDay))
     this.entering = true

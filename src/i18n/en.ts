@@ -376,8 +376,8 @@ export const en = {
 
   // Febrile-neutropenic sepsis emergency (SepsisRoom) - golden-hour supportive-care minigame
   'sepsis.title': 'WARD · 3 AM - FEBRILE NEUTROPENIA',
-  'sepsis.subtitle': 'Milo is neutropenic after his treatment and has spiked a fever overnight. Recognize sepsis and stabilize him before the golden hour runs out.',
-  'sepsis.patientName': 'Milo T., 9',
+  'sepsis.subtitle': 'Arun is neutropenic after his chemotherapy and has spiked a fever overnight. Recognize sepsis and stabilize him before the golden hour runs out.',
+  'sepsis.patientName': 'Arun P., 61',
   // clock strip
   'sepsis.goldenHour': 'GOLDEN HOUR',
   'sepsis.ghHint': 'antibiotics due within 60 minutes',
@@ -442,14 +442,14 @@ export const en = {
   'sepsis.winTag': 'HANDOVER NOTE',
   'sepsis.winTitle': 'Septic shock averted',
   'sepsis.winBody':
-    'Empiric broad-spectrum antibiotics reached Milo at {min} min - inside the golden hour - and every vital pulled back from the brink. In febrile neutropenia the first antibiotic dose within 60 minutes is the single action that changes survival. Cultures, lactate, fluids and oxygen all matter, but none of them may delay that dose - and fluids are titrated, not poured.',
+    'Empiric broad-spectrum antibiotics reached Arun at {min} min - inside the golden hour - and every vital pulled back from the brink. In febrile neutropenia the first antibiotic dose within 60 minutes is the single action that changes survival. Cultures, lactate, fluids and oxygen all matter, but none of them may delay that dose - and fluids are titrated, not poured.',
   'sepsis.flashWin': 'Sepsis: antibiotics in at {min} min - shock averted. ✓',
   // lose
   'sepsis.loseTitle': 'Septic shock',
   'sepsis.loseNoAbx':
-    'Milo tipped into septic shock and the antibiotics never went up - his {vital} crossed the line. Febrile neutropenia is an emergency: give empiric broad-spectrum IV antibiotics within the hour, before imaging and before culture results. Take cultures first only if it does not delay the dose.',
+    'Arun tipped into septic shock and the antibiotics never went up - his {vital} crossed the line. Febrile neutropenia is an emergency: give empiric broad-spectrum IV antibiotics within the hour, before imaging and before culture results. Take cultures first only if it does not delay the dose.',
   'sepsis.loseLate':
-    'Milo tipped into septic shock. Antibiotics did not reach him until {min} min, and by then his {vital} had crossed into shock. Recognize febrile neutropenia early and give empiric antibiotics fast - the clock is the enemy.',
+    'Arun tipped into septic shock. Antibiotics did not reach him until {min} min, and by then his {vital} had crossed into shock. Recognize febrile neutropenia early and give empiric antibiotics fast - the clock is the enemy.',
   'sepsis.retry': '↻ Retry',
   'sepsis.flashLose': 'Sepsis: the patient went into shock - antibiotics needed to be first and faster.',
 
@@ -474,7 +474,7 @@ export const en = {
   'terrace.l3': 'Past the rail, the town keeps a few lights burning.',
   'terrace.l4': 'A minute to yourself. Just breathe.',
   'terrace.page1': 'Your pager breaks the quiet.',
-  'terrace.page2': 'Bed 2 - Milo. Temp 39.8 and climbing, heart racing. Febrile, and neutropenic.',
+  'terrace.page2': 'Bed 4 - Arun. Temp 39.8 and climbing, heart racing. Febrile, and neutropenic.',
   'terrace.page3': 'No time to think. Go.',
   'terrace.close1': 'Outside again. The sky has gone gray at its edges.',
   'terrace.close2': 'The antibiotics are running. He held on.',

@@ -1,5 +1,5 @@
-// Febrile-neutropenic sepsis EMERGENCY (supportive care, standalone). Milo is neutropenic after his
-// treatment and spikes a fever overnight -> febrile neutropenia, a true oncologic emergency. This is a
+// Febrile-neutropenic sepsis EMERGENCY (supportive care, standalone). Arun is neutropenic after his
+// chemotherapy and spikes a fever overnight -> febrile neutropenia, a true oncologic emergency. This is a
 // GOLDEN-HOUR TRIAGE, not a checklist: four vitals drift toward shock on a clock and you must run the
 // Sepsis Six before the patient tips into septic shock.
 //
@@ -243,10 +243,9 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, 648, 118, 296, t('sepsis.patientName'), ['fever', 'chills', 'fatigue'], 'portrait_milo', {
-      strained: 'portrait_milo_strained',
-      flushed: 'portrait_milo_flushed',
-    })
+    // Arun (chemo patient) has no derived distress portraits, so PatientVitals tints the base bust toward
+    // flushed as he deteriorates (its fallback when no strained/flushed textures are supplied).
+    this.patient = new PatientVitals(this, 648, 118, 296, t('sepsis.patientName'), ['fever', 'chills', 'fatigue'], 'portrait_arun')
     this.patient.setVital(t('sepsis.vTemp'), '', 'warn')
   }
 
