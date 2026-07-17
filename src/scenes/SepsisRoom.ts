@@ -55,14 +55,14 @@ const EV_KICK = 0.11
 // ---- movement / interaction ----
 const CHAR_H = 150 // the doctor reads large in this room (per playtest)
 const SPEED = 235
-const REACH = 100 // generous: the pads sit ON the back-wall equipment, reached from the floor in front
+const REACH = 72 // she can walk up close to the back-wall equipment now
 
 // per-mechanic tuning
 const STOP_RATE = 1.2 // fluids bar rises at this /s; tap to stop
 const STOP_GREEN: [number, number] = [0.55, 0.9] // good-bolus window
-const STEADY_ZONE = 0.4 // cultures: |needle| under this = in the vein (drawing)
-const STEADY_DRIFT = 1.35 // needle wander speed
-const STEADY_STEER = 1.7 // A/D correction speed
+const STEADY_ZONE = 0.42 // cultures: |needle| under this = in the vein (drawing)
+const STEADY_DRIFT = 1.05 // the needle actively wanders toward the edges - you MUST steer to hold it
+const STEADY_STEER = 2.9 // A/D correction speed (comfortably beats the drift when you're on it)
 const BAL_BUMP = 0.16 // pressors: each tap raises the rate this much
 const BAL_DECAY = 0.3 // the rate bleeds off this /s
 const BAL_BAND: [number, number] = [0.45, 0.75] // hold the needle in here
@@ -70,7 +70,7 @@ const BAL_LOCK = 1.5 // s in-band to lock the pressor in
 
 const BED = { x: 528, y: 232 }
 const MON = { x: 748, y: 58, w: 200, h: 150 }
-const FLOOR = { x: 112, y: 330, w: 748, h: 176 } // the doctor stays on the front floor, below the HUD panels
+const FLOOR = { x: 112, y: 292, w: 748, h: 214 } // reaches back near the wall equipment
 
 interface StationSpec {
   kind: TaskKind
@@ -86,7 +86,7 @@ interface StationSpec {
 // and the bottom-left crash cart. The plateDy nudges the crowded back-wall labels apart vertically.
 const STATIONS: StationSpec[] = [
   { kind: 'abx', x: 200, y: 262, type: 'sequence', dur: 0.9, icon: '💊', color: PAL.scrub, plateDy: 0 }, // glass drug cabinet
-  { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.5, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
+  { kind: 'cultures', x: 505, y: 342, type: 'steady', dur: 1.2, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside
   { kind: 'fluids', x: 640, y: 268, type: 'stopbar', dur: 0, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand
   { kind: 'oxygen', x: 716, y: 270, type: 'tap', dur: 0, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder (right)
   { kind: 'labs', x: 790, y: 268, type: 'hold', dur: 0.9, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley
@@ -438,11 +438,12 @@ export default class SepsisRoom extends Phaser.Scene {
       case 'steady': {
         if (!this.keyE.isDown) return this.cancelAct(t('sepsis.interrupted'))
         a.wob += dt
-        // the needle wanders on a slow wobble; steer with A/D to keep it centred
-        const wander = Math.sin(a.wob * 2.1) * STEADY_DRIFT + Math.sin(a.wob * 5.3) * STEADY_DRIFT * 0.4
+        // a wandering drift pushes the needle toward the edges; you MUST steer A/D to hold it in the vein
+        const drift = Math.sin(a.wob * 1.5) + 0.5 * Math.sin(a.wob * 3.7)
         const steer = (this.keyWASD.D.isDown || this.cursors.right.isDown ? 1 : 0) - (this.keyWASD.A.isDown || this.cursors.left.isDown ? 1 : 0)
-        a.marker = Phaser.Math.Clamp(a.marker + (wander - a.marker * 3) * dt * 0.6 + steer * STEADY_STEER * dt, -1, 1)
-        if (Math.abs(a.marker) < STEADY_ZONE) a.t += dt // only draws while in the vein
+        a.marker = Phaser.Math.Clamp(a.marker + drift * STEADY_DRIFT * dt + steer * STEADY_STEER * dt, -1, 1)
+        if (Math.abs(a.marker) < STEADY_ZONE) a.t += dt // drawing only while in the vein
+        else a.t = Math.max(0, a.t - dt * 0.8) // out of the vein -> the draw slips back
         if (a.t >= a.st.dur) {
           this.applyIntervention('cultures')
           this.act = null
