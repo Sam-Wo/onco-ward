@@ -1,9 +1,13 @@
-// Staff canteen - a short, fully on-rails colleague beat. The doctor takes a coffee with Dr. Okafor,
-// a senior colleague, and gets a moment to breathe before heading back to the ward. Reuses the painted
-// bg_cantina, the static player + npc_onc sprites and the Dialog system; both characters are on-screen,
-// so their lines run bare (speaker name, no portrait). Scripted, so it plays the same every time.
+// Staff canteen - a short colleague beat where the doctor takes a coffee with Dr. Okafor, a senior
+// colleague, and gets a moment to breathe before heading back to the ward. Reuses the painted
+// bg_cantina and the static npc_onc sprite. The doctor is a small WALKABLE figure here (WASD/arrows):
+// after the opening chat she strolls to the coffee machine, presses E on a glowing floor pad, and a
+// coffee brews while her energy bar tops up (a satisfying fill + rising percolation ticks + a confirm
+// cue). Then the warmer half of the conversation plays out and she heads back. The pad + prompt mirror
+// the walkable hub/rooms; the "energy" here is a self-contained animation (there is no persistent
+// stamina stat in GameState - the coffee/energy arc is purely narrative fire-once beats).
 import Phaser from 'phaser'
-import { PAL, GAME_W, GAME_H } from '../config'
+import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Dialog, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
@@ -15,10 +19,32 @@ interface CantinaLaunch {
 
 const CHAR_H = 120
 const OKAFOR = 'Dr. Okafor'
+const WALK_SPEED = 165 // px/s - an unhurried break-room stroll, not a sprint
+
+// The open floor the doctor may roam - the light-tiled clearing in front of the counter, clear of the
+// tables. Feet are clamped to this box.
+const FLOOR = { minX: 172, maxX: 812, minY: 348, maxY: 452 }
+// The coffee-machine pad: on the floor directly in front of the painted espresso machines (~x452).
+const COFFEE = { x: 452, y: 352 }
 
 export default class CantinaScene extends Phaser.Scene {
   private returnScene = 'DevMenu'
   private returnData: object = {}
+
+  private doctor!: Phaser.GameObjects.Image
+  private doctorScale = 1
+  private bobT = 0
+  private canWalk = false
+  private brewed = false
+
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
+  private wasd!: Record<string, Phaser.Input.Keyboard.Key>
+  private keyE!: Phaser.Input.Keyboard.Key
+
+  private padCont!: Phaser.GameObjects.Container
+  private prompt!: Phaser.GameObjects.Container
+  private promptLabel!: Phaser.GameObjects.Text
+  private hint!: Phaser.GameObjects.Container
 
   constructor() {
     super('CantinaScene')
@@ -27,6 +53,9 @@ export default class CantinaScene extends Phaser.Scene {
   create(data?: CantinaLaunch): void {
     this.returnScene = data?.returnScene ?? 'DevMenu'
     this.returnData = data?.returnData ?? {}
+    this.canWalk = false
+    this.brewed = false
+    this.bobT = 0
     this.cameras.main.fadeIn(600, 0, 0, 0)
     Audio.music('calm') // daytime, low-key: the day set down for a minute
 
@@ -36,17 +65,20 @@ export default class CantinaScene extends Phaser.Scene {
       this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     }
 
-    // Two colleagues stood in the open floor, coffees in hand, facing each other. Feet sit just above the
-    // dialogue box (which covers the lower ~110px) so both stay visible while they talk. Okafor is flipped
-    // to face left, toward the doctor.
-    this.placeCharacter('player', 452, 372, false)
-    this.placeCharacter('npc_onc', 612, 368, true)
+    // Okafor stands in the central clearing, coffee in hand, flipped to face the doctor. The walkable
+    // doctor spawns a step to his left; both feet sit above the dialogue box so they stay visible.
+    this.placeStatic('npc_onc', 600, 384, true)
+    this.spawnDoctor(496, 402)
 
-    this.time.delayedCall(700, () => this.converse())
+    this.buildCoffeePad()
+    this.buildOverlays()
+    this.setupInput()
+
+    this.time.delayedCall(700, () => this.introChat())
   }
 
   // A static character with a faint breathing bob, scaled to the shared on-screen height.
-  private placeCharacter(key: string, x: number, y: number, faceLeft: boolean): void {
+  private placeStatic(key: string, x: number, y: number, faceLeft: boolean): void {
     const img = this.add.image(x, y, this.textures.exists(key) ? key : '__DEFAULT').setOrigin(0.5, 1).setDepth(5)
     img.setScale(CHAR_H / img.height).setFlipX(faceLeft)
     this.tweens.add({
@@ -59,7 +91,50 @@ export default class CantinaScene extends Phaser.Scene {
     })
   }
 
-  private converse(): void {
+  // The doctor as a walkable figure (a plain image moved by hand in update - the scene needs no
+  // collision, only bounds and a distance check, so it skips the physics body). Feet-origin, so scaling
+  // for the step-bob keeps her planted.
+  private spawnDoctor(x: number, y: number): void {
+    this.doctor = this.add.image(x, y, this.textures.exists('player') ? 'player' : '__DEFAULT').setOrigin(0.5, 1).setDepth(10)
+    this.doctorScale = CHAR_H / this.doctor.height
+    this.doctor.setScale(this.doctorScale).setFlipX(false) // face right, toward Okafor
+  }
+
+  // A glowing amber floor pad + name plate in front of the coffee machine, mirroring the hub's station
+  // pads. Hidden until the doctor takes control (the scene opens as a still tableau).
+  private buildCoffeePad(): void {
+    const c = this.add.container(COFFEE.x, COFFEE.y).setDepth(6).setVisible(false)
+    const pad = this.add.ellipse(0, 0, 48, 24, PAL.warn, 0.22).setStrokeStyle(2, PAL.warn, 0.85)
+    this.tweens.add({ targets: pad, scaleX: 1.12, scaleY: 1.12, alpha: 0.45, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    const nm = 'Coffee machine' // TODO i18n
+    const plate = this.add.rectangle(0, -30, nm.length * 6 + 14, 16, PAL.ink, 0.9).setStrokeStyle(1, PAL.warn)
+    const txt = this.add.text(0, -30, nm, { fontFamily: FONT, fontSize: '10px', color: css(PAL.cream) }).setOrigin(0.5)
+    c.add([pad, plate, txt])
+    this.padCont = c
+  }
+
+  // The near-pad "Press E" prompt and the one-line steer, both hidden until the break begins.
+  private buildOverlays(): void {
+    this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
+    const pbg = this.add.rectangle(0, 0, 176, 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
+    this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+    this.prompt.add([pbg, this.promptLabel])
+
+    const msg = 'Take five - walk to the coffee machine (WASD) and press E' // TODO i18n
+    this.hint = this.add.container(GAME_W / 2, 52).setDepth(30).setVisible(false)
+    const hbg = this.add.rectangle(0, 0, msg.length * 7 + 30, 30, PAL.ink, 0.9).setStrokeStyle(1, PAL.warn)
+    const htx = this.add.text(0, 0, msg, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+    this.hint.add([hbg, htx])
+  }
+
+  private setupInput(): void {
+    this.cursors = this.input.keyboard!.createCursorKeys()
+    this.wasd = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
+    this.keyE = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+  }
+
+  // Opening half: the scene-setting narration, Okafor sitting her down, and a nudge toward the machine.
+  private introChat(): void {
     const you = t('story.you')
     new Dialog(this).run(
       [
@@ -67,6 +142,136 @@ export default class CantinaScene extends Phaser.Scene {
         { name: OKAFOR, text: t('cantina.l1'), portrait: NO_PORTRAIT },
         { name: you, text: t('cantina.l2'), portrait: NO_PORTRAIT },
         { name: OKAFOR, text: t('cantina.l3'), portrait: NO_PORTRAIT },
+        // TODO i18n - new line: Okafor sends her to pull a fresh cup, handing over control.
+        { name: OKAFOR, text: '“Go on - pull a fresh one off the machine while it’s hot. The table isn’t going anywhere.”', portrait: NO_PORTRAIT },
+      ],
+      () => this.beginBreak(),
+    )
+  }
+
+  // Hand control to the player: reveal the pad + steer and let her walk to the coffee machine.
+  private beginBreak(): void {
+    this.canWalk = true
+    this.padCont.setVisible(true)
+    this.padCont.setScale(0.7)
+    this.tweens.add({ targets: this.padCont, scale: 1, duration: 260, ease: 'Back.out' })
+    this.hint.setVisible(true).setAlpha(0)
+    this.tweens.add({ targets: this.hint, alpha: 1, duration: 220 })
+  }
+
+  update(_t: number, delta: number): void {
+    if (!this.canWalk || !this.doctor) return
+    const step = WALK_SPEED * (delta / 1000)
+    let dx = 0
+    let dy = 0
+    if (this.cursors.left.isDown || this.wasd.A.isDown) dx -= 1
+    if (this.cursors.right.isDown || this.wasd.D.isDown) dx += 1
+    if (this.cursors.up.isDown || this.wasd.W.isDown) dy -= 1
+    if (this.cursors.down.isDown || this.wasd.S.isDown) dy += 1
+
+    if (dx !== 0 || dy !== 0) {
+      if (dx !== 0 && dy !== 0) {
+        dx *= Math.SQRT1_2
+        dy *= Math.SQRT1_2
+      }
+      this.doctor.x = Phaser.Math.Clamp(this.doctor.x + dx * step, FLOOR.minX, FLOOR.maxX)
+      this.doctor.y = Phaser.Math.Clamp(this.doctor.y + dy * step, FLOOR.minY, FLOOR.maxY)
+      if (dx > 0) this.doctor.setFlipX(false)
+      else if (dx < 0) this.doctor.setFlipX(true)
+      // A subtle vertical step-bob (feet stay planted thanks to the bottom origin).
+      this.bobT += delta
+      const s = Math.abs(Math.sin(this.bobT * 0.017))
+      this.doctor.setScale(this.doctorScale, this.doctorScale * (1 - s * 0.03))
+    } else if (this.bobT !== 0) {
+      this.bobT = 0
+      this.doctor.setScale(this.doctorScale)
+    }
+
+    // Nearest-station prompt + trigger: walking onto the pad brews; so does pressing E while near it.
+    const d = Phaser.Math.Distance.Between(this.doctor.x, this.doctor.y, COFFEE.x, COFFEE.y)
+    if (d < 46) {
+      this.promptLabel.setText('Press E - brew a coffee') // TODO i18n
+      this.prompt.setPosition(Phaser.Math.Clamp(COFFEE.x, 90, GAME_W - 90), COFFEE.y + 34).setVisible(true)
+      if (d < 18 || Phaser.Input.Keyboard.JustDown(this.keyE)) this.brew()
+    } else {
+      this.prompt.setVisible(false)
+    }
+  }
+
+  // The satisfying beat: the machine kicks on, an energy bar fills over ~1.25s with a rising percolation
+  // patter, steam puffs, and a confirm chime when it tops up. Freezes control for its duration.
+  private brew(): void {
+    if (this.brewed) return
+    this.brewed = true
+    this.canWalk = false
+    this.prompt.setVisible(false)
+    this.tweens.add({ targets: this.hint, alpha: 0, duration: 200, onComplete: () => this.hint.setVisible(false) })
+    this.doctor.setScale(this.doctorScale).setFlipX(true) // settle her, turned to the machine
+    Audio.sfx('pulse') // the machine thunks on
+
+    const cx = COFFEE.x
+    const cy = 244
+    const cont = this.add.container(cx, cy).setDepth(40)
+    const panelW = 224
+    const panelH = 62
+    const bg = this.add.rectangle(0, 0, panelW, panelH, PAL.ink, 0.94).setStrokeStyle(2, PAL.warn)
+    const title = this.add.text(0, -17, 'BREWING…', { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0.5) // TODO i18n
+    const barW = 188
+    const barH = 16
+    const barBg = this.add.rectangle(0, 9, barW, barH, PAL.panel, 1).setStrokeStyle(1, PAL.line)
+    const fullW = barW - 6
+    const fill = this.add.rectangle(-fullW / 2, 9, fullW, barH - 6, PAL.good).setOrigin(0, 0.5)
+    fill.scaleX = 0
+    cont.add([bg, title, barBg, fill])
+    cont.setScale(0.9).setAlpha(0)
+    this.tweens.add({ targets: cont, scale: 1, alpha: 1, duration: 160, ease: 'Back.out' })
+
+    // Steam puffs drifting up off the machine while it brews.
+    for (let i = 0; i < 4; i++) {
+      this.time.delayedCall(200 + i * 260, () => {
+        const puff = this.add.ellipse(COFFEE.x - 8 + Math.random() * 16, COFFEE.y - 60, 10, 14, PAL.cream, 0.5).setDepth(9)
+        this.tweens.add({ targets: puff, y: puff.y - 46, alpha: 0, scaleX: 1.8, scaleY: 2.2, duration: 1100, ease: 'Sine.out', onComplete: () => puff.destroy() })
+      })
+    }
+
+    // The fill itself, with a segmented rising tick so it reads as percolating up to full.
+    const segs = 14
+    let lastSeg = 0
+    const prog = { p: 0 }
+    this.tweens.add({
+      targets: prog,
+      p: 1,
+      duration: 1250,
+      ease: 'Sine.inOut',
+      onUpdate: () => {
+        fill.scaleX = prog.p
+        const seg = Math.floor(prog.p * segs)
+        if (seg > lastSeg) {
+          lastSeg = seg
+          Audio.sfx('type') // soft percolation tick as each segment fills
+        }
+      },
+      onComplete: () => {
+        Audio.sfx('confirm') // the rising two-note "ready" cue
+        title.setText('ENERGY TOPPED UP').setColor(css(PAL.good)) // TODO i18n
+        this.tweens.add({ targets: cont, scaleX: 1.06, scaleY: 1.06, duration: 130, yoyo: true, ease: 'Sine.inOut' })
+        this.time.delayedCall(780, () => {
+          this.tweens.add({ targets: cont, alpha: 0, y: cy - 18, duration: 280, ease: 'Sine.in', onComplete: () => cont.destroy() })
+          this.afterBrew()
+        })
+      },
+    })
+  }
+
+  // Closing half: the warmer stretch of the conversation, then back to the ward.
+  private afterBrew(): void {
+    const you = t('story.you')
+    new Dialog(this).run(
+      [
+        // TODO i18n - new line: the doctor, thawing.
+        { name: you, text: 'Mm. First still moment since the handover.', portrait: NO_PORTRAIT },
+        // TODO i18n - new line: Okafor, warm.
+        { name: OKAFOR, text: '“There it is - a bit of the colour back. Sit properly a minute; the ward can spare you that much.”', portrait: NO_PORTRAIT },
         { name: OKAFOR, text: t('cantina.l4'), portrait: NO_PORTRAIT },
         { name: OKAFOR, text: t('cantina.l5'), portrait: NO_PORTRAIT },
         { text: t('cantina.close') }, // closing narration
