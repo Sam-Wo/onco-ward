@@ -101,6 +101,17 @@ export default class TerraceScene extends Phaser.Scene {
       const s = this.add.circle(sx, sy, 2.3, 0xffffff, 1).setDepth(-1)
       this.tweens.add({ targets: s, alpha: { from: 0.55, to: 1 }, scale: { from: 0.9, to: 1.25 }, duration: 1600, yoyo: true, repeat: -1 })
     }
+
+    // The painted sky has a soft cloud touching the top-LEFT edge; against the extended sky it read as
+    // "cut off". Patch that corner with matching flat sky (0x242f5d) + a few stars so it reads as clean
+    // open sky. (Kept clear of the moon, which is top-right.)
+    const patch = this.add.graphics().setDepth(1)
+    patch.fillStyle(0x242f5d, 1)
+    patch.fillRect(0, 0, 196, 58)
+    for (const [sx, sy] of [[42, 20], [104, 36], [150, 15], [178, 44]]) {
+      const st = this.add.circle(sx, sy, Phaser.Math.FloatBetween(0.9, 1.4), 0xfff6d8, 0.85).setDepth(2)
+      this.tweens.add({ targets: st, alpha: { from: 0.2, to: 0.9 }, duration: Phaser.Math.Between(1000, 1900), yoyo: true, repeat: -1, delay: Phaser.Math.Between(0, 1300) })
+    }
   }
 
   // a scatter of soft, slowly-twinkling stars over the image's own sky (upper third)
@@ -169,25 +180,30 @@ export default class TerraceScene extends Phaser.Scene {
     )
   }
 
-  // Railed stage exit: she snaps around and hurries off the terrace toward the doorway (left edge), then
-  // the scene hands into the emergency.
+  // Railed stage exit toward the CAMERA (front): she walks straight down out of frame, growing as she
+  // nears us. The building/wall is off to the left, so a left exit would clip through it; walking to the
+  // front reads cleanly as heading back inside to the ward.
   private exitDoc(): void {
     this.breath?.stop()
-    this.doc.setScale(this.docScale) // clear any residual breathing squash
-    this.doc.setFlipX(true) // turn to face the exit (the building side, off-left)
-    const anim = this.anims.exists('player_walk') ? 'player_walk' : null
-    if (anim) this.doc.play(anim)
-    const targetX = -60
-    const dur = Math.max(700, (Math.abs(this.doc.x - targetX) / EXIT_SPEED) * 1000)
+    this.doc.setScale(this.docScale) // clear any residual breathing squash; she stays front-facing (frame 0)
+    const startScale = this.docScale
+    const targetY = GAME_H + 220
+    const dur = Math.max(900, (Math.abs(targetY - this.doc.y) / EXIT_SPEED) * 1000)
     this.tweens.add({
       targets: this.doc,
-      x: targetX,
+      y: targetY,
       duration: dur,
       ease: 'Sine.in',
+      onUpdate: (tw) => {
+        const p = tw.progress
+        const s = startScale * (1 + p * 0.55) // grow toward the camera
+        const bob = Math.abs(Math.sin(p * Math.PI * 7)) * 0.028 // a walking squash
+        this.doc.setScale(s, s * (1 - bob))
+      },
       onComplete: () => this.toEmergency(),
     })
     // begin the fade a touch before she is fully clear, so the hand-off reads smooth
-    this.time.delayedCall(Math.max(300, dur - 340), () => this.cameras.main.fadeOut(360, 0, 0, 0))
+    this.time.delayedCall(Math.max(300, dur - 460), () => this.cameras.main.fadeOut(440, 0, 0, 0))
   }
 
   private toEmergency(): void {
