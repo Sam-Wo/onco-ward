@@ -20,7 +20,7 @@ import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K'
 type StationType = DoorType | '@' | 'N'
 type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB'
 
@@ -42,6 +42,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   C: { name: 'To the wards →', color: PAL.good },
   X: { name: 'Beds 5–7 →', color: PAL.good },
   A: { name: '← Beds 1–4', color: PAL.muted },
+  K: { name: 'Cantina →', color: PAL.warn }, // the staff canteen - Dr. Okafor coffee beat (off the second ward hall)
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
@@ -119,8 +120,8 @@ const WARD_B: SceneCfg = {
     { type: '6', x: 360, y: 288 },
     { type: '7', x: 560, y: 288 },
     { type: '8', x: 775, y: 288 },
-    { type: 'A', x: 892, y: 300 },
-    { type: 'B', x: 66, y: 300 },
+    { type: 'A', x: 66, y: 300 }, // ← Beds 1-4 (back down the chain; the Corridor is reached from there)
+    { type: 'K', x: 892, y: 300 }, // Cantina → (replaces the redundant back-to-Beds-1-4 pad that sat here)
     { type: 'N', x: 780, y: 434 },
     { type: '@', x: 450, y: 456 },
   ],
@@ -772,6 +773,10 @@ export default class Hub extends Phaser.Scene {
       case 'X':
         this.registry.set('hubMode', 'wardB')
         this.enter('Hub', { mode: 'wardB' })
+        break
+      case 'K':
+        // Staff canteen (off the second ward hall). Scripted Okafor beat; returns to this ward, at this pad.
+        this.enter('CantinaScene', { returnScene: 'Hub', returnData: { mode: 'wardB' } })
         break
       case 'B':
       case 'C':

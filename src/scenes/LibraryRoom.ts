@@ -391,7 +391,7 @@ const STATION_META: Record<Exclude<Station, 'quiz'>, { emoji: string; title: str
   mech: { emoji: '📚', title: 'Mechanisms', sub: 'the reading codex', head: 'MECHANISMS - how each therapy works', accent: PAL.scrub },
   papers: { emoji: '📖', title: 'Key Papers', sub: 'the evidence base', head: 'KEY PAPERS - the landmark trials behind each therapy', accent: PAL.antibody },
   glossary: { emoji: '📇', title: 'Glossary', sub: 'terms & acronyms', head: 'GLOSSARY - plain-English definitions', accent: PAL.nk },
-  anim: { emoji: '🧬', title: 'Cancer Mechanisms', sub: 'animated explainers', head: 'CANCER MECHANISMS - how each therapy works, animated', accent: PAL.tumor },
+  anim: { emoji: '🧬', title: 'Animations', sub: 'animated explainers', head: 'ANIMATIONS - watch how each therapy works', accent: PAL.tumor },
   img: { emoji: '🔬', title: 'Scans & Slides', sub: 'histology & imaging', head: 'SCANS & SLIDES - the diagnostic pictures', accent: PAL.antigen },
   sim: { emoji: '🖥️', title: 'Simulator', sub: 'replay any minigame', head: 'SIMULATOR - play any mechanism (practice)', accent: PAL.good },
 }
