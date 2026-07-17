@@ -10,7 +10,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
-import { Button, label, panel } from '../ui/widgets'
+import { Button, label } from '../ui/widgets'
 import type { MechPanel } from '../systems/viz/types'
 import Theranostics from '../systems/viz/Theranostics'
 import CellCycle from '../systems/viz/CellCycle'
@@ -451,8 +451,9 @@ export default class LibraryRoom extends Phaser.Scene {
     }
   }
 
-  // ---- Lobby: six station cards, two rows - a "read" row (codex / papers / glossary) over a
-  // "see & do" row (animations / scans / simulator) ----
+  // ---- Lobby: seven diegetic stations anchored onto the painted furniture - the back computers are the
+  // do/watch/test tools (simulator, animations, imaging, quiz); the shelf + carts hold the reading (codex,
+  // papers, glossary). See stationHotspot() for the furniture-to-station mapping. ----
   private showLobby(): void {
     this.station = undefined
     const unlockedMech = CARDS.filter((c) => State.hasCodex(c.id)).length
@@ -464,29 +465,61 @@ export default class LibraryRoom extends Phaser.Scene {
     // Title on a soft strip so it reads over the bright room.
     const strip = this.add.rectangle(GAME_W / 2, 34, 480, 46, PAL.ink, 0.72).setDepth(4)
     const t1 = label(this, GAME_W / 2, 26, 'Medical Library', 20, PAL.cream).setDepth(5)
-    const t2 = label(this, GAME_W / 2, 48, 'Walk up to a station - read the codex, look up the evidence, watch, replay, or review the pictures', 11, PAL.muted).setDepth(5)
+    const t2 = label(this, GAME_W / 2, 48, 'Use the room - the computers to watch, replay, review scans or test yourself; the shelf and carts to read', 11, PAL.muted).setDepth(5)
     this.lobbyObjs.push(strip, t1, t2)
 
-    // Two centered rows - a read/watch row over a see/do/test row. Card size is unchanged; the grid
-    // just reflows to fit the seven stations (4 over 3).
-    const cardW = 214
-    const gapX = 26
-    const place = (kinds: Station[], y: number, counts: string[]): void => {
-      const totalW = kinds.length * cardW + (kinds.length - 1) * gapX
-      const startX = (GAME_W - totalW) / 2 + cardW / 2
-      kinds.forEach((kind, i) => this.stationCard(kind, startX + i * (cardW + gapX), y, counts[i]))
+    // Diegetic stations: each maps onto a painted piece of furniture, so the room reads as a place you
+    // use rather than a menu. Computers = the do/watch/test tools (simulator, animations, imaging, quiz);
+    // the shelf + carts = the reading resources (mechanisms codex, key papers, glossary). A nameplate
+    // floats above each; the furniture lights up on hover.
+    const counts: Record<Station, string> = {
+      mech: `${unlockedMech}/${CARDS.length} unlocked`,
+      papers: `${unlockedPapers}/${REF_SECTIONS.length} unlocked`,
+      glossary: `${GLOSSARY.length} terms`,
+      anim: `${unlockedAnim}/${ANIM.length} unlocked`,
+      img: `${unlockedImg}/${GALLERY.length} unlocked`,
+      sim: `${unlockedSim}/${SIMS.length} unlocked`,
+      quiz: t('quiz.station.count', { n: QUIZ.length }),
     }
-    place(['mech', 'papers', 'glossary', 'anim'], 232, [
-      `${unlockedMech}/${CARDS.length} unlocked`,
-      `${unlockedPapers}/${REF_SECTIONS.length} unlocked`,
-      `${GLOSSARY.length} terms`,
-      `${unlockedAnim}/${ANIM.length} unlocked`,
-    ])
-    place(['img', 'sim', 'quiz'], 372, [
-      `${unlockedImg}/${GALLERY.length} unlocked`,
-      `${unlockedSim}/${SIMS.length} unlocked`,
-      t('quiz.station.count', { n: QUIZ.length }),
-    ])
+    // [kind, hover-zone centre x, y, w, h, nameplate x, nameplate y]. The nameplate x is decoupled from
+    // the zone so the two cramped bottom-left pieces (corner desk + adjacent cart) don't collide.
+    const spots: [Station, number, number, number, number, number, number][] = [
+      ['anim', 206, 176, 96, 78, 206, 126], // back-left computer
+      ['sim', 408, 178, 96, 78, 408, 128], // back-centre computer
+      ['img', 638, 178, 96, 78, 638, 128], // back-right computer
+      ['mech', 806, 214, 128, 210, 806, 112], // right bookshelf
+      ['quiz', 66, 392, 118, 92, 82, 330], // small corner desk workstation (label high)
+      ['papers', 152, 412, 104, 96, 196, 374], // bottom-left book cart (label low + right of the quiz plate)
+      ['glossary', 872, 418, 108, 96, 872, 360], // bottom-right book cart
+    ]
+    spots.forEach(([kind, x, y, zw, zh, px, py]) => this.stationHotspot(kind, x, y, zw, zh, px, py, counts[kind]))
+  }
+
+  // One diegetic station: an invisible click zone over a painted furniture piece (lights up on hover),
+  // with a floating nameplate (emoji + title + unlock count) clamped on-screen near it.
+  private stationHotspot(kind: Station, x: number, y: number, zw: number, zh: number, plateX: number, plateY: number, count: string): void {
+    const m = this.stationMeta(kind)
+    const glow = this.add.rectangle(x, y, zw, zh, m.accent, 0).setDepth(4)
+    const zone = this.add.rectangle(x, y, zw, zh, m.accent, 0.001).setInteractive({ useHandCursor: true }).setDepth(6)
+
+    const title = `${m.emoji}  ${m.title}`
+    const est = Math.max(m.title.length * 9 + 44, count.length * 6 + 24)
+    const px = Phaser.Math.Clamp(plateX, est / 2 + 6, GAME_W - est / 2 - 6)
+    const tt = this.add.text(px, plateY - 8, title, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(7)
+    const cc = this.add.text(px, plateY + 9, count, { fontFamily: FONT, fontSize: '10px', color: css(m.accent) }).setOrigin(0.5).setDepth(7)
+    const plateW = Math.max(tt.width, cc.width) + 24
+    const plate = this.add.rectangle(px, plateY, plateW, 36, PAL.ink, 0.9).setStrokeStyle(1.5, PAL.line).setDepth(6)
+
+    zone.on('pointerover', () => {
+      glow.setFillStyle(m.accent, 0.16)
+      plate.setStrokeStyle(1.5, m.accent)
+    })
+    zone.on('pointerout', () => {
+      glow.setFillStyle(m.accent, 0)
+      plate.setStrokeStyle(1.5, PAL.line)
+    })
+    zone.on('pointerdown', () => this.openStation(kind))
+    this.lobbyObjs.push(glow, zone, plate, tt, cc)
   }
 
   // Station metadata. The six literal-copy stations come from STATION_META; the i18n-backed quiz is
@@ -495,24 +528,6 @@ export default class LibraryRoom extends Phaser.Scene {
     if (kind === 'quiz')
       return { emoji: '🩺', title: t('quiz.station.title'), sub: t('quiz.station.sub'), head: t('quiz.station.head'), accent: PAL.scrub }
     return STATION_META[kind]
-  }
-
-  private stationCard(kind: Station, cx: number, cy: number, countText: string): void {
-    const m = this.stationMeta(kind)
-    const w = 214
-    const h = 116
-    const card = panel(this, cx, cy, w, h).setDepth(5).setInteractive({ useHandCursor: true }) as Phaser.GameObjects.Rectangle
-    card.setStrokeStyle(2, PAL.line)
-    const strip = this.add.rectangle(cx, cy - h / 2, w, 4, m.accent).setDepth(6)
-    const emoji = this.add.text(cx, cy - 30, m.emoji, { fontFamily: FONT, fontSize: '28px' }).setOrigin(0.5).setDepth(6)
-    const title = label(this, cx, cy + 4, m.title, 15, PAL.cream).setDepth(6)
-    const sub = label(this, cx, cy + 24, m.sub, 11, PAL.muted).setDepth(6)
-    const cnt = label(this, cx, cy + 44, countText, 11, m.accent).setDepth(6)
-
-    card.on('pointerover', () => card.setFillStyle(PAL.panelHi).setStrokeStyle(2, m.accent))
-    card.on('pointerout', () => card.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
-    card.on('pointerdown', () => this.openStation(kind))
-    this.lobbyObjs.push(card, strip, emoji, title, sub, cnt)
   }
 
   // ---- Station open / close ----
