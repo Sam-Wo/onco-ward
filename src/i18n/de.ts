@@ -357,7 +357,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   // Febrile-neutropenic sepsis emergency (SepsisRoom)
   'sepsis.title': 'STATION · 3 UHR - FEBRILE NEUTROPENIE',
   'sepsis.subtitle': 'Arun ist nach seiner Chemotherapie neutropen und hat über Nacht Fieber bekommen. Erkenne die Sepsis und stabilisiere ihn, bevor die goldene Stunde abläuft.',
-  'sepsis.patientName': 'Arun P., 61',
+  'sepsis.patientName': 'Arun P., 58',
   // clock strip
   'sepsis.goldenHour': 'GOLDENE STUNDE',
   'sepsis.ghHint': 'Antibiotika fällig innerhalb von 60 Minuten',

@@ -358,9 +358,11 @@ export default class SepsisRoom extends Phaser.Scene {
     if (animated) body.setSize(22, 16).setOffset(21, 44)
     else body.setSize(16, 12).setOffset(16, 42)
     this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
-    this.actG = this.add.graphics().setDepth(12)
+    // Depth 25 keeps the action meter ABOVE the HUD cards (depth 20): when she works the antibiotics up
+    // in the top-left corner, the panel would otherwise render behind the Sepsis-Six card.
+    this.actG = this.add.graphics().setDepth(25)
     this.o2G = this.add.graphics().setDepth(7)
-    this.actTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(13).setVisible(false)
+    this.actTxt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(26).setVisible(false)
   }
 
   // Invisible solids so the doctor walks AROUND the furniture instead of through it. Boxes are the solid

@@ -377,7 +377,7 @@ export const en = {
   // Febrile-neutropenic sepsis emergency (SepsisRoom) - golden-hour supportive-care minigame
   'sepsis.title': 'WARD · 3 AM - FEBRILE NEUTROPENIA',
   'sepsis.subtitle': 'Arun is neutropenic after his chemotherapy and has spiked a fever overnight. Recognize sepsis and stabilize him before the golden hour runs out.',
-  'sepsis.patientName': 'Arun P., 61',
+  'sepsis.patientName': 'Arun P., 58',
   // clock strip
   'sepsis.goldenHour': 'GOLDEN HOUR',
   'sepsis.ghHint': 'antibiotics due within 60 minutes',
