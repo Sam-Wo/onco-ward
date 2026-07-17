@@ -96,7 +96,23 @@ const CANTINA_PROMPT =
   'mugs and lunch trays; a chalk menu board on the wall, a leafy potted plant in the corner, tall windows ' +
   'spilling soft daylight; homely, communal and relaxed, with plenty of open tiled floor in the middle to walk'
 
+// Single-patient acute-care / resus room for the frantic-bedside sepsis emergency. ONE bed + real
+// equipment as distinct pieces along the walls (IV pole, monitor, crash cart, drug cabinet, O2) so the
+// game can anchor its supply stations onto them; a big clear centre floor to run. Rendered warm/daytime
+// per the locked palette, then dimmed to a night emergency tone in-engine.
+const SEPSIS_PROMPT =
+  'a single-patient acute-care treatment and resuscitation room with a pale clean mint-grey clinical tiled ' +
+  'floor (NOT wood), EXACTLY ONE hospital bed with side rails and a soft blanket set against the upper back ' +
+  'wall, a tall stainless IV drip stand with a hanging clear saline bag right beside the bed, a wall-mounted ' +
+  'patient vitals monitor screen on the wall just above the bed, a red emergency crash cart with small ' +
+  'drawers off to one side, a tall glass-fronted white medicine cabinet against the side wall, a green ' +
+  'oxygen cylinder on a small stand near the bedside, a small stainless instrument trolley; tidy, calm but ' +
+  'clinical; ONLY ONE bed and nothing in the middle of the room; a big clear open tiled floor across the ' +
+  'whole lower half to walk'
+
 const ASSETS = [
+  // Single-bed sepsis/resus room candidates - pick the best and copy to bg_patient_room (or bg_sepsis).
+  ...[1, 2, 3].map((n) => ({ key: `bg_sepsis_${n}`, path: `assets/backgrounds/bg_sepsis_${n}.png`, prompt: SEPSIS_PROMPT })),
   // Night-terrace candidates for the nightshift - pick the best and copy to bg_terrace.
   ...[1, 2, 3].map((n) => ({ key: `bg_terrace_${n}`, path: `assets/backgrounds/bg_terrace_${n}.png`, prompt: NIGHT_TERRACE_PROMPT, hint: NIGHT_TERRACE_HINT })),
   // Staff-cantina candidates - pick the best and copy to bg_cantina.

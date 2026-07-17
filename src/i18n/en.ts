@@ -84,7 +84,7 @@ export const en = {
 
   'howto.sepsis.title': 'Febrile neutropenia - a golden-hour emergency',
   'howto.sepsis.why': 'After chemo the patient has almost no neutrophils, so an infection can race to septic shock. Empiric antibiotics within the hour are the one action that changes survival.',
-  'howto.sepsis.action': 'Run the room: pick a supply up at its station (E) and carry it to the bedside to give it (E). One pair of hands - the vitals slide while you move. Antibiotics are across the room on purpose.',
+  'howto.sepsis.action': 'Run the room and work each station its own way (E): TAP the oxygen up a level, HOLD to draw bloods (cultures + lactate), HOLD then release in the GREEN band to titrate fluids and pressors, and HOLD the antibiotics up at the far cabinet. One pair of hands - the vitals slide while you work.',
   'howto.sepsis.goal': 'Complete the Sepsis Six - cultures + lactate, antibiotics + fluids + oxygen, and pressors once the pressure will not hold on fluids alone - and steady every vital. Antibiotics first; do not delay them for the workup.',
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
@@ -433,15 +433,16 @@ export const en = {
   'sepsis.evCaught': 'Caught it ✓',
   'sepsis.evRigor': 'RIGORS - fever spiking; antibiotics break it',
   // frantic-bedside interaction hints
-  'sepsis.grabHint': 'E  ·  pick up {item}',
-  'sepsis.carryHint': 'carrying {item}  ·  take it to the bedside',
-  'sepsis.applyHint': 'E  ·  give {item}',
-  'sepsis.moveHint': 'Move to a supply station  ·  E to pick it up',
-  'sepsis.toBed': 'Carry it to the bedside first',
-  'sepsis.o2Max': 'oxygen already maxed',
-  'sepsis.abxDone': 'antibiotics already running',
-  'sepsis.cxDone': 'cultures already sent',
-  'sepsis.pressorsOn': 'pressors already running',
+  'sepsis.moveHint': 'Move to a station and work it',
+  'sepsis.actHint': '{verb}  ·  {item}',
+  'sepsis.verbTap': 'E to step up',
+  'sepsis.verbHold': 'hold E',
+  'sepsis.verbHoldRelease': 'hold E, release in the green',
+  'sepsis.holding': 'holding {item}…',
+  'sepsis.holdTarget': '{item} - release in the green band',
+  'sepsis.interrupted': 'let go too soon',
+  'sepsis.tooLittle': 'not enough - hold longer',
+  'sepsis.busyNudge': 'already done',
   // Sepsis Six checklist (the win needs the whole bundle, not just stable vitals)
   'sepsis.sixTitle': 'SEPSIS SIX',
   'sepsis.sixCultures': 'Blood cultures',
