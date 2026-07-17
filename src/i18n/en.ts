@@ -79,8 +79,8 @@ export const en = {
 
   'howto.tki.title': 'CML - Tyrosine kinase inhibitor',
   'howto.tki.why': 'A TKI plugs the ATP pocket of BCR-ABL, switching off the signal that drives CML.',
-  'howto.tki.action': 'Click the pocket to seat the drug, re-seat it as it slips, and switch drugs if resistance appears.',
-  'howto.tki.goal': 'Drive the blast burden down and hold it - even after the T315I mutation.',
+  'howto.tki.action': 'Click the pocket to seat the drug and re-seat it as it slips. Set the DOSE (more control, but more toxicity) and SWITCH drugs each time resistance comes back.',
+  'howto.tki.goal': 'Hold the blast burden down across three lines of therapy - without letting toxicity max out - to reach a durable remission.',
 
   'howto.sepsis.title': 'Febrile neutropenia - a golden-hour emergency',
   'howto.sepsis.why': 'After chemo the patient has almost no neutrophils, so an infection can race to septic shock. Empiric antibiotics within the hour are the one action that changes survival.',
