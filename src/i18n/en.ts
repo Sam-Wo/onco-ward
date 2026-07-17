@@ -432,6 +432,14 @@ export const en = {
   'sepsis.evHypo': 'PRESSURE DROPPING - give fluids',
   'sepsis.evCaught': 'Caught it ✓',
   'sepsis.evRigor': 'RIGORS - fever spiking; antibiotics break it',
+  // triage interaction hints
+  'sepsis.pAct': 'E  ·  {item}',
+  'sepsis.pDone': 'done',
+  'sepsis.pLockFluids': 'give fluids first',
+  'sepsis.pAbxWait': 'ANTIBIOTICS not given  ·  {min} min',
+  'sepsis.pAbxDone': 'antibiotics in at {min} min  ✓',
+  'sepsis.pEdema': 'lungs wetting up  ·  ease off the fluids, start pressors',
+  'sepsis.pLac': 'Lac {v}',
   // frantic-bedside interaction hints
   'sepsis.moveHint': 'Move to a station and work it',
   'sepsis.actHint': '{verb}  ·  {item}',
