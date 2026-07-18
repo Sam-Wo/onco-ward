@@ -21,9 +21,9 @@ import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K' | 'M' | 'F' | 'Q'
 type StationType = DoorType | '@' | 'N'
-type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB'
+type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB' | 'lab'
 
 interface Door {
   type: DoorType
@@ -44,6 +44,9 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   X: { name: 'Beds 5–8 →', color: PAL.good },
   A: { name: '← Beds 1–4', color: PAL.muted },
   K: { name: 'Cafeteria →', color: PAL.warn }, // the staff cafeteria - Dr. Okafor coffee beat (off the second ward hall)
+  M: { name: '← Diagnostics Lab', color: PAL.antigen }, // corridor pad leading LEFT into the lab
+  F: { name: 'Flow cytometer', color: PAL.scrub }, // lab station → flow-cytometry diagnosis (Milo / CD19)
+  Q: { name: 'PCR thermocycler', color: PAL.antigen }, // lab station → qPCR diagnosis (Ravi / BCR-ABL)
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
@@ -58,6 +61,13 @@ interface SceneCfg {
   bg: string
   floor: { x: number; y: number; w: number; h: number }
   stations: { type: StationType; x: number; y: number }[]
+}
+
+// Cases whose treatment is gated behind a diagnostic run in the Lab (presentation → LAB → treatment).
+// token = roomsCleared marker the lab writes on a win; station = the lab pad; scene = the minigame.
+const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType; name: string }> = {
+  bcell_all: { token: 'flow', scene: 'FlowRoom', station: 'F', name: 'flow cytometry' },
+  cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR assay' },
 }
 
 // Every character renders to the SAME on-screen height (CHAR_H), so the doctor and the nurses read as
@@ -92,8 +102,22 @@ const CORRIDOR: SceneCfg = {
     { type: 'L', x: 515, y: 292 },
     { type: 'Y', x: 692, y: 292 },
     { type: 'W', x: 880, y: 292 },
-    { type: 'N', x: 140, y: 430 },
+    { type: 'M', x: 70, y: 360 }, // pad on the far left → the diagnostics lab
+    { type: 'N', x: 180, y: 452 },
     { type: '@', x: 470, y: 452 },
+  ],
+}
+
+// Diagnostics lab (off the LEFT of the corridor): two analyser pads on painted equipment - the flow
+// cytometer (FACS) and the PCR thermocycler - plus a pad back to the corridor.
+const LAB: SceneCfg = {
+  bg: 'bg_lab',
+  floor: { x: 40, y: 300, w: 880, h: 180 },
+  stations: [
+    { type: 'Q', x: 250, y: 316 }, // PCR thermocycler (left bench)
+    { type: 'F', x: 650, y: 316 }, // flow cytometer (right bench, by the scatter-plot screen)
+    { type: 'B', x: 66, y: 360 }, // ← Corridor
+    { type: '@', x: 460, y: 456 },
   ],
 }
 
@@ -160,7 +184,7 @@ export default class Hub extends Phaser.Scene {
     this.entering = false
     this.beaGreeted = false
     this.cameras.main.fadeIn(160, 0, 0, 0)
-    const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'wardA' ? WARD_A : this.mode === 'wardB' ? WARD_B : CORRIDOR
+    const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'wardA' ? WARD_A : this.mode === 'wardB' ? WARD_B : this.mode === 'lab' ? LAB : CORRIDOR
     this.buildWorld(cfg)
     this.buildHud()
     this.setupInput()
@@ -936,6 +960,16 @@ export default class Hub extends Phaser.Scene {
         // Staff canteen (off the second ward hall). Scripted Okafor beat; returns to this ward, at this pad.
         this.enter('CantinaScene', { returnScene: 'Hub', returnData: { mode: 'wardB' } })
         break
+      case 'M': // corridor → the diagnostics lab (off the left)
+        this.registry.set('hubMode', 'lab')
+        this.enter('Hub', { mode: 'lab' })
+        break
+      case 'F': // flow cytometer analyser → Milo's CD19 diagnosis
+        this.enterLab('bcell_all')
+        break
+      case 'Q': // PCR thermocycler → Ravi's BCR-ABL diagnosis
+        this.enterLab('cml_tki')
+        break
       case 'B':
       case 'C':
         if (this.mode === 'lobby' && !this.beaGreeted) {
@@ -973,6 +1007,7 @@ export default class Hub extends Phaser.Scene {
             this.patientLine('bcell_all', t('story.pending.bcell'))
             break
           default: {
+            if (this.labGate('bcell_all')) break // run the flow cytometry in the Lab first
             // act1: before his very first treatment, his mum catches the doctor at the bedside (once).
             this.registry.set('hubPendingCase', 'bcell_all')
             const go = () => this.playPatientIntro('bcell_all', () => this.enter('CarTRoom'))
@@ -1008,9 +1043,37 @@ export default class Hub extends Phaser.Scene {
     }
   }
 
+  // A case whose treatment is gated behind a Lab diagnostic: launch its analyser (campaign run writes the
+  // token on a win; already-run or completed → a practice replay), or nudge if no sample is queued yet.
+  private enterLab(caseId: string): void {
+    const lab = LAB_FOR[caseId]
+    if (!lab) return
+    const c = State.case(caseId)
+    if (c.complete || c.roomsCleared.includes(lab.token)) {
+      this.replay(lab.scene)
+      return
+    }
+    if (caseState(caseId) !== 'act1') {
+      this.toast('No sample queued for this analyser yet - admit the patient at the Tumor Board first.', 3000)
+      return
+    }
+    this.enter(lab.scene)
+  }
+
+  // True (and nudges) when a case still needs its Lab diagnostic before you can treat it at the bedside.
+  private labGate(caseId: string): boolean {
+    const lab = LAB_FOR[caseId]
+    if (!lab) return false
+    const c = State.case(caseId)
+    if (c.complete || c.roomsCleared.includes(lab.token)) return false
+    this.toast(`Run ${lab.name} in the Diagnostics Lab (left, off the corridor) before treating ${caseById(caseId)?.patient ?? 'them'}.`, 3600)
+    return true
+  }
+
   private enterCase(id: string): void {
     const def = caseById(id)
     if (!def) return
+    if (this.labGate(id)) return // presentation → LAB → treatment: run the diagnostic first
     if (State.case(id).complete) {
       this.replay(def.entryScene) // finished → replay the minigame in practice mode
       return

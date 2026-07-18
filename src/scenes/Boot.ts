@@ -93,6 +93,7 @@ const ART_MAP: Record<string, string> = {
   bg_cantina: 'assets/backgrounds/bg_cantina.png', // hospital staff canteen - the Okafor colleague beat over coffee
   bg_patient_room: 'assets/backgrounds/bg_patient_room.png', // single patient room (day; unused by sepsis now)
   bg_sepsis: 'assets/backgrounds/bg_sepsis.png', // single-bed resus room - the frantic-bedside sepsis emergency
+  bg_lab: 'assets/backgrounds/bg_lab.png', // diagnostic lab (off the corridor) - the flow-cytometry / PCR stations
 }
 
 // Optional walk-cycle spritesheets (task #60). Convention: assets/sprites/<key>_walk.png is a HORIZONTAL

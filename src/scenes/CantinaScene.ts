@@ -26,7 +26,7 @@ const WALK_SPEED = 165 // px/s - an unhurried break-room stroll, not a sprint
 const FLOOR = { minX: 172, maxX: 812, minY: 330, maxY: 452 }
 // The coffee-machine pad: on the floor right at the counter base, directly below the painted espresso
 // machines, so it reads as being AT the machine rather than out in the middle of the floor.
-const COFFEE = { x: 448, y: 336 }
+const COFFEE = { x: 448, y: 314 }
 
 export default class CantinaScene extends Phaser.Scene {
   private returnScene = 'DevMenu'

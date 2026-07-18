@@ -19,6 +19,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { isPractice, leaveRoom, exitLabel, type LaunchData } from '../systems/practice'
+import { State } from '../state/GameState'
 
 // ---- plot geometry (left) + info panel (right) --------------------------------------------------
 const PLOT = { x: 72, y: 120, w: 372, h: 340 }
@@ -576,6 +577,12 @@ export default class FlowRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.playing = false
+    // Campaign run (from the Lab): record the diagnosis so Milo's bedside unlocks (presentation → lab → treat).
+    if (!isPractice(this.launch)) {
+      const c = State.case('bcell_all')
+      if (!c.roomsCleared.includes('flow')) c.roomsCleared.push('flow')
+      State.save()
+    }
     Audio.sfx('win')
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(600).setInteractive()

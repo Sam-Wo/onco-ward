@@ -21,7 +21,8 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, leaveRoom, exitLabel, isPractice } from '../systems/practice'
+import { State } from '../state/GameState'
 
 // ---- thermocycler wheel geometry ----
 const WX = 262
@@ -582,6 +583,12 @@ export default class PcrRoom extends Phaser.Scene {
     this.done = true
     this.playing = false
     this.crossed = true
+    // Campaign run (from the Lab): record the diagnosis so Ravi's bedside unlocks (presentation → lab → treat).
+    if (!isPractice(this.launch)) {
+      const c = State.case('cml_tki')
+      if (!c.roomsCleared.includes('pcr')) c.roomsCleared.push('pcr')
+      State.save()
+    }
     Audio.sfx('win')
     const ct = this.ct || CT
 
