@@ -5,6 +5,10 @@ import type { I18nKey } from './en'
 export const fr: Partial<Record<I18nKey, string>> = {
   'common.soundOn': 'Son : activé',
   'common.soundOff': 'Son : coupé',
+  'common.musicOn': 'Musique : activée',
+  'common.musicOff': 'Musique : coupée',
+  'common.sfxOn': 'Effets : activés',
+  'common.sfxOff': 'Effets : coupés',
 
   // 'intro.title' intentionally omitted - brand name, falls back to English.
   'intro.tagline': 'Traitez le cancer avec les mécanismes qui fonctionnent vraiment.',

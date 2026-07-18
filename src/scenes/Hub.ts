@@ -168,7 +168,8 @@ export default class Hub extends Phaser.Scene {
   private activeDoor: Door | null = null
   private npc!: { x: number; y: number; name: string }
   private newGameBtn!: Button
-  private muteBtn!: Button
+  private muteBtn!: Button // music toggle
+  private sfxBtn!: Button // SFX toggle (music + SFX mute independently)
   private resetArmed = false
   private bobT = 0
   private entering = false // brief scripted "walking in" beat in the lobby
@@ -713,16 +714,28 @@ export default class Hub extends Phaser.Scene {
     this.newGameBtn.setDepth(17)
 
     this.muteBtn = new Button(this, {
-      x: GAME_W - 202,
+      x: GAME_W - 300,
       y: GAME_H - 17,
-      w: 96,
+      w: 100,
       h: 26,
-      label: Audio.muted ? 'Sound: off' : 'Sound: on',
+      label: Audio.musicMuted ? t('common.musicOff') : t('common.musicOn'),
       color: PAL.panel,
       textColor: PAL.cream,
-      onClick: () => this.muteBtn.setLabel(Audio.toggleMute() ? 'Sound: off' : 'Sound: on'),
+      onClick: () => this.muteBtn.setLabel(Audio.toggleMusic() ? t('common.musicOff') : t('common.musicOn')),
     })
     this.muteBtn.setDepth(17)
+
+    this.sfxBtn = new Button(this, {
+      x: GAME_W - 196,
+      y: GAME_H - 17,
+      w: 84,
+      h: 26,
+      label: Audio.sfxMuted ? t('common.sfxOff') : t('common.sfxOn'),
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => this.sfxBtn.setLabel(Audio.toggleSfx() ? t('common.sfxOff') : t('common.sfxOn')),
+    })
+    this.sfxBtn.setDepth(17)
 
     // Build version - small + muted, top-right corner, so playtesters can quote what they played.
     this.add

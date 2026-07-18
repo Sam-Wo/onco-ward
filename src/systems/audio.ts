@@ -9,7 +9,11 @@ type Sfx =
   | 'bind' | 'lyse' | 'pulse' | 'fire' | 'hit' | 'alarm'
   | 'win' | 'lose' | 'unlock'
 
-const MUTE_KEY = 'onco-ward:muted'
+// Music and SFX mute independently (testers asked to silence one without the other). Legacy single-mute
+// key is honoured on first read so anyone who muted before the split stays muted.
+const MUSIC_MUTE_KEY = 'onco-ward:music-muted'
+const SFX_MUTE_KEY = 'onco-ward:sfx-muted'
+const LEGACY_MUTE_KEY = 'onco-ward:muted'
 
 // Generative music beds. Each mood = a root pitch + a loop of chords (semitone offsets from the root)
 // + the beat interval (ms) + how often a bell note sparkles (every Nth step). 'calm'/'focus' are the
@@ -51,9 +55,12 @@ const THEME_BARS: Array<[number, number[]]> = [
 class AudioEngine {
   private ctx: AudioContext | null = null
   private master!: GainNode
+  private musicBus!: GainNode // mute-only gate for all music (generative bed + piano); nothing else touches it
+  private sfxBus!: GainNode // mute-only gate for all SFX
   private musicGain!: GainNode
   private sfxGain!: GainNode
-  private _muted = false
+  private _musicMuted = false
+  private _sfxMuted = false
   private musicTimer: number | null = null
   private mood: Mood | null = null
   private step = 0
@@ -66,14 +73,22 @@ class AudioEngine {
 
   constructor() {
     try {
-      this._muted = localStorage.getItem(MUTE_KEY) === '1'
+      const legacy = localStorage.getItem(LEGACY_MUTE_KEY) === '1'
+      const music = localStorage.getItem(MUSIC_MUTE_KEY)
+      const sfx = localStorage.getItem(SFX_MUTE_KEY)
+      this._musicMuted = music === '1' || (music === null && legacy)
+      this._sfxMuted = sfx === '1' || (sfx === null && legacy)
     } catch {
       /* private mode */
     }
   }
 
-  get muted(): boolean {
-    return this._muted
+  get musicMuted(): boolean {
+    return this._musicMuted
+  }
+
+  get sfxMuted(): boolean {
+    return this._sfxMuted
   }
 
   // Lazily create/resume the context. Must follow a user gesture the first time.
@@ -86,26 +101,34 @@ class AudioEngine {
       const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       const c = new Ctor()
       this.master = c.createGain()
-      this.master.gain.value = this._muted ? 0 : 0.85
+      this.master.gain.value = 0.85
       this.master.connect(c.destination)
+      // Two mute-only buses between the content gains and master. Music mute and SFX mute flip these
+      // (and only these), so they never fight the dynamic level ramps on musicGain / themeGain.
+      this.musicBus = c.createGain()
+      this.musicBus.gain.value = this._musicMuted ? 0 : 1
+      this.musicBus.connect(this.master)
+      this.sfxBus = c.createGain()
+      this.sfxBus.gain.value = this._sfxMuted ? 0 : 1
+      this.sfxBus.connect(this.master)
       this.musicGain = c.createGain()
       this.musicGain.gain.value = 0.42
-      this.musicGain.connect(this.master)
+      this.musicGain.connect(this.musicBus)
       this.sfxGain = c.createGain()
       this.sfxGain.gain.value = 1
-      this.sfxGain.connect(this.master)
-      // Piano theme: one choke gain (mutes dry AND its reverb tail together) → master, plus a wet send
-      // through a synthetic hall impulse for intimacy. Piano notes feed themeGain only.
+      this.sfxGain.connect(this.sfxBus)
+      // Piano theme: one choke gain (mutes dry AND its reverb tail together) → music bus, plus a wet
+      // send through a synthetic hall impulse for intimacy. Piano notes feed themeGain only.
       this.themeGain = c.createGain()
       this.themeGain.gain.value = 0.7
-      this.themeGain.connect(this.master)
+      this.themeGain.connect(this.musicBus)
       this.reverb = c.createConvolver()
       this.reverb.buffer = this.makeIR(c, 2.8, 2.6)
       this.reverbGain = c.createGain()
       this.reverbGain.gain.value = 0.32
       this.themeGain.connect(this.reverb)
       this.reverb.connect(this.reverbGain)
-      this.reverbGain.connect(this.master)
+      this.reverbGain.connect(this.musicBus)
       this.ctx = c
       return c
     } catch {
@@ -117,19 +140,34 @@ class AudioEngine {
     this.ensure()
   }
 
-  setMuted(m: boolean): void {
-    this._muted = m
+  setMusicMuted(m: boolean): void {
+    this._musicMuted = m
     try {
-      localStorage.setItem(MUTE_KEY, m ? '1' : '0')
+      localStorage.setItem(MUSIC_MUTE_KEY, m ? '1' : '0')
     } catch {
       /* ignore */
     }
-    if (this.master) this.master.gain.value = m ? 0 : 0.85
+    if (this.musicBus) this.musicBus.gain.value = m ? 0 : 1
   }
 
-  toggleMute(): boolean {
-    this.setMuted(!this._muted)
-    return this._muted
+  setSfxMuted(m: boolean): void {
+    this._sfxMuted = m
+    try {
+      localStorage.setItem(SFX_MUTE_KEY, m ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+    if (this.sfxBus) this.sfxBus.gain.value = m ? 0 : 1
+  }
+
+  toggleMusic(): boolean {
+    this.setMusicMuted(!this._musicMuted)
+    return this._musicMuted
+  }
+
+  toggleSfx(): boolean {
+    this.setSfxMuted(!this._sfxMuted)
+    return this._sfxMuted
   }
 
   // ---- low-level voices ----

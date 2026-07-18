@@ -95,15 +95,25 @@ export default class Intro extends Phaser.Scene {
     this.input.once('pointerdown', () => Audio.music('calm'))
     this.input.keyboard!.once('keydown', () => Audio.music('calm'))
 
-    const mute = new Button(this, {
+    const music = new Button(this, {
       x: 78,
       y: 34,
       w: 100,
       h: 30,
-      label: Audio.muted ? t('common.soundOff') : t('common.soundOn'),
+      label: Audio.musicMuted ? t('common.musicOff') : t('common.musicOn'),
       color: PAL.panel,
       textColor: PAL.cream,
-      onClick: () => mute.setLabel(Audio.toggleMute() ? t('common.soundOff') : t('common.soundOn')),
+      onClick: () => music.setLabel(Audio.toggleMusic() ? t('common.musicOff') : t('common.musicOn')),
+    })
+    const sfx = new Button(this, {
+      x: 186,
+      y: 34,
+      w: 90,
+      h: 30,
+      label: Audio.sfxMuted ? t('common.sfxOff') : t('common.sfxOn'),
+      color: PAL.panel,
+      textColor: PAL.cream,
+      onClick: () => sfx.setLabel(Audio.toggleSfx() ? t('common.sfxOff') : t('common.sfxOn')),
     })
 
     // Language switch - cycles EN → DE → FR and restarts the scene so every string re-reads t().

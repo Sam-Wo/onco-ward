@@ -8,6 +8,10 @@ export const de: Partial<Record<I18nKey, string>> = {
   // shared chrome
   'common.soundOn': 'Ton: an',
   'common.soundOff': 'Ton: aus',
+  'common.musicOn': 'Musik: an',
+  'common.musicOff': 'Musik: aus',
+  'common.sfxOn': 'Effekte: an',
+  'common.sfxOff': 'Effekte: aus',
 
   // title / load screen
   // 'intro.title' intentionally omitted - brand name, falls back to English.
