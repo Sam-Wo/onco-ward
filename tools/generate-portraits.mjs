@@ -36,6 +36,7 @@ const PATIENTS = [
   { id: 'mara', desc: 'a young woman in her twenties, dark hair in a dancer bun, warm tan skin, a soft teal top, a brave hopeful expression' },
   { id: 'tomas', desc: 'a man in his sixties, weathered fair skin, short grey hair, a plain flannel shirt, a calm sober accepting expression' },
   { id: 'ravi', desc: 'a gentle man about sixty, warm brown skin, short neatly combed grey-and-black hair, thin wire-rimmed glasses, clean-shaven, a soft moss-green knitted cardigan over a collared shirt, a tired but hopeful and quietly private expression' },
+  { id: 'nadia', desc: 'a woman in her early sixties, warm light-brown skin, short salt-and-pepper hair thinning a little after prior chemotherapy, small pearl earrings, a soft lavender cardigan over a collared blouse, a gently weary but warm and determined expression' },
   // Charge nurse (Nurse Bea) — the ward's warm, steady constant; shown when she speaks in the lobby / interludes.
   { id: 'bea', desc: 'a warm senior charge nurse woman in her fifties, silver-streaked dark hair tied back, navy-blue nurse scrubs with a lanyard, a kind steady reassuring smile' },
 ]

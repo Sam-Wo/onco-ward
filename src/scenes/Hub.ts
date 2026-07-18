@@ -21,7 +21,7 @@ import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K' | 'M' | 'F' | 'Q'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K' | 'M' | 'F' | 'Q'
 type StationType = DoorType | '@' | 'N'
 type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB' | 'lab'
 
@@ -55,6 +55,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   '6': { name: 'Mara T. · Surgery', color: caseById('sarcoma_surgery')!.color, caseId: 'sarcoma_surgery' },
   '7': { name: 'Tomas K. · Radiation', color: caseById('pancreatic_rt')!.color, caseId: 'pancreatic_rt' },
   '8': { name: 'Ravi S. · CML', color: caseById('cml_tki')!.color, caseId: 'cml_tki' },
+  '9': { name: 'Nadia R. · Bispecific', color: caseById('lymphoma_bite')!.color, caseId: 'lymphoma_bite' }, // reuses Milo's bed (bed '2') after he's discharged
 }
 
 interface SceneCfg {
@@ -65,9 +66,9 @@ interface SceneCfg {
 
 // Cases whose treatment is gated behind a diagnostic run in the Lab (presentation → LAB → treatment).
 // token = roomsCleared marker the lab writes on a win; station = the lab pad; scene = the minigame.
-const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType; name: string }> = {
-  bcell_all: { token: 'flow', scene: 'FlowRoom', station: 'F', name: 'flow cytometry' },
-  cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR assay' },
+const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType; name: string; beaLine: string }> = {
+  bcell_all: { token: 'flow', scene: 'FlowRoom', station: 'F', name: 'flow cytometry', beaLine: '“Before you start Milo, doctor - his marrow flow is set up down in the lab. Run it and confirm the blasts are CD19-positive, so we know the CAR-T has a target. It’s just left off the corridor.”' },
+  cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR', beaLine: '“Hold on for Ravi - his bloods are down in the lab. Run the PCR for BCR-ABL first, so we know the TKI has a kinase to switch off. The lab’s just left off the corridor.”' },
 }
 
 // Every character renders to the SAME on-screen height (CHAR_H), so the doctor and the nurses read as
@@ -129,6 +130,7 @@ const WARD_A: SceneCfg = {
   stations: [
     { type: 'P', x: 150, y: 288 },
     { type: '2', x: 360, y: 288 },
+    { type: '9', x: 360, y: 288 }, // Nadia (lymphoma) reuses Milo's bed once he's discharged; one shows at a time
     { type: '3', x: 560, y: 288 },
     { type: '4', x: 775, y: 288 },
     { type: 'B', x: 66, y: 300 },
@@ -608,6 +610,10 @@ export default class Hub extends Phaser.Scene {
   private makeStation(type: DoorType, x: number, y: number): void {
     const meta = DOOR_META[type]
     const st: CaseState | null = meta.caseId ? caseState(meta.caseId) : null
+    // Bed REUSE: Nadia (lymphoma, bed '9') takes over Milo's bed slot ('2', same position) once Milo is
+    // discharged. Exactly one of the two is drawn at a time so they never overlap.
+    if (type === '2' && State.case('bcell_all').complete && caseState('lymphoma_bite') !== 'locked') return // Nadia has the bed now
+    if (type === '9' && !State.case('bcell_all').complete) return // Milo still occupies it
     if (st === 'locked') return // patient not referred yet - the bed is empty this day
     // A relapsed patient has been DISCHARGED and readmitted through the Tumor Board - their ward bed is
     // empty until they're re-presented and re-treated there (so a relapse feels like they left & came back).
@@ -1038,6 +1044,7 @@ export default class Hub extends Phaser.Scene {
       case '5':
       case '7':
       case '8':
+      case '9': // Nadia (lymphoma) - reuses Milo's bed slot; routes to BiteRoom via enterCase
         this.enterCase(DOOR_META[d.type].caseId!)
         break
     }
@@ -1060,13 +1067,21 @@ export default class Hub extends Phaser.Scene {
     this.enter(lab.scene)
   }
 
-  // True (and nudges) when a case still needs its Lab diagnostic before you can treat it at the bedside.
+  // True (and steers you) when a case still needs its Lab diagnostic before you can treat it. The FIRST
+  // time, the charge nurse (Bea) gives the hand-off as a proper character line; after that, a light toast.
   private labGate(caseId: string): boolean {
     const lab = LAB_FOR[caseId]
     if (!lab) return false
     const c = State.case(caseId)
     if (c.complete || c.roomsCleared.includes(lab.token)) return false
-    this.toast(`Run ${lab.name} in the Diagnostics Lab (left, off the corridor) before treating ${caseById(caseId)?.patient ?? 'them'}.`, 3600)
+    const patient = caseById(caseId)?.patient ?? 'them'
+    if (State.markBeat(`labnudge:${caseId}`)) {
+      this.entering = true
+      this.prompt.setVisible(false)
+      void this.sayBea(lab.beaLine).then(() => (this.entering = false))
+    } else {
+      this.toast(`Run ${lab.name} in the Diagnostics Lab (left, off the corridor) first, then come back to ${patient}.`, 3200)
+    }
     return true
   }
 

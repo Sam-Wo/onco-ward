@@ -130,6 +130,18 @@ export const CAMPAIGN: CaseDef[] = [
     ready: true,
     admitDay: 3, // finale case, but shares the last day with Mara + Tomas so it isn't a lone bed
   },
+  {
+    id: 'lymphoma_bite',
+    n: 9,
+    title: 'B-cell Lymphoma',
+    patient: 'Nadia R.',
+    modality: 'Bispecific',
+    blurb: 'Relapsed follicular lymphoma after chemo - a CD20xCD3 bispecific bridges her T-cells to the CD20+ lymphoma cells.',
+    entryScene: 'BiteRoom',
+    color: 0x9b7ec9,
+    ready: true,
+    admitDay: 2, // reuses Milo's bed once he's discharged (bcell_all completes on Day 1) - see Hub bed '9'
+  },
 ]
 
 export const caseById = (id: string): CaseDef | undefined => CAMPAIGN.find((c) => c.id === id)

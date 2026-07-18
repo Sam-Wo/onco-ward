@@ -127,4 +127,16 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
     ],
     win: [{ name: 'Ravi S.', text: '“Counts back to normal, and I barely feel the pill. When that stubborn clone flared up you changed the drug and stayed ahead of it. I’ll take the pill for as long as it takes. Thank you, doctor.”' }],
   },
+  lymphoma_bite: {
+    portrait: 'portrait_nadia',
+    arrival: [
+      { name: 'Nurse Bea', text: '“New referral: Nadia R., sixty-two. Follicular lymphoma, treated years ago, kept quiet, and now it’s back. Retired teacher, still marks essays for the school down the road. Steady as they come.”', portrait: BEA },
+      { name: 'Nadia R.', text: '“It came back, then. I rather suspected. I taught long enough to read a room. So, doctor, what’s the new plan?”', portrait: 'portrait_nadia' },
+    ],
+    intro: [
+      { name: 'Nadia R.', text: '“The chemo did its work last time, but not for good. This one’s different, you said. It uses my own cells.”' },
+      { name: 'Nadia R.', text: '“A bridge, was it, between my T-cells and the lymphoma. I like the thought of my own body finishing the job. Tell me what to watch for.”' },
+    ],
+    win: [{ name: 'Nadia R.', text: '“The nodes have settled and I feel like myself again. My own T-cells did that, with a little matchmaking. Thank you, doctor. I’ve essays to get back to.”' }],
+  },
 }
