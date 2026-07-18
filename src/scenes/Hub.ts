@@ -489,6 +489,12 @@ export default class Hub extends Phaser.Scene {
     return new Promise((resolve) => new Dialog(this).run([{ name: t('story.nurse'), text }], () => resolve(), 'portrait_bea'))
   }
 
+  // A single spoken line from Dr. Okafor (name label only - he has no bust, matching the cantina beat),
+  // as a Promise. He is the ward's guiding voice: his steer is a proper character line, not a flat toast.
+  private sayOkafor(text: string): Promise<void> {
+    return new Promise((resolve) => new Dialog(this).run([{ name: 'Dr. Okafor', text }], () => resolve(), NO_PORTRAIT))
+  }
+
   // A family-member cutscene: Milo's mum walks onto the ward, comes to the doctor at the bedside and
   // says her piece, then steps away. Beat 'pre' catches you before his first treatment (frightened);
   // beat 'post' after he's cured (grateful, calling back to Milo's own "the bad cells lost"). Her lines
@@ -940,7 +946,14 @@ export default class Hub extends Phaser.Scene {
     const d = this.activeDoor
     if (!d) return
     if (!this.doorUnlocked(d)) {
-      this.toast(`${d.name} - review this case at the Tumor Board first.`)
+      // A bed the doctor hasn't admitted yet: the attending steers them to the board (his voice, not a toast).
+      const who = DOOR_META[d.type].caseId ? caseById(DOOR_META[d.type].caseId!)?.patient : null
+      const line = who
+        ? `“${who} is still up on the board - present them at the Tumor Board first, then treat them here.”`
+        : '“Review that case at the Tumor Board before you treat them.”'
+      this.entering = true
+      this.prompt.setVisible(false)
+      void this.sayOkafor(line).then(() => (this.entering = false))
       return
     }
     switch (d.type) {
@@ -1061,7 +1074,9 @@ export default class Hub extends Phaser.Scene {
       return
     }
     if (caseState(caseId) !== 'act1') {
-      this.toast('No sample queued for this analyser yet - admit the patient at the Tumor Board first.', 3000)
+      this.entering = true
+      this.prompt.setVisible(false)
+      void this.sayBea('“No sample’s come down for that analyser yet, doctor - admit them at the Tumor Board and I’ll send the specimen down.”').then(() => (this.entering = false))
       return
     }
     this.enter(lab.scene)
@@ -1122,25 +1137,32 @@ export default class Hub extends Phaser.Scene {
     )
   }
 
+  // Per-case steer when a two-act case has relapsed and re-presented at the board (falls back to a
+  // generic re-present line for any future two-act case without a bespoke one).
+  private static readonly RELAPSE_STEER: Record<string, string> = {
+    her2_breast: '“Dana’s back - a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”',
+    sarcoma_surgery: '“Mara’s back - the sarcoma’s recurred right in the surgical bed. She’s on the Tumor Board again; re-present her and we’ll take it on with radiotherapy.”',
+  }
+
   private talkToNpc(): void {
+    if (this.entering) return
     if (this.mode === 'lobby') {
       this.talkToBea()
       return
     }
-    // Dr. Okafor keys her steer off the most urgent day-state: relapse first, then new admits, then
-    // the patients waiting to be treated, then a quiet "call it a day".
-    const her2 = caseState(CASE1_ID)
-    const bcell = caseState('bcell_all')
+    // Dr. Okafor keys his steer off the most urgent day-state: a matured relapse first, then patients
+    // resting a day out, then new admits to review, then whoever's prepped, then a quiet "call it a day".
+    // Rendered as a proper character line (his name, no bust - matching the cantina), never a flat toast.
+    const relapse = CAMPAIGN.find((cd) => caseState(cd.id) === 'act2')
+    const pending = CAMPAIGN.find((cd) => caseState(cd.id) === 'pending')
     const admit = admittableCases()
     const act1 = CAMPAIGN.find((cd) => caseState(cd.id) === 'act1')
     let line: string
     if (allCasesComplete()) {
       line = '“Board’s clear. Every clone accounted for - go home, doctor.”'
-    } else if (her2 === 'act2') {
-      line = '“Dana’s back - a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”'
-    } else if (bcell === 'act2') {
-      line = '“Milo’s back - months of clean counts, then they slipped, and his mom brought him straight in. He’s on the Tumor Board again; take a look and we’ll bring in blinatumomab.”'
-    } else if (her2 === 'pending' || bcell === 'pending') {
+    } else if (relapse) {
+      line = Hub.RELAPSE_STEER[relapse.id] ?? `“${relapse.patient} is back on the Tumor Board - re-present them and we’ll plan the next line.”`
+    } else if (pending) {
       line = '“A couple of them are only a day out from treatment - resting, but I’d look in. These are the ones that come back.”'
     } else if (admit.length) {
       line = `“Fresh names on the board this morning - ${admit[0].patient} among them. Admit at the Tumor Board, then treat them here.”`
@@ -1149,7 +1171,9 @@ export default class Hub extends Phaser.Scene {
     } else {
       line = '“Quiet for now - everyone’s settled. Call it a day, and we’ll see what the morning brings.”'
     }
-    this.toast(line, 3200)
+    this.entering = true
+    this.prompt.setVisible(false)
+    void this.sayOkafor(line).then(() => (this.entering = false))
   }
 
   private enter(scene: string, data?: object): void {
