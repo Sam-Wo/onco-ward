@@ -66,4 +66,28 @@ if (import.meta.env.DEV) {
     for (const s of active) game.scene.stop(s.scene.key)
     game.scene.start('DevMenu')
   })
+
+  // Dev "playthrough" helper: instantly WIN the active minigame so you can walk the real campaign
+  // SEQUENCE (board → lab → bedside → return → next) without playing each game. Press \ (Backslash) or
+  // click the floating tag. Calls the scene's own win() (writes the campaign completion), then its win
+  // card's Back returns you to the ward. Dead code in the shipped build.
+  const MINIGAMES = ['MabRoom', 'AdcRoom', 'CarTRoom', 'BiteRoom', 'CheckpointRoom', 'ChemoRoom', 'RltRoom', 'SurgeryRoom', 'RadiationRoom', 'TkiRoom', 'SepsisRoom', 'FlowRoom', 'PcrRoom']
+  const activeMinigame = (): Phaser.Scene | undefined => game.scene.getScenes(true).find((s) => MINIGAMES.includes(s.scene.key))
+  const devWin = (): void => {
+    const s = activeMinigame() as (Phaser.Scene & { win?: () => void }) | undefined
+    if (s && typeof s.win === 'function') s.win()
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Backslash') devWin()
+  })
+  const btn = document.createElement('button')
+  btn.textContent = '⏭ dev-win'
+  btn.title = 'Instantly win the active minigame (or press \\)'
+  btn.style.cssText = 'position:fixed;top:6px;right:6px;z-index:99999;font:12px system-ui;padding:4px 9px;background:#1a1f28;color:#e0a86a;border:1px solid #e0a86a;border-radius:6px;cursor:pointer;opacity:0.5;transition:opacity .15s'
+  btn.onmouseenter = () => (btn.style.opacity = '1')
+  btn.onmouseleave = () => (btn.style.opacity = activeMinigame() ? '0.85' : '0.35')
+  btn.onclick = devWin
+  document.body.appendChild(btn)
+  // brighten the tag only while a minigame is on-screen, so it's unobtrusive elsewhere
+  setInterval(() => { btn.style.opacity = activeMinigame() ? '0.85' : '0.35' }, 700)
 }
