@@ -256,18 +256,18 @@ export default class Hub extends Phaser.Scene {
 
     if (allCasesComplete()) {
       if (State.hasBeat('epilogue')) return
-      // The ending is the ride HOME: a dusk version of the Day-1 bike ride with the doctor's closing
-      // narration, then the campaign summary. Commute (home mode) marks the 'epilogue' beat when seen.
-      // First the charge nurse catches the doctor for a quiet send-off, so the last win doesn't cut
-      // straight to the bike.
+      // The finale, in order: the attending who chaired the board closes it and sends the doctor to
+      // round on everyone one last time (WardRound roster) → the campaign summary (congrats) → the ride
+      // home (Commute) → the Support screen. Okafor bookends his Day-1 board intro. 'epilogue' is marked
+      // later, by Commute, so an interrupted finale replays from here on the next ward visit.
       this.entering = true
       new Dialog(this).run(
         [
-          { name: t('story.nurse'), text: t('story.sendoff.l1') },
-          { name: t('story.nurse'), text: t('story.sendoff.l2') },
+          { name: 'Dr. Okafor', text: '“That’s the board clear, doctor. Every case we opened, closed - and closed well. I’ve chaired a lot of these; today was a good one.”', portrait: NO_PORTRAIT },
+          { name: 'Dr. Okafor', text: '“Go and round on them one last time before you sign out - see who you’re sending home. You earned that walk.”', portrait: NO_PORTRAIT },
         ],
-        () => this.scene.start('Commute', { mode: 'home' }),
-        'portrait_bea',
+        () => this.scene.start('WardRound'),
+        NO_PORTRAIT,
       )
       return
     }

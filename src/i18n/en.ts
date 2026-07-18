@@ -515,7 +515,7 @@ export const en = {
 
   // Ward-round-complete recap (WardRound scene) - the finale roster of every patient treated
   'recap.title': 'WARD ROUND COMPLETE',
-  'recap.subtitle': 'Eight patients. Every one of them, going home.',
+  'recap.subtitle': 'Nine patients. Every one of them, going home.',
   'recap.discharged': 'Discharged',
   'recap.continue': 'Continue →',
   // a short, patient-specific "going home to..." line for each case
@@ -527,6 +527,7 @@ export const en = {
   'recap.home.sarcoma_surgery': 'Back to the dance studio.',
   'recap.home.pancreatic_rt': 'Home, and steady for now.',
   'recap.home.cml_tki': 'Home to his quiet routine.',
+  'recap.home.lymphoma_bite': 'Home, back to her essays.',
 
   // Nightshift terrace - an on-rails contemplative beat that hands into the sepsis emergency
   'terrace.l1': 'The small hours. The ward has finally gone quiet.',

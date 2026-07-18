@@ -19,6 +19,7 @@ const PORTRAIT: Record<string, string> = {
   sarcoma_surgery: 'portrait_mara',
   pancreatic_rt: 'portrait_tomas',
   cml_tki: 'portrait_ravi',
+  lymphoma_bite: 'portrait_nadia',
 }
 
 interface RecapLaunch {
@@ -43,11 +44,12 @@ export default class WardRoundScene extends Phaser.Scene {
     this.add.text(GAME_W / 2, 30, t('recap.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     this.add.text(GAME_W / 2, 56, t('recap.subtitle'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
 
-    // 4 x 2 roster
-    const cols = 4
-    const cw = 222
+    // Two-row roster, sized to the roster count (4 wide for 8 cases, 5 wide for 9) so it always fits the
+    // band between the header and the Continue button without overflowing.
+    const cols = Math.ceil(CAMPAIGN.length / 2)
+    const gap = 8
+    const cw = Math.floor((GAME_W - 44 - (cols - 1) * gap) / cols)
     const ch = 150
-    const gap = 12
     const left = (GAME_W - (cols * cw + (cols - 1) * gap)) / 2
     const top = 84
     CAMPAIGN.forEach((c, i) => {

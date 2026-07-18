@@ -487,7 +487,7 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   // Ward-round-complete recap (WardRound scene)
   'recap.title': 'VISITE ABGESCHLOSSEN',
-  'recap.subtitle': 'Acht Patienten. Jeder Einzelne von ihnen geht nach Hause.',
+  'recap.subtitle': 'Neun Patienten. Jeder Einzelne von ihnen geht nach Hause.',
   'recap.discharged': 'Entlassen',
   'recap.continue': 'Weiter →',
   'recap.home.her2_breast': 'Nach Hause zu ihrer Familie.',
@@ -498,6 +498,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'recap.home.sarcoma_surgery': 'Zurück ins Tanzstudio.',
   'recap.home.pancreatic_rt': 'Zu Hause, und vorerst stabil.',
   'recap.home.cml_tki': 'Zurück zu seinem ruhigen Alltag.',
+  'recap.home.lymphoma_bite': 'Nach Hause, zurück zu ihren Aufsätzen.',
 
   // Nightshift terrace
   'terrace.l1': 'Die frühen Morgenstunden. Auf der Station ist endlich Ruhe eingekehrt.',

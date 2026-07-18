@@ -360,7 +360,7 @@ export default class TumorBoard extends Phaser.Scene {
     const cy = 274
     panel(this, cx, cy, w, h)
     label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
-    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - eight cancers, ten treatment modalities.', 13, PAL.cream)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - nine cancers, ten treatment modalities.', 13, PAL.cream)
     label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
 
     const items = [
@@ -393,18 +393,22 @@ export default class TumorBoard extends Phaser.Scene {
       PAL.muted,
     )
 
-    // The natural moment to invite a donation - routes to the Support view and comes back here.
+    // First time through the finale (epilogue not yet marked), this continues to the ride home, which
+    // lands on the Support screen. On any later revisit of the summary it's the direct Support button.
+    const finale = !State.hasBeat('epilogue')
     new Button(this, {
       x: cx,
       y: cy + h / 2 + 26,
       w: 320,
       h: 44,
-      label: '♥  Support cancer research',
+      label: finale ? '▶  Head home' : '♥  Support cancer research',
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => {
         this.cameras.main.fadeOut(180, 0, 0, 0)
-        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('AboutRoom', { returnScene: 'TumorBoard', view: 'donate' }))
+        this.cameras.main.once('camerafadeoutcomplete', () =>
+          finale ? this.scene.start('Commute', { mode: 'home' }) : this.scene.start('AboutRoom', { returnScene: 'TumorBoard', view: 'donate' }),
+        )
       },
     })
   }

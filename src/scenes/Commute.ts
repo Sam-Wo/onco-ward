@@ -330,12 +330,13 @@ export default class Commute extends Phaser.Scene {
     if (this.phase === 'done') return
     this.phase = 'done'
     if (this.home) {
-      // rideOff() already faded us to black - cut to the campaign summary (TumorBoard shows it when
-      // every case is closed). Mark 'epilogue' only now, so an interrupted ride replays next ward visit.
+      // rideOff() already faded us to black. The ward round + campaign summary already played BEFORE this
+      // ride (the finale order is Okafor → ward round → congrats → ride home → Support), so the ride is the
+      // last emotional beat and lands on the Support screen. Mark 'epilogue' now, so an interrupted ride
+      // replays from the ward on the next visit.
       if (!isPractice(this.launch)) State.markBeat('epilogue')
       if (isPractice(this.launch)) return void this.scene.start(this.launch.returnScene ?? 'DevMenu', this.launch.returnData)
-      // the ward-round recap (roster of everyone treated) then hands on to the campaign summary
-      return void this.scene.start('WardRound')
+      return void this.scene.start('AboutRoom', { returnScene: 'TumorBoard', view: 'donate' })
     }
     if (!isPractice(this.launch)) State.markBeat('day1_open')
     this.cameras.main.fadeOut(500, 0, 0, 0)
