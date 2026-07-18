@@ -22,6 +22,29 @@ const MUSIC: Record<Mood, MoodCfg> = {
   melancholy: { root: 220, chords: [[0, 3, 7, 12], [-2, 2, 5, 10], [-4, 0, 3, 8], [-5, -1, 2, 7]], beat: 4200, bellEvery: 4 },
 }
 
+// ---- "The theme": an original solo-piano leitmotif for the peak emotional beats (finale roster, the
+// relapse reveal, the family cutscene). Not ambient wallpaper - an actual 8-bar melody in A minor that
+// rises to a single reach (F5, bar 6) and settles home to A4 (bar 8), so it reads as a THEME the player
+// recognises when it recurs. Played on the felt-piano voice below, over a soft broken-chord accompaniment.
+// All synthesised, like everything here - nothing sampled, nothing to license. See Audio.theme().
+// melody entries: [beatFromStart, midi, durationInBeats, velocity]. 8 bars x 4 beats = 32 beats.
+const THEME_MEL: Array<[number, number, number, number]> = [
+  [1, 64, 1, 0.5], [2, 69, 1, 0.5], [3, 72, 1, 0.5], // bar1 Am: E4 A4 C5 (rise)
+  [4, 74, 2, 0.52], [6, 72, 2, 0.46], // bar2 F : D5(susp) -> C5
+  [8, 76, 1, 0.5], [9, 74, 1, 0.48], [10, 72, 2, 0.48], // bar3 C : E5 D5 C5 (fall)
+  [12, 71, 1, 0.46], [13, 74, 1, 0.48], [14, 71, 2, 0.44], // bar4 G : B4 D5 B4
+  [16, 72, 1, 0.48], [17, 71, 1, 0.46], [18, 69, 2, 0.46], // bar5 Am: C5 B4 A4
+  [20, 69, 1, 0.48], [21, 72, 1, 0.5], [22, 77, 2, 0.56], // bar6 F : A4 C5 F5 (climax)
+  [24, 76, 2, 0.5], [26, 74, 2, 0.48], // bar7 C->G: E5 D5
+  [28, 72, 2, 0.46], [30, 69, 3, 0.44], // bar8 Am: C5 -> A4 (home)
+]
+// one chord per bar: [rootMidi, [triadMidi...]]. bar 7 (index 6) is split C then G in scheduleTheme,
+// so THEME_BARS[6] is a placeholder and never read.
+const THEME_BARS: Array<[number, number[]]> = [
+  [45, [57, 60, 64]], [41, [53, 57, 60]], [48, [60, 64, 67]], [43, [55, 59, 62]],
+  [45, [57, 60, 64]], [41, [53, 57, 60]], [48, [60, 64, 67]], [45, [57, 60, 64]],
+]
+
 class AudioEngine {
   private ctx: AudioContext | null = null
   private master!: GainNode
@@ -31,6 +54,12 @@ class AudioEngine {
   private musicTimer: number | null = null
   private mood: Mood | null = null
   private step = 0
+  // theme (leitmotif) voices + a small reverb send used only by the piano
+  private themeGain!: GainNode
+  private reverb!: ConvolverNode
+  private reverbGain!: GainNode
+  private themeTimer: number | null = null
+  private themeToken = 0
 
   constructor() {
     try {
@@ -62,6 +91,18 @@ class AudioEngine {
       this.sfxGain = c.createGain()
       this.sfxGain.gain.value = 1
       this.sfxGain.connect(this.master)
+      // Piano theme: one choke gain (mutes dry AND its reverb tail together) → master, plus a wet send
+      // through a synthetic hall impulse for intimacy. Piano notes feed themeGain only.
+      this.themeGain = c.createGain()
+      this.themeGain.gain.value = 0.7
+      this.themeGain.connect(this.master)
+      this.reverb = c.createConvolver()
+      this.reverb.buffer = this.makeIR(c, 2.8, 2.6)
+      this.reverbGain = c.createGain()
+      this.reverbGain.gain.value = 0.32
+      this.themeGain.connect(this.reverb)
+      this.reverb.connect(this.reverbGain)
+      this.reverbGain.connect(this.master)
       this.ctx = c
       return c
     } catch {
@@ -184,6 +225,7 @@ class AudioEngine {
 
   // ---- generative ambient music: a slow chord bed with occasional gentle bell notes ----
   music(mood: Mood): void {
+    this.stopTheme() // any scene that sets an ambient mood also releases a lingering leitmotif
     if (this.mood === mood && this.musicTimer !== null) return
     this.stopMusic()
     this.mood = mood
@@ -242,6 +284,134 @@ class AudioEngine {
     g.connect(this.musicGain)
     o.start(t)
     o.stop(t + dur + 0.1)
+  }
+
+  // ---- the piano leitmotif (see THEME_MEL / Audio.theme) ----
+  private mtof(m: number): number {
+    return 440 * Math.pow(2, (m - 69) / 12)
+  }
+
+  // exponentially-decaying noise = a cheap, warm synthetic hall impulse for the piano's reverb send
+  private makeIR(c: AudioContext, sec: number, decay: number): AudioBuffer {
+    const len = Math.max(1, Math.floor(c.sampleRate * sec))
+    const b = c.createBuffer(2, len, c.sampleRate)
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch)
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay)
+    }
+    return b
+  }
+
+  // a single felt-piano note: struck partials (higher ones decay faster) + a soft hammer transient +
+  // a long lowpass-closing ring. Feeds themeGain only, so stopTheme() can choke dry + reverb together.
+  private pianoNote(freq: number, t: number, dur: number, vel: number): void {
+    const c = this.ctx
+    if (!c) return
+    const ng = c.createGain()
+    ng.gain.value = 1
+    const lp = c.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.setValueAtTime(4300, t)
+    lp.frequency.exponentialRampToValueAtTime(1300, t + Math.min(dur, 1.6))
+    ng.connect(lp)
+    lp.connect(this.themeGain)
+    const parts: Array<[number, number, number]> = [
+      [1, 1, dur], [2, 0.5, dur * 0.55], [3, 0.28, dur * 0.4], [4, 0.12, dur * 0.28], [6, 0.05, dur * 0.18],
+    ]
+    for (const [h, g, dec] of parts) {
+      const o = c.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = freq * h * (1 + h * h * 0.00022) // slight inharmonicity = real-string shimmer
+      const eg = c.createGain()
+      const d = Math.max(0.08, dec)
+      eg.gain.setValueAtTime(0.0001, t)
+      eg.gain.linearRampToValueAtTime(vel * g, t + 0.005)
+      eg.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(eg)
+      eg.connect(ng)
+      o.start(t)
+      o.stop(t + d + 0.06)
+    }
+    // hammer transient
+    const nlen = Math.max(1, Math.floor(c.sampleRate * 0.03))
+    const nbuf = c.createBuffer(1, nlen, c.sampleRate)
+    const nd = nbuf.getChannelData(0)
+    for (let i = 0; i < nlen; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nlen)
+    const nb = c.createBufferSource()
+    nb.buffer = nbuf
+    const hp = c.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 1900
+    const hg = c.createGain()
+    hg.gain.value = vel * 0.05
+    nb.connect(hp)
+    hp.connect(hg)
+    hg.connect(this.themeGain)
+    nb.start(t)
+    nb.stop(t + 0.05)
+  }
+
+  private themeChord(start: number, beat: number, b: number, root: number, triad: number[], durB: number): void {
+    this.pianoNote(this.mtof(root), start + b * beat, durB * beat, 0.22)
+    for (const n of triad) this.pianoNote(this.mtof(n), start + b * beat, durB * beat, 0.1)
+    this.pianoNote(this.mtof(triad[2]), start + (b + 2) * beat, beat, 0.12) // gentle mid pulse on beat 3
+  }
+
+  private scheduleTheme(start: number, beat: number): void {
+    for (const [b, m, d, v] of THEME_MEL) this.pianoNote(this.mtof(m), start + b * beat, d * beat * 0.98, v)
+    for (let i = 0; i < 8; i++) {
+      if (i === 6) {
+        this.themeChord(start, beat, 24, 48, [60, 64, 67], 2) // C
+        this.themeChord(start, beat, 26, 43, [55, 59, 62], 2) // G
+      } else {
+        const [root, triad] = THEME_BARS[i]
+        this.themeChord(start, beat, i * 4, root, triad, 4)
+      }
+    }
+  }
+
+  // Play the leitmotif. Ducks the ambient bed to silence underneath it (that restraint is the point).
+  // Loops by default; call stopTheme() when the beat ends (or just start a mood - music() releases it).
+  theme(opts?: { loop?: boolean; bpm?: number }): void {
+    const c = this.ensure()
+    if (!c) return
+    this.stopMusic()
+    if (this.themeTimer !== null) {
+      clearTimeout(this.themeTimer)
+      this.themeTimer = null
+    }
+    const tok = ++this.themeToken
+    const bpm = opts?.bpm ?? 66
+    const loop = opts?.loop ?? true
+    const beat = 60 / bpm
+    this.themeGain.gain.cancelScheduledValues(c.currentTime)
+    this.themeGain.gain.setValueAtTime(0.7, c.currentTime)
+    this.scheduleTheme(c.currentTime + 0.12, beat)
+    if (loop) {
+      const totalMs = (32 * beat + 2.4) * 1000
+      const rearm = (): void => {
+        if (tok !== this.themeToken || !this.ctx) return
+        this.scheduleTheme(this.ctx.currentTime + 0.05, beat)
+        this.themeTimer = window.setTimeout(rearm, totalMs)
+      }
+      this.themeTimer = window.setTimeout(rearm, totalMs)
+    }
+  }
+
+  // Choke the theme (and its reverb tail) to silence and stop looping. Already-scheduled notes play out
+  // into the muted gain, so it fades cleanly; the next theme()/music() resets the level.
+  stopTheme(): void {
+    this.themeToken++
+    if (this.themeTimer !== null) {
+      clearTimeout(this.themeTimer)
+      this.themeTimer = null
+    }
+    if (this.themeGain && this.ctx) {
+      const now = this.ctx.currentTime
+      this.themeGain.gain.cancelScheduledValues(now)
+      this.themeGain.gain.setValueAtTime(this.themeGain.gain.value, now)
+      this.themeGain.gain.linearRampToValueAtTime(0.0001, now + 0.28)
+    }
   }
 }
 

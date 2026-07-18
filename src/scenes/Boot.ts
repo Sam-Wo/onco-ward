@@ -102,10 +102,14 @@ const ART_MAP: Record<string, string> = {
 // Idle uses frame 0. Keep the standing pose readable as frame 0 so a stopped character looks right.
 const WALK_CELL = 64
 const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
-  player: { frames: 4, fps: 8 }, // the doctor - the animate-with-text strip is passable (minor hand-colour drift)
-  // npc_onc / npc_nurse / npc_mum are back on the procedural bob: their animate-with-text strips had bad
-  // per-frame drift (Bea's forearm ballooning + pink hair, Okafor's hair garbling into a helmet). Needs a
-  // more COHERENT source (skeleton-based or an open-source walk base), not per-frame text hallucination.
+  // Every _walk sheet is now a "foot-shuffle": the character's OWN static sprite with the upper body/arms
+  // held still and only the feet stepping (built by tools/gen-shuffle-all.mjs from the static PNG). Because
+  // it is the real sprite's pixels, the character can never drift off-model - no ballooning limbs / colour
+  // shift like the old animate-with-text strips. Understated on purpose (reads as walking at CHAR_H scale).
+  player: { frames: 4, fps: 8 }, // the doctor
+  npc_nurse: { frames: 4, fps: 8 }, // Nurse Bea
+  npc_onc: { frames: 4, fps: 8 }, // Dr. Okafor (coat stays planted; scrub-pant legs step below it)
+  npc_mum: { frames: 4, fps: 8 }, // Milo's mum
 }
 
 export default class Boot extends Phaser.Scene {

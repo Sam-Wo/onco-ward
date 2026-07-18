@@ -34,7 +34,7 @@ export default class WardRoundScene extends Phaser.Scene {
   create(data?: RecapLaunch): void {
     const launch = data ?? {}
     this.cameras.main.fadeIn(320, 0, 0, 0)
-    Audio.music('melancholy') // the reflective epilogue bed carries through
+    Audio.theme({ loop: true }) // the finale roster is the emotional payoff - the full piano leitmotif blooms here
 
     // warm dawn ground
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
@@ -66,7 +66,10 @@ export default class WardRoundScene extends Phaser.Scene {
       label: t('recap.continue'),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => this.scene.start(launch.returnScene ?? 'TumorBoard', launch.returnData),
+      onClick: () => {
+        Audio.stopTheme() // release the leitmotif as we leave the roster
+        this.scene.start(launch.returnScene ?? 'TumorBoard', launch.returnData)
+      },
     })
   }
 

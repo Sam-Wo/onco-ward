@@ -457,6 +457,9 @@ export default class Hub extends Phaser.Scene {
   private async playMumScene(beat: 'pre' | 'post', then: () => void): Promise<void> {
     this.entering = true
     this.prompt.setVisible(false)
+    // The grateful 'post' beat (Milo cured, her calling back to "the bad cells lost") is a peak moment -
+    // let the piano leitmotif bloom under it. The frightened 'pre' beat keeps the plain ward bed.
+    if (beat === 'post') Audio.theme({ loop: true })
     const lane = Phaser.Math.Clamp(this.player.y, 300, 464)
     // She enters from whichever side edge the doctor isn't near, and leaves that way again.
     const fromLeft = this.player.x > GAME_W / 2
@@ -483,6 +486,7 @@ export default class Hub extends Phaser.Scene {
     await new Promise<void>((resolve) => new Dialog(this).run(lines, () => resolve(), 'portrait_milomum'))
     await this.walkSprite(mum, edgeX, lane, mumScale) // she steps back out the way she came
     mum.destroy()
+    if (beat === 'post') Audio.music('calm') // restore the ward bed (also releases the leitmotif)
     then()
   }
 

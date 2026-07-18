@@ -170,6 +170,7 @@ export default class RelapseRoom extends Phaser.Scene {
   }
 
   private runDialogue(): void {
+    Audio.theme({ loop: true }) // the relapse lands - the leitmotif under Milo's news
     new Dialog(this).run(
       [
         { text: t('relapse.overnight'), portrait: NO_PORTRAIT }, // narration time-skip, no face
@@ -237,6 +238,7 @@ export default class RelapseRoom extends Phaser.Scene {
   private chooseBlina(): void {
     if (this.proceeding) return
     this.proceeding = true
+    Audio.stopTheme() // release the leitmotif before the BiTE minigame takes over
     Audio.sfx('confirm')
     label(this, GAME_W / 2, 466, t('relapse.confirm'), 14, PAL.good).setOrigin(0.5, 0)
     this.blinaBtn?.setDisabled(true)
