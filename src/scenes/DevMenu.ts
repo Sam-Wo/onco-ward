@@ -20,6 +20,8 @@ const MINIGAMES: [string, string][] = [
   ['Case 6 · Surgery', 'SurgeryRoom'],
   ['Case 7 · Radiation', 'RadiationRoom'],
   ['Case 8 · TKI', 'TkiRoom'],
+  ['Lab · Flow (CD19)', 'FlowRoom'],
+  ['Lab · qPCR (BCR-ABL)', 'PcrRoom'],
   ['Emergency · Sepsis', 'SepsisRoom'],
   ['Nightshift · Terrace', 'TerraceScene'],
   ['Colleague · Cafeteria', 'CantinaScene'],
@@ -60,17 +62,17 @@ export default class DevMenu extends Phaser.Scene {
     label(this, GAME_W / 2, 50, 'jump into any scene · minigames run in practice (save untouched) · press  `  anytime to return here', 12, PAL.muted)
     this.add.text(GAME_W - 10, 8, `dev · ${VERSION}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0)
 
-    this.section('MINIGAMES', 92)
-    this.grid(MINIGAMES, 108, 5, 168, 42, (k) => this.launchScene(k))
+    this.section('MINIGAMES', 90)
+    this.grid(MINIGAMES, 104, 5, 168, 42, (k) => this.launchScene(k))
 
-    this.section('ROOMS', 264)
-    this.grid(ROOMS, 280, 3, 180, 42, (k) => this.launchScene(k))
+    this.section('ROOMS', 300)
+    this.grid(ROOMS, 316, 3, 180, 42, (k) => this.launchScene(k))
 
-    this.section('WARD (walkable hub)', 342)
-    this.grid(WARD, 358, 4, 180, 42, (k) => this.ward(k))
+    this.section('WARD (walkable hub)', 356)
+    this.grid(WARD, 372, 4, 180, 42, (k) => this.ward(k))
 
-    this.section('SAVE', 416)
-    this.grid(UTILS, 432, 4, 180, 42, (k) => this.util(k))
+    this.section('SAVE', 412)
+    this.grid(UTILS, 428, 4, 180, 42, (k) => this.util(k))
   }
 
   private section(title: string, y: number): void {

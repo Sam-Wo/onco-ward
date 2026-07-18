@@ -96,6 +96,18 @@ const CANTINA_PROMPT =
   'mugs and lunch trays; a chalk menu board on the wall, a leafy potted plant in the corner, tall windows ' +
   'spilling soft daylight; homely, communal and relaxed, with plenty of open tiled floor in the middle to walk'
 
+// The diagnostic LAB — home for the flow-cytometry / PCR minigames (case presentation → lab → treatment).
+// Equipment kept as DISTINCT pieces along the walls so the game can anchor its stations onto them (like the
+// sepsis room). Same locked warm palette; a clean tiled floor + benchtop analysers read it as "the lab".
+const LAB_PROMPT =
+  'a friendly hospital diagnostic laboratory with a pale clean mint-grey clinical tiled floor (NOT wood): ' +
+  'tidy lab benches along the back and side walls topped with equipment as clearly separate pieces — a ' +
+  'benchtop flow-cytometer / cell analyser with a small glowing screen, a boxy PCR thermocycler machine with ' +
+  'a lid, two microscopes, a small centrifuge, neat racks of colourful capped sample tubes and vials, a ' +
+  'stand of pipettes, a computer monitor showing a faint scatter-plot readout; a glass-fronted reagent ' +
+  'cabinet against the side wall; a leafy potted plant in the corner; tidy, calm and gently clinical; a big ' +
+  'clear open tiled floor across the whole lower half to walk'
+
 // Single-patient acute-care / resus room for the frantic-bedside sepsis emergency. ONE bed + real
 // equipment as distinct pieces along the walls (IV pole, monitor, crash cart, drug cabinet, O2) so the
 // game can anchor its supply stations onto them; a big clear centre floor to run. Rendered warm/daytime
@@ -117,6 +129,8 @@ const ASSETS = [
   ...[1, 2, 3].map((n) => ({ key: `bg_terrace_${n}`, path: `assets/backgrounds/bg_terrace_${n}.png`, prompt: NIGHT_TERRACE_PROMPT, hint: NIGHT_TERRACE_HINT })),
   // Staff-cantina candidates - pick the best and copy to bg_cantina.
   ...[1, 2, 3].map((n) => ({ key: `bg_cantina_${n}`, path: `assets/backgrounds/bg_cantina_${n}.png`, prompt: CANTINA_PROMPT })),
+  // Diagnostic-lab candidates (flow-cytometry / PCR minigames) - pick the best and copy to bg_lab.
+  ...[1, 2, 3].map((n) => ({ key: `bg_lab_${n}`, path: `assets/backgrounds/bg_lab_${n}.png`, prompt: LAB_PROMPT })),
   {
     key: 'bg_ward',
     path: 'assets/backgrounds/bg_ward.png',
