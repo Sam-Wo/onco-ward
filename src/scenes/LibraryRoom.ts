@@ -29,6 +29,8 @@ import ReplicativeImmortality from '../systems/viz/ReplicativeImmortality'
 import Metastasis from '../systems/viz/Metastasis'
 import WarburgMetabolism from '../systems/viz/WarburgMetabolism'
 import GenomeInstability from '../systems/viz/GenomeInstability'
+import FlowCytometry from '../systems/viz/FlowCytometry'
+import Qpcr from '../systems/viz/Qpcr'
 import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
 import { GLOSSARY } from '../data/glossary'
 import { QUIZ } from '../data/quiz'
@@ -409,7 +411,7 @@ const GALLERY: GalleryItem[] = [
 // ---- Cancer-mechanisms station: the animated MechPanel explainers. Split into two tabs: the therapy/
 // driver mechanisms tied to each minigame, and the classical hallmarks of cancer (reference biology
 // that isn't a minigame but frames every case). Each unlocks with a case it genuinely connects to. ----
-type AnimGroup = 'therapy' | 'hallmark'
+type AnimGroup = 'therapy' | 'hallmark' | 'diagnostic'
 interface AnimItem {
   key: string
   group: AnimGroup
@@ -439,6 +441,10 @@ const ANIM: AnimItem[] = [
   { key: 'angiogenesis', group: 'hallmark', case: 'crc_hcc', title: 'Inducing angiogenesis', sub: 'the VEGF blood supply', accent: PAL.bad, caption: 'A hypoxic tumor secretes VEGF to grow its own leaky blood supply; anti-VEGF therapy (bevacizumab in bowel cancer, TKIs in liver cancer) prunes those vessels back.', make: (s, x, y, w, h) => new Angiogenesis(s, x, y, w, h) },
   { key: 'immortality', group: 'hallmark', case: 'sarcoma_surgery', title: 'Replicative immortality', sub: 'telomeres & telomerase', accent: PAL.antibody, caption: 'Normal cells count divisions by shortening telomeres (the Hayflick limit); tumors switch telomere maintenance back on - telomerase, or the ALT pathway that sarcomas favour - to divide without limit.', make: (s, x, y, w, h) => new ReplicativeImmortality(s, x, y, w, h) },
   { key: 'warburg', group: 'hallmark', case: 'pancreatic_rt', title: 'Deregulated metabolism', sub: 'the Warburg effect', accent: PAL.decoyA, caption: 'Even with oxygen to spare, tumor cells run glycolysis hot (aerobic glycolysis) for fast building blocks - the sugar-avidity an FDG-PET lights up.', make: (s, x, y, w, h) => new WarburgMetabolism(s, x, y, w, h) },
+
+  // LAB METHODS - how we diagnose, not how we treat. Each pairs with a lab minigame; unlocks with its case.
+  { key: 'flowcyto', group: 'diagnostic', case: 'bcell_all', title: 'Flow cytometry', sub: 'immunophenotyping & gating', accent: PAL.scrub, caption: 'Cells stream single-file past a laser; forward/side scatter read size and granularity while an anti-CD19 tag marks the B-lineage blasts - so you gate the leukaemic population and confirm the CD19 target before CAR-T.', make: (s, x, y, w, h) => new FlowCytometry(s, x, y, w, h) },
+  { key: 'qpcr', group: 'diagnostic', case: 'cml_tki', title: 'qPCR (BCR-ABL1)', sub: 'amplify, then cross threshold', accent: PAL.antigen, caption: 'Denature-anneal-extend cycles double the DNA each round; the fluorescence signal only rises past its threshold (the Ct) if the BCR-ABL1 fusion is present - confirming CML and the target a TKI plugs.', make: (s, x, y, w, h) => new Qpcr(s, x, y, w, h) },
 ]
 
 // One rendered answer option in the Diagnostic Quiz - kept so it can be recolored on answer.
@@ -1254,8 +1260,9 @@ export default class LibraryRoom extends Phaser.Scene {
     const tabs: { g: AnimGroup; label: string; accent: number }[] = [
       { g: 'therapy', label: 'Therapies & drivers', accent: PAL.good },
       { g: 'hallmark', label: 'Hallmarks of cancer', accent: PAL.tumor },
+      { g: 'diagnostic', label: 'Lab methods', accent: PAL.antigen },
     ]
-    const tw = 214
+    const tw = 200
     const gap = 8
     const totalW = tabs.length * tw + (tabs.length - 1) * gap
     const x0 = GAME_W / 2 - totalW / 2
