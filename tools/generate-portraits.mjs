@@ -39,6 +39,9 @@ const PATIENTS = [
   { id: 'nadia', desc: 'a woman in her early sixties, warm light-brown skin, short salt-and-pepper hair thinning a little after prior chemotherapy, small pearl earrings, a soft lavender cardigan over a collared blouse, a gently weary but warm and determined expression' },
   // Charge nurse (Nurse Bea) — the ward's warm, steady constant; shown when she speaks in the lobby / interludes.
   { id: 'bea', desc: 'a warm senior charge nurse woman in her fifties, silver-streaked dark hair tied back, navy-blue nurse scrubs with a lanyard, a kind steady reassuring smile' },
+  // Dr. Okafor — the attending who chairs the Tumor Board and guides the doctor on the ward. Matches his
+  // walking sprite (npc_onc): a distinguished senior oncologist, white coat over teal scrubs.
+  { id: 'okafor', desc: 'a distinguished senior attending oncologist, a man in his late fifties, warm dark brown skin, short greying black hair, a neat close-cropped greying beard, thin rectangular glasses, a white doctor coat over teal-blue scrubs with a stethoscope round the neck, a calm authoritative but warm and reassuring expression' },
 ]
 
 async function pixellab(description) {

@@ -140,11 +140,11 @@ export default class CantinaScene extends Phaser.Scene {
     new Dialog(this).run(
       [
         { text: t('cantina.set') }, // scene-setting narration (no speaker)
-        { name: OKAFOR, text: t('cantina.l1'), portrait: NO_PORTRAIT },
+        { name: OKAFOR, text: t('cantina.l1'), portrait: 'portrait_okafor' },
         { name: you, text: t('cantina.l2'), portrait: NO_PORTRAIT },
-        { name: OKAFOR, text: t('cantina.l3'), portrait: NO_PORTRAIT },
+        { name: OKAFOR, text: t('cantina.l3'), portrait: 'portrait_okafor' },
         // TODO i18n - new line: Okafor sends her to pull a fresh cup, handing over control.
-        { name: OKAFOR, text: '“Go on - pull a fresh one off the machine while it’s hot. The table isn’t going anywhere.”', portrait: NO_PORTRAIT },
+        { name: OKAFOR, text: '“Go on - pull a fresh one off the machine while it’s hot. The table isn’t going anywhere.”', portrait: 'portrait_okafor' },
       ],
       () => this.beginBreak(),
     )
@@ -272,9 +272,9 @@ export default class CantinaScene extends Phaser.Scene {
         // TODO i18n - new line: the doctor, thawing.
         { name: you, text: 'Mm. First still moment since the handover.', portrait: NO_PORTRAIT },
         // TODO i18n - new line: Okafor, warm.
-        { name: OKAFOR, text: '“There it is - a bit of the colour back. Sit properly a minute; the ward can spare you that much.”', portrait: NO_PORTRAIT },
-        { name: OKAFOR, text: t('cantina.l4'), portrait: NO_PORTRAIT },
-        { name: OKAFOR, text: t('cantina.l5'), portrait: NO_PORTRAIT },
+        { name: OKAFOR, text: '“There it is - a bit of the colour back. Sit properly a minute; the ward can spare you that much.”', portrait: 'portrait_okafor' },
+        { name: OKAFOR, text: t('cantina.l4'), portrait: 'portrait_okafor' },
+        { name: OKAFOR, text: t('cantina.l5'), portrait: 'portrait_okafor' },
         { text: t('cantina.close') }, // closing narration
       ],
       () => this.leave(),

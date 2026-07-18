@@ -263,11 +263,11 @@ export default class Hub extends Phaser.Scene {
       this.entering = true
       new Dialog(this).run(
         [
-          { name: 'Dr. Okafor', text: '“That’s the board clear, doctor. Every case we opened, closed - and closed well. I’ve chaired a lot of these; today was a good one.”', portrait: NO_PORTRAIT },
-          { name: 'Dr. Okafor', text: '“Go and round on them one last time before you sign out - see who you’re sending home. You earned that walk.”', portrait: NO_PORTRAIT },
+          { name: 'Dr. Okafor', text: '“That’s the board clear, doctor. Every case we opened, closed - and closed well. I’ve chaired a lot of these; today was a good one.”', portrait: 'portrait_okafor' },
+          { name: 'Dr. Okafor', text: '“Go and round on them one last time before you sign out - see who you’re sending home. You earned that walk.”', portrait: 'portrait_okafor' },
         ],
         () => this.scene.start('WardRound'),
-        NO_PORTRAIT,
+        'portrait_okafor',
       )
       return
     }
@@ -537,10 +537,10 @@ export default class Hub extends Phaser.Scene {
     return new Promise((resolve) => new Dialog(this).run([{ name: t('story.nurse'), text }], () => resolve(), 'portrait_bea'))
   }
 
-  // A single spoken line from Dr. Okafor (name label only - he has no bust, matching the cantina beat),
-  // as a Promise. He is the ward's guiding voice: his steer is a proper character line, not a flat toast.
+  // A single spoken line from Dr. Okafor (his bust), as a Promise. He is the ward's guiding voice: his
+  // steer is a proper character line, not a flat toast.
   private sayOkafor(text: string): Promise<void> {
-    return new Promise((resolve) => new Dialog(this).run([{ name: 'Dr. Okafor', text }], () => resolve(), NO_PORTRAIT))
+    return new Promise((resolve) => new Dialog(this).run([{ name: 'Dr. Okafor', text }], () => resolve(), 'portrait_okafor'))
   }
 
   // A family-member cutscene: Milo's mum walks onto the ward, comes to the doctor at the bedside and

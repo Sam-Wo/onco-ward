@@ -58,6 +58,7 @@ const ART_MAP: Record<string, string> = {
   portrait_ravi: 'assets/sprites/portrait_ravi.png',
   portrait_nadia: 'assets/sprites/portrait_nadia.png', // relapsed B-cell lymphoma (bispecific / BiTE case)
   portrait_bea: 'assets/sprites/portrait_bea.png', // charge nurse bust for the dialog box
+  portrait_okafor: 'assets/sprites/portrait_okafor.png', // attending (Tumor Board chair + ward guide) bust
   portrait_milomum: 'assets/sprites/portrait_milomum.png', // Milo's mum bust (family cutscene)
   // ward furniture (pixel-art props, background-stripped)
   prop_bed: 'assets/props/prop_bed.png',
