@@ -648,17 +648,19 @@ export default class Hub extends Phaser.Scene {
     const plate = this.add.rectangle(0, -26, plateW, 16, PAL.ink, 0.9).setStrokeStyle(1, color)
     const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.cream) }).setOrigin(0.5)
     cont.add([pad, plate, txt])
-    // A pulsing dot on the Library door. Two meanings, by priority: a warn dot = a completed case has
-    // unlocked NEW reading you haven't seen; otherwise an accent dot = there's a case on the ward you
-    // could RESEARCH before treating. Either way it clears/updates the moment you visit the Library.
+    // Pulsing dots on the Library door. TWO independent signals, shown side by side (not either/or, or
+    // the retrospective one masks the prospective one): an accent ◆ = there's a case on the ward you
+    // could RESEARCH before treating; a warn ● = a completed case unlocked NEW reading you haven't seen.
+    // Either clears the moment you visit the Library. Research ◆ sits first so it never hides behind ●.
     if (type === 'L') {
-      const wantNew = State.libraryHasNew()
-      const wantResearch = !wantNew && researchAvailable()
-      if (wantNew || wantResearch) {
-        const badge = this.add.text(plateW / 2 + 7, -26, wantNew ? '●' : '◆', { fontFamily: FONT, fontSize: '12px', color: css(wantNew ? PAL.warn : PAL.antibody) }).setOrigin(0.5)
+      const dots: { glyph: string; color: number }[] = []
+      if (researchAvailable()) dots.push({ glyph: '◆', color: PAL.antibody })
+      if (State.libraryHasNew()) dots.push({ glyph: '●', color: PAL.warn })
+      dots.forEach((d, i) => {
+        const badge = this.add.text(plateW / 2 + 7 + i * 13, -26, d.glyph, { fontFamily: FONT, fontSize: '12px', color: css(d.color) }).setOrigin(0.5)
         cont.add(badge)
         this.tweens.add({ targets: badge, alpha: { from: 1, to: 0.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-      }
+      })
     }
     this.doors.push({ type, x, y, name: meta.name, sign: cont, state: st ?? undefined })
   }
