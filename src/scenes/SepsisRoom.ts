@@ -200,6 +200,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private begin(): void {
     this.playing = true
     Audio.sfx('alarm')
+    Audio.music('urgent') // fast, tense bed + a driving heartbeat while the resus is live
   }
 
   private buildArun(): void {
@@ -739,6 +740,7 @@ export default class SepsisRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.playing = false
+    Audio.music('calm') // the crisis passes - the heartbeat settles back to a calm bed
     Audio.sfx('win')
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
@@ -754,6 +756,7 @@ export default class SepsisRoom extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.playing = false
+    Audio.stopMusic() // the heartbeat stops
     Audio.sfx('lose')
     const body = this.abxGiven ? t('sepsis.loseLate', { min: this.abxMin, vital: culprit.name.toLowerCase() }) : t('sepsis.loseNoAbx', { vital: culprit.name.toLowerCase() })
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()

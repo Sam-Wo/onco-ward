@@ -3,7 +3,7 @@
 // covers UI/game SFX plus a small generative ambient music bed. Browsers block audio until a user
 // gesture, so call Audio.unlock() from the first pointer/key event.
 
-type Mood = 'calm' | 'focus' | 'melancholy'
+type Mood = 'calm' | 'focus' | 'melancholy' | 'urgent'
 type Sfx =
   | 'click' | 'hover' | 'confirm' | 'back' | 'type'
   | 'bind' | 'lyse' | 'pulse' | 'fire' | 'hit' | 'alarm'
@@ -15,11 +15,14 @@ const MUTE_KEY = 'onco-ward:muted'
 // + the beat interval (ms) + how often a bell note sparkles (every Nth step). 'calm'/'focus' are the
 // warm ward/minigame beds; 'melancholy' is the reflective ending - a slow minor lament with a
 // descending A-G-F-E bass and the harmonic-minor leading tone (E major), sparse lonely bells.
-type MoodCfg = { root: number; chords: number[][]; beat: number; bellEvery: number }
+type MoodCfg = { root: number; chords: number[][]; beat: number; bellEvery: number; pulse?: boolean }
 const MUSIC: Record<Mood, MoodCfg> = {
   calm: { root: 220, chords: [[0, 7, 12, 16], [-3, 4, 9, 12], [5, 12, 16, 19], [-5, 2, 7, 11]], beat: 3600, bellEvery: 2 },
   focus: { root: 196, chords: [[0, 3, 7, 12], [-2, 5, 10, 12], [3, 7, 10, 15], [-4, 3, 8, 12]], beat: 2600, bellEvery: 2 },
   melancholy: { root: 220, chords: [[0, 3, 7, 12], [-2, 2, 5, 10], [-4, 0, 3, 8], [-5, -1, 2, 7]], beat: 4200, bellEvery: 4 },
+  // 'urgent' - the sepsis emergency: a fast, tense minor bed (half-diminished colours, a semitone grind)
+  // over a driving double-thump HEARTBEAT on every beat. Short beat = pressure; pulse: true adds the heart.
+  urgent: { root: 165, chords: [[0, 3, 6, 10], [0, 3, 7, 10], [-1, 2, 5, 8], [0, 3, 6, 11]], beat: 1250, bellEvery: 999, pulse: true },
 }
 
 // ---- "The theme": an original solo-piano leitmotif for the peak emotional beats (finale roster, the
@@ -230,10 +233,12 @@ class AudioEngine {
     this.stopMusic()
     this.mood = mood
     this.ensure()
-    const { root, chords, beat, bellEvery } = MUSIC[mood]
+    const { root, chords, beat, bellEvery, pulse } = MUSIC[mood]
     const play = () => {
       const chord = chords[this.step % chords.length]
-      for (const semi of chord) this.pad(root * Math.pow(2, semi / 12), beat / 1000 + 0.6)
+      // urgent pads are short, tense stabs (fast attack, no long swell); the rest keep the slow swell
+      for (const semi of chord) this.pad(root * Math.pow(2, semi / 12), beat / 1000 + 0.6, pulse)
+      if (pulse) this.heartbeat()
       if (this.step % bellEvery === 0) {
         const semi = chord[Math.floor(Math.random() * chord.length)] + 12
         this.bell(root * Math.pow(2, semi / 12), 1.4)
@@ -252,21 +257,50 @@ class AudioEngine {
     this.mood = null
   }
 
-  private pad(freq: number, dur: number): void {
+  private pad(freq: number, dur: number, stab = false): void {
     const c = this.ensure()
     if (!c) return
     const o = c.createOscillator()
     const g = c.createGain()
-    o.type = 'sine'
+    // urgent 'stab' voice = a tense sawtooth with a fast attack + quick decay (pressure); else a soft sine swell
+    o.type = stab ? 'sawtooth' : 'sine'
     o.frequency.value = freq
     const t = c.currentTime
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.linearRampToValueAtTime(0.1, t + 0.9)
-    g.gain.linearRampToValueAtTime(0.0001, t + dur)
+    if (stab) {
+      g.gain.linearRampToValueAtTime(0.075, t + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 0.9))
+    } else {
+      g.gain.linearRampToValueAtTime(0.1, t + 0.9)
+      g.gain.linearRampToValueAtTime(0.0001, t + dur)
+    }
     o.connect(g)
     g.connect(this.musicGain)
     o.start(t)
     o.stop(t + dur + 0.1)
+  }
+
+  // A driving double-thump heartbeat (lub-dub) on the urgent bed - low sine thumps into musicGain.
+  private heartbeat(): void {
+    const c = this.ctx
+    if (!c) return
+    const thump = (at: number, f: number, v: number): void => {
+      const o = c.createOscillator()
+      const g = c.createGain()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(f, at)
+      o.frequency.exponentialRampToValueAtTime(f * 0.6, at + 0.14)
+      g.gain.setValueAtTime(0.0001, at)
+      g.gain.linearRampToValueAtTime(v, at + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.18)
+      o.connect(g)
+      g.connect(this.musicGain)
+      o.start(at)
+      o.stop(at + 0.22)
+    }
+    const t = c.currentTime
+    thump(t, 92, 0.22) // lub
+    thump(t + 0.2, 74, 0.15) // dub
   }
 
   private bell(freq: number, dur: number): void {
