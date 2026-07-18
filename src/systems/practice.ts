@@ -13,6 +13,7 @@ export interface LaunchData {
   returnScene?: string // where to go back to in practice mode (default 'Hub')
   returnData?: Record<string, unknown> // data for that scene (e.g. { mode: 'wardA' })
   fromBridge?: boolean // entered via a narrated resistance bridge (RebiopsyRoom) → skip the room's own intro
+  caseId?: string // override which campaign case a reused minigame writes to (e.g. RadiationRoom for the sarcoma recurrence)
 }
 
 export const isPractice = (data?: LaunchData): boolean => !!data?.practice

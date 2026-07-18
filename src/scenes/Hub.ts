@@ -982,10 +982,25 @@ export default class Hub extends Phaser.Scene {
         }
         break
       }
+      case '6': {
+        // Two-act case (day-gated): Surgery (Act 1) → [next day] → local recurrence in the surgical bed,
+        // re-presented at the Tumor Board (SarcomaRecurrenceRoom → RT). 'act2' has no ward bed (hidden);
+        // only act1 / pending (recovering, before the recurrence matures) / complete are reachable here.
+        switch (caseState('sarcoma_surgery')) {
+          case 'complete':
+            this.replay('SurgeryRoom')
+            break
+          case 'pending':
+            this.patientLine('sarcoma_surgery', 'Recovering from the resection - we watch the surgical bed and wait on the margins.')
+            break
+          default: // act1
+            this.enterCase('sarcoma_surgery')
+        }
+        break
+      }
       case '3':
       case '4':
       case '5':
-      case '6':
       case '7':
       case '8':
         this.enterCase(DOOR_META[d.type].caseId!)

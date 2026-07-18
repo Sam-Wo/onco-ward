@@ -47,15 +47,14 @@ export const CAMPAIGN: CaseDef[] = [
     n: 2,
     title: 'B-ALL / Lymphoma',
     patient: 'Milo T.',
-    modality: 'CAR-T → BiTE',
-    blurb: 'Engineer CAR-T cells against CD19 - manage cytokine storm and exhaustion; watch for CD19-negative escape.',
+    modality: 'CAR-T',
+    blurb: 'Confirm CD19 on the blasts by flow cytometry, then engineer CAR-T cells against it - managing cytokine storm and exhaustion.',
     entryScene: 'CarTRoom',
     color: 0x7ed957,
     ready: true,
     admitDay: 1,
-    resistanceDay: 2, // CD19-negative relapse surfaces overnight → BiTE
-    resistanceAfter: ['melanoma_checkpoint', 'nen_sstr'], // surfaces once Day-2's fresh cases (Sofia, Greta) are cleared
-    act1Key: 'cart',
+    // Single act now: flow-cytometry diagnosis → CAR-T cures. (The BiTE relapse moved off Milo; BiteRoom is
+    // benched as a standalone scene, ready for a future CD20 lymphoma case.)
   },
   {
     id: 'melanoma_checkpoint',
@@ -98,12 +97,14 @@ export const CAMPAIGN: CaseDef[] = [
     n: 6,
     title: 'Soft-tissue Sarcoma',
     patient: 'Mara T.',
-    modality: 'Surgery',
-    blurb: 'A localized limb sarcoma - resect it with a clean (R0) margin, sparing the neurovascular bundle.',
+    modality: 'Surgery → RT',
+    blurb: 'Resect a deep high-grade sarcoma with a clean (R0) margin; if it recurs in the surgical bed, irradiate it.',
     entryScene: 'SurgeryRoom',
     color: 0x6fcf7f,
     ready: true,
     admitDay: 3,
+    resistanceDay: 4, // local recurrence in the surgical bed matures the next day → salvage radiotherapy
+    act1Key: 'surgery',
   },
   {
     id: 'pancreatic_rt',

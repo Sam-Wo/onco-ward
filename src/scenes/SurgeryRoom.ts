@@ -1374,7 +1374,10 @@ export default class SurgeryRoom extends Phaser.Scene {
     if (!isPractice(this.launch)) {
       const c = State.case(CASE_ID)
       if (!c.roomsCleared.includes('surgery')) c.roomsCleared.push('surgery')
-      c.complete = true
+      // Act 1 of a two-act case: the tumor is out, but the sarcoma recurs locally in the surgical bed a
+      // day later (matured on resistanceDay) and is re-presented at the board → salvage radiotherapy, which
+      // completes the case. A positive margin (R1) makes recurrence more expected; we script it either way.
+      c.complete = false
       c.survivors = this.positiveCount
       if (!r0 && !c.resistance.includes('positive_margin')) c.resistance.push('positive_margin')
       State.save()

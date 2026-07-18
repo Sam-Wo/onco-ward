@@ -25,7 +25,11 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { caseById } from '../data/campaign'
+import { patientTalk } from '../data/patients'
 
+// Default case is pancreatic RT; the sarcoma recurrence reuses this room via launch.caseId (deep sarcoma
+// in the surgical bed, so the same abdominal organs-at-risk apply). The bridge sets caseId to complete it.
 const CASE_ID = 'pancreatic_rt'
 
 // ---- geometry (isocenter = planning center = gantry orbit center; the tumor drifts around it) ----
@@ -162,6 +166,7 @@ export default class RadiationRoom extends Phaser.Scene {
   private gateOnTgt!: Phaser.GameObjects.Text
   private gateWaveG!: Phaser.GameObjects.Graphics
   private patient!: PatientVitals
+  private caseId: string = CASE_ID // which campaign case this run writes to (pancreatic default; sarcoma via bridge)
 
   // input
   private keyFire!: Phaser.Input.Keyboard.Key
@@ -177,6 +182,7 @@ export default class RadiationRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
+    this.caseId = this.launch.caseId ?? CASE_ID
     addExitHatch(this, this.launch)
     // reset every field so scene.restart() is clean
     this.gantryAngle = -Math.PI / 2
@@ -213,7 +219,9 @@ export default class RadiationRoom extends Phaser.Scene {
     this.buildGantry()
     this.buildGatePanel()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, 'Tomas K., 63', ['fatigue', 'rash'], 'portrait_tomas')
+    const vLabel = this.caseId === CASE_ID ? 'Tomas K., 63' : caseById(this.caseId)?.patient ?? ''
+    const vPortrait = this.caseId === CASE_ID ? 'portrait_tomas' : patientTalk(this.caseId)?.portrait ?? 'portrait_tomas'
+    this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, vLabel, ['fatigue', 'rash'], vPortrait)
     this.patient.setVital('OAR dose', '0%', 'good')
     this.buildHud()
     this.setupInput()
@@ -836,10 +844,10 @@ export default class RadiationRoom extends Phaser.Scene {
     this.done = true
     this.outcome = 'win'
     if (!isPractice(this.launch)) {
-      const c = State.case(CASE_ID)
+      const c = State.case(this.caseId)
       if (!c.roomsCleared.includes('radiation')) c.roomsCleared.push('radiation')
       c.complete = true
-      if (!c.resistance.includes('hypoxia')) c.resistance.push('hypoxia')
+      if (this.caseId === CASE_ID && !c.resistance.includes('hypoxia')) c.resistance.push('hypoxia')
       State.save()
     }
 

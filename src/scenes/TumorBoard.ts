@@ -12,11 +12,11 @@ import { t } from '../i18n'
 
 // A relapsed (act2) case is re-presented at the board, then routed into its narrated resistance bridge
 // scene, which launches the Act-2 game. The bed key lets us drop the player back at that bedside after.
-const RELAPSE_BRIDGE: Record<string, string> = { her2_breast: 'RebiopsyRoom', bcell_all: 'RelapseRoom' }
-const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', bcell_all: '2' }
+const RELAPSE_BRIDGE: Record<string, string> = { her2_breast: 'RebiopsyRoom', sarcoma_surgery: 'SarcomaRecurrenceRoom' }
+const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', sarcoma_surgery: '6' }
 const RELAPSE_HOOK: Record<string, string> = {
   her2_breast: 'Six weeks on, a new nodule - the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
-  bcell_all: 'Counts crept up at home - relapsed, but the blasts still carry CD19. Re-present for the next move.',
+  sarcoma_surgery: 'Weeks on, a firm lump at the scar - the sarcoma has recurred in the surgical bed. Re-present for salvage radiotherapy.',
 }
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
@@ -237,7 +237,7 @@ export default class TumorBoard extends Phaser.Scene {
     const lines: DialogLine[] =
       def.id === CASE1_ID
         ? [{ text: t('board.relapse.her2.l1') }, { name: 'Dana R.', text: t('board.relapse.her2.l2'), portrait }]
-        : [{ text: t('board.relapse.bcell.l1') }, { name: 'Milo T.', text: t('board.relapse.bcell.l2'), portrait }]
+        : [{ text: 'Back on the board weeks later - a firm new mass at the old surgical scar.' }, { name: 'Mara T.', text: 'It came back. Tell me straight - what do we do now?', portrait }]
     new Dialog(this).run(lines, () => this.launchBridge(def), undefined)
   }
 

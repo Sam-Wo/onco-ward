@@ -958,12 +958,11 @@ export default class CarTRoom extends Phaser.Scene {
     if (!isPractice(this.launch)) {
       const c = State.case(CASE2_ID)
       if (!c.roomsCleared.includes('cart')) c.roomsCleared.push('cart')
-      // Act 1 of a two-act case: remission achieved, but NOT cured. A CD19-POSITIVE relapse (loss of
-      // CAR-T persistence) follows in the BiTE act. The Hub routes bed '2' to RelapseRoom while
-      // roomsCleared holds 'cart' but not yet 'bite'; the case completes on the BiTE win.
-      c.complete = false
+      // Single act now (flow-cytometry diagnosis → CAR-T): CD19 was confirmed on every blast, and CAR-T
+      // clears the marrow → cured. (The old CD19+ relapse → BiTE arc moved off Milo; the relapse gravitas
+      // now lives on the sarcoma case. BiteRoom stays a standalone/practice scene for a future lymphoma case.)
+      c.complete = true
       c.survivors = this.escThrough
-      c.resistance = ['cd19_loss']
       State.save()
     }
 
