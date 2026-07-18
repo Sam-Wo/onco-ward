@@ -29,6 +29,7 @@ import TerraceScene from './scenes/TerraceScene'
 import CantinaScene from './scenes/CantinaScene'
 import FlowRoom from './scenes/FlowRoom'
 import PcrRoom from './scenes/PcrRoom'
+import IHCRoom from './scenes/IHCRoom'
 
 // Tumor Board - entry point. Fixed design resolution, FIT-scaled to the window with crisp
 // integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
@@ -49,7 +50,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
-  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, SarcomaRecurrenceRoom],
+  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, IHCRoom, SarcomaRecurrenceRoom],
 })
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
@@ -71,7 +72,7 @@ if (import.meta.env.DEV) {
   // SEQUENCE (board → lab → bedside → return → next) without playing each game. Press \ (Backslash) or
   // click the floating tag. Calls the scene's own win() (writes the campaign completion), then its win
   // card's Back returns you to the ward. Dead code in the shipped build.
-  const MINIGAMES = ['MabRoom', 'AdcRoom', 'CarTRoom', 'BiteRoom', 'CheckpointRoom', 'ChemoRoom', 'RltRoom', 'SurgeryRoom', 'RadiationRoom', 'TkiRoom', 'SepsisRoom', 'FlowRoom', 'PcrRoom']
+  const MINIGAMES = ['MabRoom', 'AdcRoom', 'CarTRoom', 'BiteRoom', 'CheckpointRoom', 'ChemoRoom', 'RltRoom', 'SurgeryRoom', 'RadiationRoom', 'TkiRoom', 'SepsisRoom', 'FlowRoom', 'PcrRoom', 'IHCRoom']
   const activeMinigame = (): Phaser.Scene | undefined => game.scene.getScenes(true).find((s) => MINIGAMES.includes(s.scene.key))
   const devWin = (): void => {
     const s = activeMinigame() as (Phaser.Scene & { win?: () => void }) | undefined
