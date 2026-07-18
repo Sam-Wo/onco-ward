@@ -172,6 +172,7 @@ export const en = {
   // --- Ward-round day transitions: the day turns over (nightfall → dawn) once the day's work is done. ---
   'story.saved': 'Progress saved',
   'story.libraryNew': '✦ New material unlocked in the Library',
+  'story.researchNudge': '◆ New on the ward — read up in the Library before you treat',
   // Mid-shift breather in the break room (one-time). Placeholder lines - the user will rewrite Bea/solo voice.
   'story.break.eyebrow': 'MID-SHIFT',
   'story.break.title': 'A minute in the break room',

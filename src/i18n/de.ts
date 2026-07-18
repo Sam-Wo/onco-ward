@@ -145,6 +145,8 @@ export const de: Partial<Record<I18nKey, string>> = {
   // Story arc
   'story.nurse': 'Schwester Bea',
   'story.you': 'Du',
+  'story.libraryNew': '✦ Neues Material in der Bibliothek freigeschaltet',
+  'story.researchNudge': '◆ Neu auf Station — lies dich in der Bibliothek ein, bevor du behandelst',
 
   // Day-1 cold-open: the bike ride in
   'story.day1.title': 'Tag Eins · Morgen',

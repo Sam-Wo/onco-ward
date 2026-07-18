@@ -6,7 +6,7 @@ import { CAMPAIGN, caseById } from '../data/campaign'
 import { patientTalk } from '../data/patients'
 import { caseState, allCasesComplete, dayWorkRemaining, admittableCases, type CaseState } from '../data/schedule'
 import { runDayTransition } from '../systems/dayTransition'
-import { syncCodexUnlocks } from './LibraryRoom'
+import { syncCodexUnlocks, researchAvailable } from './LibraryRoom'
 import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
@@ -201,6 +201,7 @@ export default class Hub extends Phaser.Scene {
       this.maybeAdvanceDay()
       this.maybeCoffeeNudge()
       this.maybeBreakroom()
+      this.maybeResearchNudge() // once: steer toward the Library to read up on an admitted case
     }
 
     this.refreshObjective()
@@ -283,6 +284,19 @@ export default class Hub extends Phaser.Scene {
     if (this.entering) return // a thanks / rollover / emergency beat is already playing
     if (!this.coffeeNudgeDue()) return
     this.runCoffeeNudge()
+  }
+
+  // A one-time steer toward the Library the first time there's a case you could read up on BEFORE
+  // treating it. The pulsing ◆ on the Library door carries the nudge after that; this just names the
+  // loop once. Skipped while another beat owns the screen or a "new material" toast is already due.
+  private maybeResearchNudge(): void {
+    if (this.entering) return
+    if (this.mode === 'lobby') return
+    if (State.hasBeat('research_nudge')) return
+    if (allCasesComplete() || !researchAvailable()) return
+    if (State.libraryHasNew()) return // don't stack on the post-case toast; catch it on the next entry
+    State.markBeat('research_nudge')
+    this.time.delayedCall(700, () => this.toast(t('story.researchNudge'), 3600))
   }
 
   private coffeeNudgeDue(): boolean {
@@ -597,12 +611,17 @@ export default class Hub extends Phaser.Scene {
     const plate = this.add.rectangle(0, -26, plateW, 16, PAL.ink, 0.9).setStrokeStyle(1, color)
     const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.cream) }).setOrigin(0.5)
     cont.add([pad, plate, txt])
-    // A pulsing "new material" dot on the Library door when a completed case has unlocked reading you
-    // haven't seen yet (cleared the moment you visit the Library).
-    if (type === 'L' && State.libraryHasNew()) {
-      const badge = this.add.text(plateW / 2 + 7, -26, '●', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(0.5)
-      cont.add(badge)
-      this.tweens.add({ targets: badge, alpha: { from: 1, to: 0.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    // A pulsing dot on the Library door. Two meanings, by priority: a warn dot = a completed case has
+    // unlocked NEW reading you haven't seen; otherwise an accent dot = there's a case on the ward you
+    // could RESEARCH before treating. Either way it clears/updates the moment you visit the Library.
+    if (type === 'L') {
+      const wantNew = State.libraryHasNew()
+      const wantResearch = !wantNew && researchAvailable()
+      if (wantNew || wantResearch) {
+        const badge = this.add.text(plateW / 2 + 7, -26, wantNew ? '●' : '◆', { fontFamily: FONT, fontSize: '12px', color: css(wantNew ? PAL.warn : PAL.antibody) }).setOrigin(0.5)
+        cont.add(badge)
+        this.tweens.add({ targets: badge, alpha: { from: 1, to: 0.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+      }
     }
     this.doors.push({ type, x, y, name: meta.name, sign: cont, state: st ?? undefined })
   }

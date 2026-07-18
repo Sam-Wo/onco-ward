@@ -10,6 +10,8 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
+import { caseState } from '../data/schedule'
+import { caseById } from '../data/campaign'
 import { Button, label } from '../ui/widgets'
 import type { MechPanel } from '../systems/viz/types'
 import Theranostics from '../systems/viz/Theranostics'
@@ -266,6 +268,37 @@ export function syncCodexUnlocks(): boolean {
   return any
 }
 
+// The research LOOP: a mechanism card sits in one of three tiers driven by its case's live state.
+//   locked   - the case hasn't been referred to the ward yet (nothing to read)
+//   research - the case is ON the ward but not yet finished → a PRE-treatment primer is readable now
+//   unlocked - the case is complete → the full mechanism (+ its papers/sim/imaging) is open
+// This is what lets a player "read up before they treat", then get the full write-up as the payoff.
+export type CardTier = 'locked' | 'research' | 'unlocked'
+export function cardTier(cardId: string): CardTier {
+  if (State.hasCodex(cardId)) return 'unlocked'
+  const caseId = CARD_CASE[cardId]
+  if (!caseId) return 'locked'
+  const st = caseState(caseId)
+  if (st === 'complete') return 'unlocked'
+  if (st === 'locked') return 'locked'
+  return 'research' // admittable / act1 / pending / act2 → on the ward, still open
+}
+
+// Is there a card the player could research right now that they haven't opened yet? Drives the Hub nudge.
+export function researchAvailable(): boolean {
+  return CARDS.some((c) => cardTier(c.id) === 'research' && !State.hasResearched(c.id))
+}
+
+// The pre-treatment primer: the opening of the card body (first couple of sentences), held to a length
+// that teaches the gist without giving away the resistance/toxicity detail reserved for the full unlock.
+function primerOf(body: string): string {
+  const cap = 260
+  if (body.length <= cap) return body
+  const cut = body.slice(0, cap)
+  const lastStop = cut.lastIndexOf('. ')
+  return lastStop > 120 ? cut.slice(0, lastStop + 1) : cut.trimEnd() + '…'
+}
+
 // ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. ----
 interface Sim {
   id: string
@@ -505,6 +538,7 @@ export default class LibraryRoom extends Phaser.Scene {
     const unlockedSim = SIMS.filter((s) => State.case(s.case).complete).length
     const unlockedImg = GALLERY.filter((g) => State.case(g.case).complete).length
     const unlockedAnim = ANIM.filter((a) => State.case(a.case).complete).length
+    const toResearch = CARDS.filter((c) => cardTier(c.id) === 'research' && !State.hasResearched(c.id)).length
 
     // Title on a soft strip so it reads over the bright room.
     const strip = this.add.rectangle(GAME_W / 2, 34, 480, 46, PAL.ink, 0.72).setDepth(4)
@@ -517,7 +551,7 @@ export default class LibraryRoom extends Phaser.Scene {
     // the shelf + carts = the reading resources (mechanisms codex, key papers, glossary). A nameplate
     // floats above each; the furniture lights up on hover.
     const counts: Record<Station, string> = {
-      mech: `${unlockedMech}/${CARDS.length} unlocked`,
+      mech: toResearch > 0 ? `${unlockedMech}/${CARDS.length} unlocked · ${toResearch} to research` : `${unlockedMech}/${CARDS.length} unlocked`,
       papers: `${unlockedPapers}/${REF_SECTIONS.length} unlocked`,
       glossary: `${GLOSSARY.length} terms`,
       anim: `${unlockedAnim}/${ANIM.length} unlocked`,
@@ -821,11 +855,11 @@ export default class LibraryRoom extends Phaser.Scene {
   }
 
   private buildCardTile(card: Card, x: number, y: number, w: number, h: number, objs: Phaser.GameObjects.GameObject[]): void {
-    const unlocked = State.hasCodex(card.id)
+    const tier = cardTier(card.id)
     const accent = ACCENT[card.id] ?? PAL.scrub
     const cx = x + w / 2
 
-    if (unlocked) {
+    if (tier === 'unlocked') {
       const bg = this.add.rectangle(x, y, w, h, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
       bg.on('pointerover', () => bg.setFillStyle(PAL.panelHi).setStrokeStyle(2, accent))
       bg.on('pointerout', () => bg.setFillStyle(PAL.panel).setStrokeStyle(2, PAL.line))
@@ -840,13 +874,85 @@ export default class LibraryRoom extends Phaser.Scene {
         .setOrigin(0, 0)
         .setDepth(2)
       objs.push(bg, strip, title, sub)
+    } else if (tier === 'research') {
+      // On the ward but not finished: a readable PRE-treatment primer. Dashed accent frame marks it as
+      // "in progress" (distinct from the solid unlocked card), with a pulsing dot until you've read it.
+      const bg = this.add.rectangle(x, y, w, h, PAL.panel, 0.6).setOrigin(0).setDepth(1).setStrokeStyle(2, accent, 0.55).setInteractive({ useHandCursor: true })
+      bg.on('pointerover', () => bg.setStrokeStyle(2, accent, 1))
+      bg.on('pointerout', () => bg.setStrokeStyle(2, accent, 0.55))
+      bg.on('pointerdown', () => this.openResearchPreview(card, objs))
+      const strip = this.add.rectangle(x, y, w, 4, accent, 0.7).setOrigin(0).setDepth(2)
+      const tag = label(this, x + 14, y + 12, '📖 RESEARCH', 9, accent, 0).setDepth(2)
+      const title = this.add
+        .text(x + 14, y + 30, card.title, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), wordWrap: { width: w - 28 }, lineSpacing: 2 })
+        .setOrigin(0, 0)
+        .setDepth(2)
+      const hint = label(this, x + 14, y + h - 20, 'read up before you treat', 10, PAL.muted, 0).setDepth(2)
+      objs.push(bg, strip, tag, title, hint)
+      if (!State.hasResearched(card.id)) {
+        const dot = this.add.text(x + w - 16, y + 12, '●', { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(3)
+        dot.setName('researchdot:' + card.id)
+        this.tweens.add({ targets: dot, alpha: { from: 1, to: 0.3 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+        objs.push(dot)
+      }
     } else {
       const bg = this.add.rectangle(x, y, w, h, PAL.ink).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setAlpha(0.9)
       const lock = label(this, x + 14, y + 14, 'LOCKED', 10, PAL.muted, 0).setDepth(2)
       const q = label(this, cx, y + h / 2 - 6, '?', 30, PAL.line).setDepth(2)
-      const hint = label(this, cx, y + h - 20, '🔒 play its case to unlock', 10, PAL.muted).setDepth(2)
+      const hint = label(this, cx, y + h - 20, '🔒 not yet on the ward', 10, PAL.muted).setDepth(2)
       objs.push(bg, lock, q, hint)
     }
+  }
+
+  // The pre-treatment research primer: the opening of the mechanism, plus a note that the full write-up
+  // (and the case's papers/sim/imaging) unlocks on completion. Reading it clears the card's "new" dot.
+  private openResearchPreview(card: Card, tileObjs: Phaser.GameObjects.GameObject[]): void {
+    if (this.modalOpen) return
+    this.modalOpen = true
+    State.markResearched(card.id)
+    // fade the tile's pulsing "new" dot now that it's been read
+    const dot = tileObjs.find((o) => o.name === 'researchdot:' + card.id) as Phaser.GameObjects.Text | undefined
+    if (dot) {
+      this.tweens.killTweensOf(dot)
+      dot.setAlpha(0.25)
+    }
+    const accent = ACCENT[card.id] ?? PAL.scrub
+    const caseId = CARD_CASE[card.id]
+    const patient = caseId ? caseById(caseId)?.patient : undefined
+    const objs: Phaser.GameObjects.GameObject[] = []
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(50).setInteractive()
+    scrim.on('pointerdown', () => this.closeModal())
+    objs.push(scrim)
+
+    const pw = 620
+    const ph = 340
+    const pcx = GAME_W / 2
+    const pcy = 258
+    const top = pcy - ph / 2
+    objs.push(this.add.rectangle(pcx, pcy, pw, ph, PAL.panel).setStrokeStyle(2, accent).setDepth(51).setInteractive())
+    objs.push(this.add.rectangle(pcx, top, pw, 4, accent).setDepth(52))
+    objs.push(label(this, pcx, top + 22, '📖 RESEARCH PRIMER', 10, accent).setDepth(52))
+    objs.push(label(this, pcx, top + 44, card.title, 19, PAL.cream).setDepth(52))
+    objs.push(label(this, pcx, top + 68, card.subtitle, 12, PAL.muted).setDepth(52))
+    objs.push(
+      this.add
+        .text(pcx, top + 96, primerOf(card.body), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'left', wordWrap: { width: pw - 72 }, lineSpacing: 5 })
+        .setOrigin(0.5, 0)
+        .setDepth(52),
+    )
+    const foot = patient
+      ? `Full mechanism, key papers, imaging & simulator unlock when you complete ${patient}'s case.`
+      : 'The full mechanism and its resources unlock when you complete this case.'
+    objs.push(
+      this.add
+        .text(pcx, top + ph - 62, foot, { fontFamily: FONT, fontSize: '11px', color: css(accent), fontStyle: 'italic', align: 'center', wordWrap: { width: pw - 80 } })
+        .setOrigin(0.5, 0)
+        .setDepth(52),
+    )
+    objs.push(
+      new Button(this, { x: pcx, y: top + ph - 26, w: 180, h: 36, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeModal() }).setDepth(53),
+    )
+    this.modal = objs
   }
 
   // ---- Key Papers station: the landmark trials, grouped by case; a section opens its citations ----

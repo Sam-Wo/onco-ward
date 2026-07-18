@@ -25,6 +25,7 @@ export interface SaveData {
   cases: Record<string, CaseProgress>
   codex: string[] // unlocked Mechanism Card ids
   codexSeen?: string[] // codex ids already viewed in the Library (drives the "new material" badge)
+  researched?: string[] // mechanism-card ids read as a PRE-treatment "research" preview (forward loop)
   storyBeats: string[] // narration interludes already played (fire-once day framing / epilogue)
   day: number // current ward day (1-based); drives which cases are admittable / matured (ward-round model)
 }
@@ -119,6 +120,20 @@ class GameStateStore {
   markLibrarySeen(): void {
     this.data.codexSeen = [...this.data.codex]
     this.save()
+  }
+
+  // "Research" tracking: a mechanism card read as a pre-treatment primer (before its case is complete).
+  // Drives the "research available" nudge on the Library door - it clears a card once you've read up.
+  hasResearched(id: string): boolean {
+    return (this.data.researched ?? []).includes(id)
+  }
+
+  markResearched(id: string): boolean {
+    if (!this.data.researched) this.data.researched = []
+    if (this.data.researched.includes(id)) return false
+    this.data.researched.push(id)
+    this.save()
+    return true
   }
 
   // --- Story arc: fire-once narration beats (day framing, coffee, epilogue) ---
