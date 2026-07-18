@@ -283,6 +283,17 @@ export default class Hub extends Phaser.Scene {
       return
     }
 
+    // The night the resus happened winds down with Bea's reflection over the resus, in place of the
+    // generic goodnight (fires once, on the roll-over right after the sepsis emergency).
+    if (State.hasBeat('sepsis_arun') && !State.hasBeat('sepsis_reflected')) {
+      State.markBeat('sepsis_reflected')
+      this.rollOverToNextDay([
+        { name: t('story.nurse'), text: t('story.sepsis.reflect1') },
+        { name: t('story.nurse'), text: t('story.sepsis.reflect2') },
+      ])
+      return
+    }
+
     this.rollOverToNextDay()
   }
 
@@ -291,16 +302,45 @@ export default class Hub extends Phaser.Scene {
     return State.case('crc_hcc').complete && !State.hasBeat('sepsis_arun')
   }
 
-  private runNightEmergency(): void {
+  private async runNightEmergency(): Promise<void> {
     this.entering = true
     State.markBeat('sepsis_arun') // fire once, ever
+    this.prompt.setVisible(false)
+    // Corridor lead-in: a couple of the doctor's own lines (faceless, like the terrace captions), then a
+    // railed walk to the fire exit at the end of the hall, which opens onto the terrace. Then the cut.
+    await new Promise<void>((res) =>
+      new Dialog(this).run(
+        [
+          { name: t('story.you'), text: t('story.sepsis.corridor1'), portrait: NO_PORTRAIT },
+          { name: t('story.you'), text: t('story.sepsis.corridor2'), portrait: NO_PORTRAIT },
+        ],
+        () => res(),
+        NO_PORTRAIT,
+      ),
+    )
+    await this.walkToFireExit()
     this.cameras.main.fadeOut(400, 0, 0, 0)
     // practice:false → SepsisRoom runs as a real campaign event and, on exit, returns to the Hub (which
-    // re-runs maybeAdvanceDay → the normal rollover, since the beat is now marked). returnData carries the
-    // ward only for symmetry; campaign leaveRoom restores the ward from the registry regardless.
+    // re-runs maybeAdvanceDay → the post-sepsis reflection then the rollover, since the beat is now marked).
     this.cameras.main.once('camerafadeoutcomplete', () =>
       this.scene.start('TerraceScene', { practice: false, returnScene: 'Hub', returnData: { mode: this.mode } }),
     )
+  }
+
+  // A green EXIT sign pulses at the right end of the hall; the doctor walks to it (railed) and off-frame,
+  // heading for the terrace. Presentation only - control is already frozen by the caller.
+  private async walkToFireExit(): Promise<void> {
+    const pbody = this.player.body as Phaser.Physics.Arcade.Body
+    pbody.enable = false // free the doctor from world bounds so the walk can carry her to the very edge
+    const lane = Phaser.Math.Clamp(this.player.y, 300, 456)
+    const doorX = GAME_W - 30
+    const sign = this.add.container(doorX, lane - 104).setDepth(13)
+    const bg = this.add.rectangle(0, 0, 60, 22, 0x0f2a16, 0.95).setStrokeStyle(1, PAL.good)
+    const tx = this.add.text(0, -1, 'EXIT', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(0.5)
+    const arrow = this.add.text(0, 13, '▼', { fontFamily: FONT, fontSize: '10px', color: css(PAL.good) }).setOrigin(0.5)
+    sign.add([bg, tx, arrow])
+    this.tweens.add({ targets: sign, alpha: { from: 1, to: 0.4 }, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    await this.walkSprite(this.player, doorX, lane, this.playerScale)
   }
 
   // A one-time, self-care beat: the first time the doctor reaches the far ward with a couple of cases
@@ -367,6 +407,11 @@ export default class Hub extends Phaser.Scene {
     this.entering = true
     State.markBeat('breakroom') // fire once, ever
     this.prompt.setVisible(false)
+    // Bea catches the doctor on the ward and sends her for the breather, so it doesn't arrive from nowhere.
+    void this.sayBea(t('story.break.bea')).then(() => this.playBreakroomInterlude())
+  }
+
+  private playBreakroomInterlude(): void {
     const cx = GAME_W / 2
     const cy = GAME_H / 2
     const veil = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0f1830).setOrigin(0).setAlpha(0).setDepth(848).setInteractive()
@@ -397,18 +442,20 @@ export default class Hub extends Phaser.Scene {
   // Roll into the next day: a short railed cut - the charge nurse walks onto the ward, collects the
   // doctor and leads them to the break room; the goodnight/dawn cards take over, then the save advances
   // and a new morning starts back in the lobby.
-  private rollOverToNextDay(): void {
+  private rollOverToNextDay(duskLines?: DialogLine[]): void {
     const toDay = State.day + 1
     const lastDay = toDay >= Math.max(...CAMPAIGN.map((c) => c.admitDay))
     this.entering = true
     // Night falls on the ward directly - the break room is a mid-shift breather now (see maybeBreakroom),
     // so the day-end is a plain nightfall → goodnight → dawn, no "lead me off to a break" before bed.
+    // duskLines, when given, replaces the charge nurse's goodnight (her reflection after the sepsis night).
     this.prompt.setVisible(false)
     runDayTransition(this, {
       kind: 'rollover',
       toDay,
       last: lastDay,
       plain: true,
+      duskLines,
       onDone: () => {
         State.advanceDay() // persists the new day (the "Progress saved" cue)
         // A new morning starts back in the LOBBY: you walk in, check in with the charge nurse (her

@@ -20,6 +20,7 @@ export interface DayTransitionOpts {
   toDay?: number // the day we wake into (rollover only)
   last?: boolean // waking into the final day → a "last morning" line
   plain?: boolean // skip the break-room backdrop → a plain nightfall (the break room is a mid-shift beat now)
+  duskLines?: DialogLine[] // override the charge nurse's goodnight (e.g. her reflection after the sepsis night)
   onDone: () => void
 }
 
@@ -100,14 +101,15 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
   if (!room) scene.tweens.add({ targets: glow, alpha: 0.34, duration: 1250 })
   scene.time.delayedCall(1050, () => {
     scene.tweens.add({ targets: chip, alpha: 1, duration: 320 })
-    // A day-specific goodnight where one exists (d2/d3/d4), so the break-room beat isn't identical each
-    // night; otherwise the generic pair. Keyed on the morning we wake into (toDay).
+    // Bea's goodnight: an explicit override where the caller supplies one (her post-sepsis reflection),
+    // else a day-specific pair (d2/d3/d4) so the beat isn't identical each night, else the generic pair.
     const hasVariant = toDay === 2 || toDay === 3 || toDay === 4
     const l1 = hasVariant ? t(`story.dusk.d${toDay}.l1` as I18nKey) : t('story.dusk.l1')
     const l2 = hasVariant ? t(`story.dusk.d${toDay}.l2` as I18nKey) : t('story.dusk.l2')
+    const duskLines = opts.duskLines ?? [l1, l2].map((text) => ({ name: nurse, text }))
     showCard('END OF DAY', t('story.dusk.title'), 620, () =>
       hideCard(() =>
-        say([l1, l2].map((text) => ({ name: nurse, text })), () => {
+        say(duskLines, () => {
           scene.tweens.add({ targets: chip, alpha: 0, duration: 300 })
           scene.tweens.add({ targets: dawn, alpha: 0.5, duration: 950, ease: 'Sine.inOut' })
           scene.tweens.add({ targets: room ?? glow, alpha: room ? 0 : 0.12, duration: 950 })

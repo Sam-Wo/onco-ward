@@ -181,6 +181,8 @@ export const en = {
   'story.break.eyebrow': 'MID-SHIFT',
   'story.break.title': 'A minute in the break room',
   'story.break.l1': 'Just a minute off your feet. Tea’s hot, the pager’s quiet. Then back to it.',
+  // Bea initiates the mid-shift breather on the ward, so it doesn't arrive out of nowhere.
+  'story.break.bea': 'You’ve been on your feet since the handover, doctor. Five minutes in the break room - the ward will keep, and I’ll shout if it doesn’t. Go on.',
   'story.dusk.title': 'Dusk on the ward',
   // Said on the ward when Bea comes to collect the doctor at the end of the day (the walk to the break room).
   'story.dusk.fetch': 'That’s them all settled for the night, doctor. Leave the notes where they are. Come on through to the break room with me.',
@@ -198,6 +200,12 @@ export const en = {
   // Charge nurse's send-off when the LAST case is cleared, just before the ride home (avoids the abrupt cut).
   'story.sendoff.l1': 'That’s the last of them, doctor. Every bed on this ward settled - every one of them going home. Twenty years I’ve done this. Some days it doesn’t go like this. Today it did.',
   'story.sendoff.l2': 'Go on, now. Get your bike, get some air - you’ve earned the ride home. I’ll see the ward’s tucked in.',
+  // The sepsis night. Corridor lead-in (the doctor's own voice, faceless) before she slips out the fire exit
+  // onto the terrace; then Bea's reflection over the resus once she's back, in place of the usual goodnight.
+  'story.sepsis.corridor1': 'Charts signed. The ward’s finally quiet. I need a minute of air before I fall over.',
+  'story.sepsis.corridor2': 'The fire door at the end of the hall opens onto the terrace. Just a minute up there. Then home.',
+  'story.sepsis.reflect1': 'You met that the way it needs meeting, doctor. Cultures drawn and broad-spectrum in within the hour - that’s exactly the drill for a neutropenic fever. Arun’s stable, temperature already turning.',
+  'story.sepsis.reflect2': 'Hard way to end a shift, mind. Sit a moment, then get yourself home - the night team have him, and I’ll ring you the second anything changes.',
   // Only the morning CARD is shown at dawn now (no spoken line); the day's first words come from the
   // charge nurse back in the lobby (story.day1.back), so the transition doesn't double the greeting.
   'story.dawn.title': 'Day {n} · morning',
