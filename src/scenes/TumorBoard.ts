@@ -6,7 +6,7 @@ import { CAMPAIGN, caseById, type CaseDef } from '../data/campaign'
 import { admittableCases, allCasesComplete, caseState } from '../data/schedule'
 import { patientTalk } from '../data/patients'
 import { Button, panel, paragraph, label } from '../ui/widgets'
-import { Dialog, DialogLine } from '../systems/dialog'
+import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
 
@@ -18,6 +18,19 @@ const RELAPSE_HOOK: Record<string, string> = {
   her2_breast: 'Six weeks on, a new nodule - the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
   sarcoma_surgery: 'Weeks on, a firm lump at the scar - the sarcoma has recurred in the surgical bed. Re-present for salvage radiotherapy.',
 }
+
+// The attending introduces himself the first time the doctor walks into the board, framing what this
+// room is for (biology -> agreed line of treatment -> bedside) so the campaign spine is voiced, not
+// implied. Fires once, ever. TODO i18n - hardcoded English for now, like the other new Okafor beats.
+const OKAFOR_INTRO: DialogLine[] = [
+  { name: 'Dr. Okafor', text: '“Ah - our new doctor. I’m Okafor; I chair this board. Glad to have you.”', portrait: NO_PORTRAIT },
+  {
+    name: 'Dr. Okafor',
+    text: '“This is where the thinking happens. We lay out the biology, agree the line of treatment, and only then do you take it to the bedside. No one here treats a patient they haven’t first understood.”',
+    portrait: NO_PORTRAIT,
+  },
+  { name: 'Dr. Okafor', text: '“Bea hands you the new names each morning; admit them here and the wing is yours. Right - let’s see who came up.”', portrait: NO_PORTRAIT },
+]
 import { SlideViewer } from '../systems/SlideViewer'
 import { GeneScape } from '../systems/GeneScape'
 import { BindingFit } from '../systems/BindingFit'
@@ -84,7 +97,13 @@ export default class TumorBoard extends Phaser.Scene {
       onClick: () => this.leaveToWard(),
     })
 
-    this.showAdmitList()
+    // First visit ever: Dr. Okafor introduces himself and what the board is for, then the day's list.
+    if (!State.hasBeat('okafor:intro')) {
+      State.markBeat('okafor:intro')
+      new Dialog(this).run(OKAFOR_INTRO, () => this.showAdmitList(), NO_PORTRAIT)
+    } else {
+      this.showAdmitList()
+    }
   }
 
   // Entry state: the room is visible; the day's cases are listed as selectable rows (a ward-round of

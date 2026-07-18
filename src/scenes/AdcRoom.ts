@@ -7,6 +7,19 @@ import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { Dialog, DialogLine } from '../systems/dialog'
+
+// Dana's two-act arc (the antibody, then the HER2-low relapse) resolves here with a human beat before
+// the clinical notes. Honest register - a durable response she stays watchful over, not a flat cure -
+// with the callback to her two kids from her arrival. TODO i18n - hardcoded, like the other new beats.
+const DANA_CLOSE: DialogLine[] = [
+  { name: 'Dana R.', text: '“You switched the drug the moment the first one stopped holding it back. Nobody explained it to me half so plainly.”', portrait: 'portrait_dana' },
+  {
+    name: 'Dana R.',
+    text: '“Best scan yet, you said. I’ll still be here for every check - I’m not taking chances, not with two at home. But tonight I get to tell them their mum’s doing alright.”',
+    portrait: 'portrait_dana',
+  },
+]
 
 // Treatment Room 2 - the ADC minigame (design doc §6 Beats 3–5). Opens on the RESISTANCE beat:
 // the antibody knocked back the bulk, but HER2-low clones survived and regrew, so the tumor is
@@ -430,8 +443,14 @@ export default class AdcRoom extends Phaser.Scene {
       c.complete = true
       c.survivors = this.cells.filter((x) => x.alive).length
       State.save()
+      // Dana's two-act arc gets its human resolution before the clinical notes (campaign run only).
+      new Dialog(this).run(DANA_CLOSE, () => this.showNotes(), 'portrait_dana')
+      return
     }
+    this.showNotes()
+  }
 
+  private showNotes(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.75).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 640, 330, PAL.panel).setStrokeStyle(2, PAL.good)
