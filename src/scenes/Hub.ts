@@ -71,6 +71,17 @@ const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType;
   cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR', beaLine: '“Hold on for Ravi - his bloods are down in the lab. Run the PCR for BCR-ABL first, so we know the TKI has a kinase to switch off. The lab’s just left off the corridor.”' },
 }
 
+// One case is gated on UNDERSTANDING, not a lab: Okafor stops the doctor at the bedside and sends her to
+// the Library to read the mechanism before she may treat. `card` is the mechanism-card id (LibraryRoom
+// CARDS); reading its primer marks it researched and clears the gate. Deliberately a single, teaching case.
+const RESEARCH_GATE: Record<string, { card: string; topic: string; line: string }> = {
+  melanoma_checkpoint: {
+    card: 'checkpoint',
+    topic: 'checkpoint inhibitor',
+    line: '“Hold on, doctor - before you treat Sofia, do you actually know what a checkpoint inhibitor does? It doesn’t touch the tumour; it takes the brakes off her own T-cells. Go and read the mechanism in the Library first - it’s the one lit on the ward. Understand it, then come back and treat her. Nobody on my ward treats blind.”',
+  },
+}
+
 // Every character renders to the SAME on-screen height (CHAR_H), so the doctor and the nurses read as
 // the same height regardless of their source art. The art sizes differ (doctor 48px tall, nurse 56px),
 // so a shared SCALE factor would make them different heights; scale each sprite by CHAR_H / its own
@@ -361,9 +372,11 @@ export default class Hub extends Phaser.Scene {
     if (this.mode === 'lobby') return
     if (State.hasBeat('research_nudge')) return
     if (allCasesComplete() || !researchAvailable()) return
-    if (State.libraryHasNew()) return // don't stack on the post-case toast; catch it on the next entry
     State.markBeat('research_nudge')
-    this.time.delayedCall(700, () => this.toast(t('story.researchNudge'), 3600))
+    // Fire it whenever research is available - it used to be suppressed whenever there was ALSO unseen new
+    // material, which after day 1 is almost always, so it never fired. Just stagger it after that toast.
+    const delay = State.libraryHasNew() ? 3800 : 700
+    this.time.delayedCall(delay, () => this.toast(t('story.researchNudge'), 3600))
   }
 
   private coffeeNudgeDue(): boolean {
@@ -1159,10 +1172,30 @@ export default class Hub extends Phaser.Scene {
     return true
   }
 
+  // True (and steers you) when a case must be READ UP ON before treating. The first time, Okafor stops
+  // the doctor at the bedside with a proper character line; after that, a light toast. Clears once the
+  // case's mechanism card has been opened in the Library (State.hasResearched). Only a completed case
+  // (replay) bypasses it. Mirrors labGate, but the gate is the Library, and the voice is Okafor.
+  private researchGate(caseId: string): boolean {
+    const g = RESEARCH_GATE[caseId]
+    if (!g) return false
+    if (State.case(caseId).complete || State.hasResearched(g.card)) return false
+    const patient = caseById(caseId)?.patient ?? 'them'
+    if (State.markBeat(`researchnudge:${caseId}`)) {
+      this.entering = true
+      this.prompt.setVisible(false)
+      void this.sayOkafor(g.line).then(() => (this.entering = false))
+    } else {
+      this.toast(`Read the ${g.topic} mechanism in the Library first, then come back to treat ${patient}.`, 3200)
+    }
+    return true
+  }
+
   private enterCase(id: string): void {
     const def = caseById(id)
     if (!def) return
     if (this.labGate(id)) return // presentation → LAB → treatment: run the diagnostic first
+    if (this.researchGate(id)) return // one case: read the mechanism in the Library before treating
     if (State.case(id).complete) {
       this.replay(def.entryScene) // finished → replay the minigame in practice mode
       return
