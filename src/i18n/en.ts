@@ -159,17 +159,17 @@ export const en = {
 
   // Day-1 cold-open: the bike ride in (Commute scene, plain narration over the painted exterior).
   'story.day1.title': 'Day One · morning',
-  'story.commute.l1': 'The ride in is the quiet part of the day. No bleeps, no phones. Just the road, and the morning coming up.',
-  'story.commute.l2': 'Past the park, the same dog-walkers. The baker heaving up his shutters. The town waking up around you while you turn the day’s cases over in your head.',
-  'story.commute.l3': 'Every name on that board is someone who woke up frightened this morning. The biology is the puzzle. They’re the reason you pedal a bit harder.',
+  'story.commute.l1': 'The ride in is the quiet part of the day. No bleeps, no phones. Just you and the road.',
+  'story.commute.l2': 'Past the park, the same dog-walkers. The tempting smell of fresh bread wafting over from the bakery. The town is waking up around you while you mentally prepare for today’s cases.',
+  'story.commute.l3': 'Every name on that board is someone who woke up frightened this morning. They’re the reason you pedal a bit harder. The biology is the puzzle you need to solve.',
   'story.commute.l5': 'A heron lifts off the water as you pass. A school bell somewhere, a garbage truck grumbling. The ordinary world getting on with itself. That’s the thing you’re really fighting for.',
   'story.commute.l6': 'You run the list one more time. The antibody cases, the ones on cell therapy, the two that have kept you up at night. A plan for each of them.',
-  'story.commute.l4': 'By the time the hospital comes into view your head is clear. Park the bike, badge on. Let’s see who’s on the board.',
+  'story.commute.l4': 'By the time the hospital comes into view your head is clear. Park the bike, badge in. Let’s see who’s on the board.',
 
   // Day-1 greeting: the charge nurse introduces herself in the lobby (replaces the generic intro on a
   // first playthrough; returning sessions keep the old walk-in narration).
   'story.day1.l1': 'Morning, doctor. Good ride in? I’m Bea, the charge nurse. I’ll be your compass on the ward today.',
-  'story.day1.l2': 'Eight on the board this morning. Read each one, match the treatment to the biology, and keep an eye on the ones that come back. Off you go. I’ll be right here.',
+  'story.day1.l2': 'Three fresh on the board this morning. Read each one, match the treatment to the biology, and keep an eye on the ones that come back. More names come up over the next few days. Off you go. I’ll be right here.',
   'story.day1.idle': '“Board’s ready when you are, doctor. Just holler if you need anything.”',
   'story.day1.back': 'Morning again, doctor. The board’s much as you left it. Go on through, the ward’s waiting.',
 

@@ -35,7 +35,7 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
     portrait: 'portrait_dana',
     arrival: [
       { name: 'Nurse Bea', text: '“First on the board is Dana R., forty-two. She found the lump herself in the shower and came straight in. Two little ones at home. Putting a brave face on it, but only just.”', portrait: BEA },
-      { name: 'Dana R.', text: '“So you’re the one who decides what we do next. Okay. Just tell me there’s a plan, and I’ll do my part.”', portrait: 'portrait_dana' },
+      { name: 'Dana R.', text: '“So you’re the one who decides what we do next. Okay. Just tell me what’s the plan, and I’ll do my part.”', portrait: 'portrait_dana' },
     ],
     intro: [
       { name: 'Dana R.', text: '“You came back with a plan, then. Good. I’ve done nothing but read since we spoke.”' },
@@ -95,7 +95,7 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
     portrait: 'portrait_mara',
     arrival: [
       { name: 'Nurse Bea', text: '“Mara T., twenty-four. A dancer. A lump in the thigh that turned out to be a sarcoma. She’s more frightened about the leg than the cancer.”', portrait: BEA },
-      { name: 'Mara T.', text: '“Please tell me you’ve done this before. I need the leg. I dance. Sorry. I just… please.”', portrait: 'portrait_mara' },
+      { name: 'Mara T.', text: '“Please tell me you know what you’re doing. I need the leg. I dance. Sorry. I just… please.”', portrait: 'portrait_mara' },
     ],
     intro: [
       { name: 'Mara T.', text: '“So today’s the day you cut it out.”' },
@@ -118,12 +118,12 @@ export const PATIENT_TALK: Record<string, PatientTalk> = {
   cml_tki: {
     portrait: 'portrait_ravi',
     arrival: [
-      { name: 'Nurse Bea', text: '“Last of the morning is Ravi S., fifty-eight. Tired, heavy under the left ribs, a white count off the top of the chart. About to be a granddad. Keen to keep it quiet at work.”', portrait: BEA },
-      { name: 'Ravi S.', text: '“The nurse said this might be the kind you manage with a pill. Is that really true? I’ve got a spring to be around for.”', portrait: 'portrait_ravi' },
+      { name: 'Nurse Bea', text: '“Last of the morning is Ravi S., fifty-eight. Tired, heavy under the left ribs, a white count off the chart. About to be a granddad. Keen to keep it quiet at work.”', portrait: BEA },
+      { name: 'Ravi S.', text: '“The nurse said this might be the kind you manage with a pill. Is that really true? I’ve got my grandchild’s birthday to be around for.”', portrait: 'portrait_ravi' },
     ],
     intro: [
-      { name: 'Ravi S.', text: '“So it really is a pill. Chronic myeloid, you called it. One rogue gene stuck in the on position.”' },
-      { name: 'Ravi S.', text: '“If a pill can switch it back off, I’ll take it every day without fail. Just let me keep this quiet, and let me meet my grandson.”' },
+      { name: 'Ravi S.', text: '“So it really is a pill. Chronic myeloid, you called it. One rogue broken overactive gene.”' },
+      { name: 'Ravi S.', text: '“If a pill can switch it back off, I’ll take it every day without fail. Just let me keep this quiet, and let me see my grandson again.”' },
     ],
     win: [{ name: 'Ravi S.', text: '“Counts back to normal, and I barely feel the pill. When that stubborn clone flared up you changed the drug and stayed ahead of it. I’ll take the pill for as long as it takes. Thank you, doctor.”' }],
   },

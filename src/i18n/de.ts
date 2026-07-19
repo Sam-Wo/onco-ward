@@ -163,7 +163,7 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   // Day-1 greeting: the charge nurse
   'story.day1.l1': 'Guten Morgen, Doktor. Gute Fahrt gehabt? Ich bin Bea, die Stationsleitung. Ich bin heute Ihr Kompass auf der Station.',
-  'story.day1.l2': 'Acht auf der Liste heute Morgen. Lesen Sie jeden Fall, wählen Sie die Behandlung passend zur Biologie, und behalten Sie die im Auge, die wiederkommen. Los geht es. Ich bin gleich hier.',
+  'story.day1.l2': 'Drei neue auf der Liste heute Morgen. Lesen Sie jeden Fall, wählen Sie die Behandlung passend zur Biologie, und behalten Sie die im Auge, die wiederkommen. In den nächsten Tagen kommen weitere Namen dazu. Los geht es. Ich bin gleich hier.',
   'story.day1.idle': '„Die Liste ist bereit, wenn Sie es sind, Doktor. Rufen Sie einfach, wenn Sie etwas brauchen."',
   'story.day1.back': 'Wieder guten Morgen, Doktor. Die Liste ist so, wie Sie sie verlassen haben. Gehen Sie durch, die Station wartet.',
 

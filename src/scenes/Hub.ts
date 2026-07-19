@@ -80,7 +80,7 @@ const RESEARCH_GATE: Record<string, { card: string; topic: string; line: string 
   melanoma_checkpoint: {
     card: 'checkpoint',
     topic: 'checkpoint inhibitor',
-    line: '“Hold on, doctor - before you treat Sofia, do you actually know what a checkpoint inhibitor does? It doesn’t touch the tumour; it takes the brakes off her own T-cells. Go and read the mechanism in the Library first - it’s the one lit on the ward. Understand it, then come back and treat her. Nobody on my ward treats blind.”',
+    line: '“Hold on, doctor - before you treat Sofia, do you actually know what a checkpoint inhibitor does? It doesn’t touch the tumor; it takes the brakes off her own T-cells. Go and read the mechanism in the Library first - it’s the one lit on the ward. Understand it, then come back and treat her. Nobody on my ward treats blind.”',
   },
 }
 
