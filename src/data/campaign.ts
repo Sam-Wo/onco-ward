@@ -97,7 +97,7 @@ export const CAMPAIGN: CaseDef[] = [
     n: 6,
     title: 'Soft-tissue Sarcoma',
     patient: 'Mara T.',
-    modality: 'Surgery → RT',
+    modality: 'Surgery → Brachy',
     blurb: 'Resect a deep high-grade sarcoma with a clean (R0) margin; if it recurs in the surgical bed, irradiate it.',
     entryScene: 'SurgeryRoom',
     color: 0x6fcf7f,
@@ -125,7 +125,7 @@ export const CAMPAIGN: CaseDef[] = [
     patient: 'Ravi S.',
     modality: 'TKI',
     blurb: 'BCR-ABL is a fusion kinase stuck ON - plug its ATP pocket with a TKI, then switch drugs when the T315I gatekeeper mutation resists.',
-    entryScene: 'TkiRoom',
+    entryScene: 'KinaseRoom', // lock-and-key TKI game (replaced the old TkiRoom dose/toxicity loop)
     color: 0xa77bd6,
     ready: true,
     admitDay: 3, // finale case, but shares the last day with Mara + Tomas so it isn't a lone bed

@@ -326,7 +326,7 @@ const SIMS: Sim[] = [
   { id: 'rlt', scene: 'RltRoom', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'Aim, dose, spare kidneys', accent: PAL.decoyB },
   { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },
   { id: 'radiation', scene: 'RadiationRoom', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'Cross-fire on the target', accent: PAL.warn },
-  { id: 'tki', scene: 'TkiRoom', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'Plug the ATP pocket, switch at T315I', accent: PAL.good },
+  { id: 'tki', scene: 'KinaseRoom', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'Plug the ATP pocket, switch at T315I', accent: PAL.good },
 ]
 
 // ---- Imaging station: the real histology + radiology we generate, plus a schematic theranostic PET. ----

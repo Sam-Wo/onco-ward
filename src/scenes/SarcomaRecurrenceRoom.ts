@@ -6,13 +6,14 @@ import { Audio } from '../systems/audio'
 import { State } from '../state/GameState'
 import { type LaunchData } from '../systems/practice'
 
-// Sarcoma narrative BRIDGE: Surgery (Act 1, SurgeryRoom) -> SarcomaRecurrenceRoom -> Radiotherapy
-// (Act 2, RadiationRoom with caseId='sarcoma_surgery'). A day after the resection, the deep high-grade
-// sarcoma recurs LOCALLY in the surgical bed - the commonest way soft-tissue sarcoma fails, and much more
-// expected when the margin came back positive (R1). It sits deep against bowel and kidney, so a clean
-// re-excision is unlikely; the salvage is external-beam radiotherapy. Structure mirrors RebiopsyRoom:
-// (1) a recurrence animation in the surgical bed, (2) dialogue with Mara, (3) a switch decision
-// (radiotherapy = correct; back-to-theatre = soft trap), then (4) launches RadiationRoom.
+// Sarcoma narrative BRIDGE: Surgery (Act 1, SurgeryRoom) -> SarcomaRecurrenceRoom -> Brachytherapy
+// (Act 2, BrachyRoom with caseId='sarcoma_surgery'). A day after the resection, the deep high-grade
+// thigh sarcoma recurs LOCALLY in the surgical bed - the commonest way soft-tissue sarcoma fails, and much
+// more expected when the margin came back positive (R1). It sits deep against the nerve Mara asked us to
+// spare, so a clean re-excision is unlikely; the salvage is interstitial brachytherapy (implant sources in
+// the bed, sharp dose falloff spares skin/nerve). Structure mirrors RebiopsyRoom: (1) a recurrence
+// animation in the surgical bed, (2) dialogue with Mara, (3) a switch decision (brachytherapy = correct;
+// back-to-theatre = soft trap), then (4) launches BrachyRoom.
 const FX = 120
 const FY = 110
 const FW = 720
@@ -112,12 +113,12 @@ export default class SarcomaRecurrenceRoom extends Phaser.Scene {
   private runDialogue(): void {
     new Dialog(this).run(
       [
-        { text: 'Weeks later. A firm new lump at the old scar; the MRI shows it deep against bowel and kidney.', portrait: NO_PORTRAIT },
+        { text: 'Weeks later. A firm new lump at the old scar; the MRI shows it deep in the thigh, right against the nerve.', portrait: NO_PORTRAIT },
         { name: 'Mara T.', text: "It's back, isn't it. I could feel it before the scan even said so." },
         { name: 'Mara T.', text: "Can you just cut it out again?" },
-        { name: 'You', text: 'It has come back deep in the bed, wrapped against organs we cannot sacrifice - another operation is unlikely to get a clean margin.', portrait: NO_PORTRAIT },
-        { name: 'You', text: 'The better move is radiotherapy: cross-fired beams that concentrate dose on the recurrence while the bowel and kidney stay under tolerance.', portrait: NO_PORTRAIT },
-        { name: 'Mara T.', text: 'Then let\'s aim it properly this time.' },
+        { name: 'You', text: 'It has come back deep in the bed, wrapped against the nerve we fought to spare - another operation risks the leg and is unlikely to get a clean margin.', portrait: NO_PORTRAIT },
+        { name: 'You', text: 'The better move is radiotherapy - brachytherapy here: implant tiny sources right in the tumour bed, where the dose falls off so sharply that the skin and the nerve alongside stay under tolerance.', portrait: NO_PORTRAIT },
+        { name: 'Mara T.', text: 'Then let\'s put it exactly where it needs to be.' },
       ],
       () => this.showDecision(),
       'portrait_mara',
@@ -127,8 +128,8 @@ export default class SarcomaRecurrenceRoom extends Phaser.Scene {
   private showDecision(): void {
     if (this.decisionShown) return
     this.decisionShown = true
-    label(this, GAME_W / 2, 392, 'A deep local recurrence against bowel and kidney - what now?', 16, PAL.cream)
-    this.rtBtn = new Button(this, { x: GAME_W / 2 - 170, y: 432, w: 300, h: 48, label: 'Salvage radiotherapy', color: PAL.good, textColor: PAL.ink, onClick: () => this.chooseRt() })
+    label(this, GAME_W / 2, 392, 'A deep local recurrence against the nerve - what now?', 16, PAL.cream)
+    this.rtBtn = new Button(this, { x: GAME_W / 2 - 170, y: 432, w: 300, h: 48, label: 'Salvage brachytherapy', color: PAL.good, textColor: PAL.ink, onClick: () => this.chooseRt() })
     this.reopBtn = new Button(this, { x: GAME_W / 2 + 175, y: 432, w: 240, h: 48, label: 'Back to theatre', color: PAL.panel, textColor: PAL.cream, onClick: () => this.chooseReop() })
   }
 
@@ -138,7 +139,7 @@ export default class SarcomaRecurrenceRoom extends Phaser.Scene {
     this.trapShown = true
     Audio.sfx('back')
     this.add
-      .text(GAME_W / 2, 466, 'Wrapped against bowel and kidney, a re-excision would leave disease behind again. Radiotherapy is the salvage that spares those organs.', {
+      .text(GAME_W / 2, 466, 'So close to the nerve, a re-excision risks the leg and could still leave disease behind. Brachytherapy is the salvage that covers the bed while sparing the nerve and skin.', {
         fontFamily: FONT,
         fontSize: '13px',
         color: css(PAL.warn),
@@ -154,11 +155,11 @@ export default class SarcomaRecurrenceRoom extends Phaser.Scene {
     if (this.proceeding) return
     this.proceeding = true
     Audio.sfx('confirm')
-    label(this, GAME_W / 2, 466, 'Planning radiotherapy to the surgical bed.', 14, PAL.good).setOrigin(0.5, 0)
+    label(this, GAME_W / 2, 466, 'Planning the brachytherapy implant to the surgical bed.', 14, PAL.good).setOrigin(0.5, 0)
     this.rtBtn?.setDisabled(true)
     this.reopBtn?.setDisabled(true)
     this.cameras.main.fadeOut(240, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('RadiationRoom', { ...this.launch, caseId: 'sarcoma_surgery', fromBridge: true }))
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('BrachyRoom', { ...this.launch, caseId: 'sarcoma_surgery', fromBridge: true }))
   }
 
   private scatter(n: number, minSep: number): { x: number; y: number }[] {

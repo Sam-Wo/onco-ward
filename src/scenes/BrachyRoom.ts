@@ -25,8 +25,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { State } from '../state/GameState'
 
 // ---- dose model (tuned in a standalone sim so a valid >=95% plan provably exists) ------------------
 const A0 = 2800 // base source strength
@@ -653,6 +654,14 @@ export default class BrachyRoom extends Phaser.Scene {
     this.done = true
     this.playing = false
     Audio.sfx('win')
+    // Campaign run (Mara's sarcoma salvage, launched from the recurrence bridge): complete the case.
+    // Practice runs (#BrachyRoom, Dev Menu) write nothing.
+    if (!isPractice(this.launch)) {
+      const c = State.case('sarcoma_surgery')
+      if (!c.roomsCleared.includes('brachy')) c.roomsCleared.push('brachy')
+      c.complete = true
+      State.save()
+    }
 
     const worst = Math.max(0, ...this.oars.map((o) => Math.round((o.dose / TOL) * 100)))
 

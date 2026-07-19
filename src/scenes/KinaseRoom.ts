@@ -27,8 +27,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { State } from '../state/GameState'
 import { drawKinaseBody, drawPocket, drawKeyToken, keyFits, type Keyway } from '../systems/viz/KinaseFit'
 
 const TAU = Math.PI * 2
@@ -597,6 +598,14 @@ export default class KinaseRoom extends Phaser.Scene {
     this.playing = false
     this.outcome = 'win'
     Audio.sfx('win')
+    // Campaign run (Ravi's CML, entered from his bedside): record completion so the case closes. Practice
+    // runs (#KinaseRoom, Dev Menu, Library replay) write nothing.
+    if (!isPractice(this.launch)) {
+      const c = State.case('cml_tki')
+      if (!c.roomsCleared.includes('tki')) c.roomsCleared.push('tki')
+      c.complete = true
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
