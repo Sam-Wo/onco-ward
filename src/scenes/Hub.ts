@@ -863,10 +863,7 @@ export default class Hub extends Phaser.Scene {
       if (act2.length >= 2) {
         msg = `Day ${day} - two patients are back on the board. Re-present them at the Tumor Board.`
       } else if (act2.length === 1) {
-        msg =
-          act2[0].id === CASE1_ID
-            ? `Day ${day} - Dana’s back on the board (HER2-low rebiopsy). Re-present her at the Tumor Board.`
-            : `Day ${day} - Milo has relapsed and is back on the board. Re-present him at the Tumor Board.`
+        msg = `Day ${day} - ${act2[0].patient} has relapsed and is back on the board. Re-present them at the Tumor Board.`
       } else if (admit.length) {
         msg = `Day ${day} - new admissions on the board. Admit them at the Tumor Board.`
       } else if (act1.length) {
