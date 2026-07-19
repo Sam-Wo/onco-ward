@@ -56,7 +56,9 @@ export function runDayTransition(scene: Phaser.Scene, opts: DayTransitionOpts): 
   eyebrow.setShadow(0, 2, '#000000', 6, false, true)
   title.setShadow(0, 3, '#000000', 8, false, true)
 
-  const chip = scene.add.container(cx, GAME_H - 96).setDepth(D_CHIP).setAlpha(0)
+  // Sits ABOVE where the charge nurse's goodnight Dialog box (depth 900) appears, so it isn't hidden
+  // behind it - the old y (GAME_H - 96) was covered by the dialog and went unnoticed.
+  const chip = scene.add.container(cx, 322).setDepth(D_CHIP).setAlpha(0)
   const chipBg = scene.add.rectangle(0, 0, 196, 32, PAL.ink, 0.92).setStrokeStyle(1, PAL.good)
   const chipTxt = scene.add.text(0, 0, `✓  ${t('story.saved')}`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.good) }).setOrigin(0.5)
   chip.add([chipBg, chipTxt])

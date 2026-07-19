@@ -205,7 +205,7 @@ export const en = {
   // onto the terrace; then Bea's reflection over the resus once she's back, in place of the usual goodnight.
   'story.sepsis.corridor1': 'Charts signed. The ward’s finally quiet. I need a minute of air before I fall over.',
   'story.sepsis.corridor2': 'The fire door at the end of the hall opens onto the terrace. Just a minute up there. Then home.',
-  'story.sepsis.reflect1': 'You met that the way it needs meeting, doctor. Cultures drawn and broad-spectrum in within the hour - that’s exactly the drill for a neutropenic fever. Arun’s stable, temperature already turning.',
+  'story.sepsis.reflect1': 'You handled that well, doctor. Cultures drawn and broad-spectrum antibiotics in within the hour - that’s exactly the drill for a neutropenic fever. Arun’s stable, and his temperature is already turning.',
   'story.sepsis.reflect2': 'Hard way to end a shift, mind. Sit a moment, then get yourself home - the night team have him, and I’ll ring you the second anything changes.',
   // Only the morning CARD is shown at dawn now (no spoken line); the day's first words come from the
   // charge nurse back in the lobby (story.day1.back), so the transition doesn't double the greeting.

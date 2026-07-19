@@ -183,7 +183,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'story.sendoff.l2': 'Gehen Sie jetzt. Holen Sie Ihr Fahrrad, schnappen Sie etwas Luft - Sie haben sich die Fahrt nach Hause verdient. Ich sorge dafür, dass die Station versorgt ist.',
   'story.sepsis.corridor1': 'Akten unterschrieben. Die Station ist endlich ruhig. Ich brauche eine Minute frische Luft, bevor ich umfalle.',
   'story.sepsis.corridor2': 'Die Feuertür am Ende des Flurs führt auf die Terrasse. Nur eine Minute dort oben. Dann nach Hause.',
-  'story.sepsis.reflect1': 'Sie haben das genau richtig angepackt, Doktor. Kulturen abgenommen und Breitbandantibiotika innerhalb der Stunde - genau so gehört ein neutropenes Fieber behandelt. Arun ist stabil, das Fieber dreht schon.',
+  'story.sepsis.reflect1': 'Das haben Sie gut gemacht, Doktor. Kulturen abgenommen und Breitbandantibiotika innerhalb der Stunde - genau so gehört ein neutropenes Fieber behandelt. Arun ist stabil, und das Fieber dreht schon.',
   'story.sepsis.reflect2': 'Ein hartes Ende für eine Schicht, das schon. Setzen Sie sich einen Moment, dann ab nach Hause - das Nachtteam hat ihn, und ich rufe Sie in der Sekunde an, in der sich etwas ändert.',
   'story.dawn.title': 'Tag {n} · Morgen',
 

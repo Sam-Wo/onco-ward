@@ -68,7 +68,7 @@ interface SceneCfg {
 // Cases whose treatment is gated behind a diagnostic run in the Lab (presentation → LAB → treatment).
 // token = roomsCleared marker the lab writes on a win; station = the lab pad; scene = the minigame.
 const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType; name: string; beaLine: string }> = {
-  her2_breast: { token: 'ihc', scene: 'IHCRoom', station: 'I', name: 'the HER2 IHC', beaLine: '“Before you start Dana, doctor - her core biopsy is down in the lab. Stain and score the HER2 IHC first, so we know whether HER2-directed therapy is even on the table. The lab’s just left off the corridor.”' },
+  her2_breast: { token: 'ihc', scene: 'IHCRoom', station: 'I', name: 'the HER2 IHC', beaLine: '“Before you start Dana, doctor - her HER2 slide is up on the scope down in the lab. Score it yourself and confirm the staining, so we’re sure HER2-directed therapy is on the table. It’s just left off the corridor.”' },
   bcell_all: { token: 'flow', scene: 'FlowRoom', station: 'F', name: 'flow cytometry', beaLine: '“Before you start Milo, doctor - his marrow flow is set up down in the lab. Run it and confirm the blasts are CD19-positive, so we know the CAR-T has a target. It’s just left off the corridor.”' },
   cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR', beaLine: '“Hold on for Ravi - his bloods are down in the lab. Run the PCR for BCR-ABL first, so we know the TKI has a kinase to switch off. The lab’s just left off the corridor.”' },
 }
@@ -131,8 +131,8 @@ const LAB: SceneCfg = {
     { type: 'Q', x: 250, y: 316 }, // PCR thermocycler (left bench)
     { type: 'I', x: 448, y: 316 }, // HER2 IHC scope (centre bench, by the microscopes)
     { type: 'F', x: 650, y: 316 }, // flow cytometer (right bench, by the scatter-plot screen)
-    { type: 'B', x: 66, y: 360 }, // ← Corridor
-    { type: '@', x: 460, y: 452 },
+    { type: 'B', x: 140, y: 462 }, // ← Corridor (bottom-left open floor, clear of the left-wall equipment)
+    { type: '@', x: 470, y: 452 },
   ],
 }
 
@@ -594,7 +594,10 @@ export default class Hub extends Phaser.Scene {
             { name: t('story.you'), text: t('story.mum.postdoc'), portrait: NO_PORTRAIT },
           ]
     await new Promise<void>((resolve) => new Dialog(this).run(lines, () => resolve(), 'portrait_milomum'))
-    await this.walkSprite(mum, edgeX, lane, mumScale) // she steps back out the way she came
+    // She heads for Milo's door (up, at his bedside) and fades as she steps through it - going in to him -
+    // rather than walking off the side of the ward.
+    await this.walkSprite(mum, this.player.x, 292, mumScale)
+    await new Promise<void>((resolve) => this.tweens.add({ targets: mum, alpha: 0, duration: 320, ease: 'Sine.in', onComplete: () => resolve() }))
     mum.destroy()
     if (beat === 'post') Audio.music('calm') // restore the ward bed (also releases the leitmotif)
     then()
@@ -685,9 +688,9 @@ export default class Hub extends Phaser.Scene {
     if (type === '2' && State.case('bcell_all').complete && caseState('lymphoma_bite') !== 'locked') return // Nadia has the bed now
     if (type === '9' && !State.case('bcell_all').complete) return // Milo still occupies it
     if (st === 'locked') return // patient not referred yet - the bed is empty this day
-    // A relapsed patient has been DISCHARGED and readmitted through the Tumor Board - their ward bed is
-    // empty until they're re-presented and re-treated there (so a relapse feels like they left & came back).
-    if (st === 'act2') return
+    // A relapsed patient's bed stays empty while they're back on the board (discharged, awaiting re-admit),
+    // then REAPPEARS once re-presented so the doctor walks in to treat the relapse at the bedside.
+    if (st === 'act2' && !State.hasBeat('represented:' + meta.caseId)) return
 
     let color = meta.color
     let suffix = ''
@@ -874,12 +877,20 @@ export default class Hub extends Phaser.Scene {
       msg = 'Every case cleared. ✓  The ward is quiet - nice work.'
     } else {
       const act2 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act2')
+      // A relapse re-presented at the board reappears at its bed to be TREATED; one not yet re-presented
+      // still needs the board. Split them so the steer points to the right place.
+      const relapseAtBed = act2.find((cd) => State.hasBeat('represented:' + cd.id))
+      const toBoard = act2.filter((cd) => !State.hasBeat('represented:' + cd.id))
       const admit = admittableCases()
       const act1 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act1')
-      if (act2.length >= 2) {
+      if (relapseAtBed) {
+        msg = inWard
+          ? `Day ${day} - ${relapseAtBed.patient} is back in the wing. Treat the relapse at the bedside.`
+          : `Day ${day} - ${relapseAtBed.patient} is readmitted. Head to the Patient Wing to treat the relapse →`
+      } else if (toBoard.length >= 2) {
         msg = `Day ${day} - two patients are back on the board. Re-present them at the Tumor Board.`
-      } else if (act2.length === 1) {
-        msg = `Day ${day} - ${act2[0].patient} has relapsed and is back on the board. Re-present them at the Tumor Board.`
+      } else if (toBoard.length === 1) {
+        msg = `Day ${day} - ${toBoard[0].patient} has relapsed and is back on the board. Re-present them at the Tumor Board.`
       } else if (admit.length) {
         msg = `Day ${day} - new admissions on the board. Admit them at the Tumor Board.`
       } else if (act1.length) {
@@ -1084,6 +1095,10 @@ export default class Hub extends Phaser.Scene {
           case 'complete':
             this.replay('MabRoom') // replay Dana's mAb game (the ADC is replayable from the Library)
             break
+          case 'act2': // relapse re-presented at the board → walk in here for the re-biopsy bridge → ADC
+            this.registry.set('hubPendingCase', CASE1_ID)
+            this.enter('RebiopsyRoom')
+            break
           case 'pending':
             this.patientLine(CASE1_ID, t('story.pending.her2'))
             break
@@ -1122,6 +1137,10 @@ export default class Hub extends Phaser.Scene {
         switch (caseState('sarcoma_surgery')) {
           case 'complete':
             this.replay('SurgeryRoom')
+            break
+          case 'act2': // recurrence re-presented at the board → walk in here for the recurrence bridge → RT
+            this.registry.set('hubPendingCase', 'sarcoma_surgery')
+            this.enter('SarcomaRecurrenceRoom')
             break
           case 'pending':
             this.patientLine('sarcoma_surgery', 'Recovering from the resection - we watch the surgical bed and wait on the margins.')
@@ -1260,7 +1279,9 @@ export default class Hub extends Phaser.Scene {
     if (allCasesComplete()) {
       line = '“Board’s clear. Every clone accounted for - go home, doctor.”'
     } else if (relapse) {
-      line = Hub.RELAPSE_STEER[relapse.id] ?? `“${relapse.patient} is back on the Tumor Board - re-present them and we’ll plan the next line.”`
+      line = State.hasBeat('represented:' + relapse.id)
+        ? `“${relapse.patient} is readmitted and waiting in the wing - go and start the next line at the bedside.”`
+        : (Hub.RELAPSE_STEER[relapse.id] ?? `“${relapse.patient} is back on the Tumor Board - re-present them and we’ll plan the next line.”`)
     } else if (pending) {
       line = '“A couple of them are only a day out from treatment - resting, but I’d look in. These are the ones that come back.”'
     } else if (admit.length) {

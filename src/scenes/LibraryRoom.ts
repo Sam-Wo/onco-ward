@@ -101,13 +101,19 @@ const CARDS: Card[] = [
     title: 'Checkpoint inhibitors',
     subtitle: 'Taking the brakes off T-cells',
     body:
-      "Tumors exploit inhibitory checkpoint pathways - PD-1/PD-L1 and CTLA-4 - that normally restrain " +
-      "T-cells to prevent autoimmunity. Blocking antibodies release these brakes so the patient's own " +
-      'T-cells can recognize and attack the tumor, rather than delivering a drug that kills cancer ' +
-      'directly. Because the brake is lifted across the body, off-target autoimmunity - immune-related ' +
-      'adverse events such as colitis, pneumonitis or thyroiditis - is the characteristic toxicity. ' +
-      'Resistance arises when a tumor stops presenting antigen (loss of MHC class I or β2-microglobulin, ' +
-      'B2M), so the freed T-cell has nothing to see.',
+      "Tumors switch on the immune system's own off-switches - the checkpoint receptors PD-1 and CTLA-4 - " +
+      "that normally restrain T-cells so they don't attack healthy tissue. Antibodies that block these " +
+      "receptors lift the brakes, so the patient's OWN T-cells recognize and kill the tumor; the drug never " +
+      'touches the cancer directly. The two checkpoints act at different stages: CTLA-4 blockade (ipilimumab) ' +
+      'frees T-cells as they are first primed in the lymph node, while PD-1 / PD-L1 blockade (nivolumab, ' +
+      'pembrolizumab) re-arms exhausted T-cells already inside the tumor - which is why the two are sometimes ' +
+      'combined for a stronger response. Because the brake is released body-wide, the signature toxicity is ' +
+      'autoimmunity: immune-related adverse events (irAEs) such as colitis, pneumonitis, hepatitis, dermatitis ' +
+      'or thyroiditis, managed by holding the drug and, when severe, corticosteroids. The tumors most likely to ' +
+      'respond are the inflamed, mutation-heavy ones - high tumour mutational burden, MSI-high, or PD-L1 ' +
+      'positive - that give T-cells plenty to see. Resistance arises when a tumor stops presenting antigen ' +
+      'altogether (loss of MHC class I or β2-microglobulin, B2M), so the freed T-cell has nothing to recognize. ' +
+      'When it does work, though, the response can be remarkably durable - a long tail of patients in lasting remission.',
   },
   {
     id: 'chemo',

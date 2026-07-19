@@ -12,7 +12,8 @@ import { t } from '../i18n'
 
 // A relapsed (act2) case is re-presented at the board, then routed into its narrated resistance bridge
 // scene, which launches the Act-2 game. The bed key lets us drop the player back at that bedside after.
-const RELAPSE_BRIDGE: Record<string, string> = { her2_breast: 'RebiopsyRoom', sarcoma_surgery: 'SarcomaRecurrenceRoom' }
+// The bridge scenes (RebiopsyRoom / SarcomaRecurrenceRoom) that play the relapse workup → act-2 game are
+// now launched from the WARD BED (Hub), not here - re-presenting a relapse just re-admits it to its bed.
 const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', sarcoma_surgery: '6' }
 const RELAPSE_HOOK: Record<string, string> = {
   her2_breast: 'Six weeks on, a new nodule - the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
@@ -260,13 +261,20 @@ export default class TumorBoard extends Phaser.Scene {
     new Dialog(this).run(lines, () => this.launchBridge(def), undefined)
   }
 
+  // Re-presenting a relapse ADMITS it and sends the doctor back to the WARD - the relapse treatment is
+  // started by WALKING to the bedside (the bed handler launches the re-biopsy/recurrence bridge → the act-2
+  // game), so a relapse plays out like a real re-admission rather than launching straight off the board.
   private launchBridge(def: CaseDef): void {
-    this.registry.set('hubPendingCase', def.id) // so the patient thanks us when we return cured
     const bed = RELAPSE_BED[def.id]
-    if (bed) this.registry.set('hubReturnDoor', bed) // drop the player back at that bedside afterwards
-    const scene = RELAPSE_BRIDGE[def.id]
+    if (bed) {
+      this.registry.set('hubReturnDoor', bed) // spawn back at that bedside
+      this.registry.set('hubMode', ['P', '2', '3', '4'].includes(bed) ? 'wardA' : 'wardB')
+    }
+    State.markBeat('represented:' + def.id) // the bed now shows the relapse; walking in treats it
+    State.save()
+    this.registry.set('hubFlash', `${def.patient} is back in the Patient Wing - go to the bedside to start the relapse treatment.`)
     this.cameras.main.fadeOut(200, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene))
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
   }
 
   // Dim the painted room so the briefing panels stay legible, behind all UI.
