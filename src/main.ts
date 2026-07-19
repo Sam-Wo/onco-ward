@@ -13,11 +13,13 @@ import CheckpointRoom from './scenes/CheckpointRoom'
 import CarTRoom from './scenes/CarTRoom'
 import SurgeryRoom from './scenes/SurgeryRoom'
 import RadiationRoom from './scenes/RadiationRoom'
+import BrachyRoom from './scenes/BrachyRoom'
 import LibraryRoom from './scenes/LibraryRoom'
 import PharmacyRoom from './scenes/PharmacyRoom'
 import DevMenu from './scenes/DevMenu'
 import VizLab from './scenes/VizLab'
 import TkiRoom from './scenes/TkiRoom'
+import KinaseRoom from './scenes/KinaseRoom'
 import BiteRoom from './scenes/BiteRoom'
 import RelapseRoom from './scenes/RelapseRoom'
 import RebiopsyRoom from './scenes/RebiopsyRoom'
@@ -50,7 +52,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
-  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, IHCRoom, SarcomaRecurrenceRoom],
+  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, BrachyRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, KinaseRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, IHCRoom, SarcomaRecurrenceRoom],
 })
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
