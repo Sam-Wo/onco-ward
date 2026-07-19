@@ -188,14 +188,15 @@ export const en = {
   'story.dusk.fetch': 'That’s them all settled for the night, doctor. Leave the notes where they are. Come on through to the break room with me.',
   // Said over tea in the break room. Two distinct beats: sit/rest, then a warm goodnight (no overlap).
   // Generic fallback; the day-specific pairs below are preferred so the goodnight isn't identical each night.
-  'story.dusk.l1': 'Sit yourself down. Kettle’s just boiled and I saved you the good chair. Ten minutes, doctor’s orders. Well. Nurse’s.',
-  'story.dusk.l2': 'You did right by that lot today. When you’ve had your tea, get yourself home. The night team have the ward, and I’ll call you if it comes to it.',
+  // Day-end goodnights - a plain nightfall now (the break room is a mid-shift beat), so no tea/chair here.
+  'story.dusk.l1': 'That’s the ward settled for the night, doctor. You did right by that lot today.',
+  'story.dusk.l2': 'Get yourself home and sleep. The night team have the ward, and I’ll call you if it comes to it.',
   // Day-varied goodnights, keyed on the morning you wake into (d2 = end of day one, etc.).
-  'story.dusk.d2.l1': 'Sit yourself down before you fall down. Kettle’s just boiled and I saved you the good chair. First proper day, under your belt.',
-  'story.dusk.d2.l2': 'You did right by that lot today. Off home with you - the night team have the ward, and I’ll ring you if it comes to it.',
-  'story.dusk.d3.l1': 'There’s the good chair, and there’s your tea. Don’t argue with a nurse about tea, doctor - you’ll lose.',
-  'story.dusk.d3.l2': 'A couple of them turned a corner today. Get some sleep. The ones still on your mind will keep till morning, and so will I.',
-  'story.dusk.d4.l1': 'Sit. Breathe. You’ve got that faraway look you get when the hard ones are on your mind.',
+  'story.dusk.d2.l1': 'First proper day, and every bed on it settled for the night. That’s not nothing, doctor.',
+  'story.dusk.d2.l2': 'Off home with you now - the night team have the ward, and I’ll ring you if it comes to it.',
+  'story.dusk.d3.l1': 'A couple of them turned a corner today. You held the line, and they felt it.',
+  'story.dusk.d3.l2': 'Get some sleep. The ones still on your mind will keep till morning, and so will I.',
+  'story.dusk.d4.l1': 'You’ve got that faraway look you get when the hard ones are on your mind.',
   'story.dusk.d4.l2': 'Nearly through the week. Home, doctor - a tired head helps nobody. I’ll hold the fort tonight.',
   // Charge nurse's send-off when the LAST case is cleared, just before the ride home (avoids the abrupt cut).
   'story.sendoff.l1': 'That’s the last of them, doctor. Every bed on this ward settled - every one of them going home. Twenty years I’ve done this. Some days it doesn’t go like this. Today it did.',

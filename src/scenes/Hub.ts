@@ -406,9 +406,8 @@ export default class Hub extends Phaser.Scene {
   private runBreakroomBreather(): void {
     this.entering = true
     State.markBeat('breakroom') // fire once, ever
-    this.prompt.setVisible(false)
-    // Bea catches the doctor on the ward and sends her for the breather, so it doesn't arrive from nowhere.
-    void this.sayBea(t('story.break.bea')).then(() => this.playBreakroomInterlude())
+    // Bea walks on, tells the doctor to take five and RAILS her off to the break room, then the interlude.
+    void this.leadToBreakroom(() => this.playBreakroomInterlude())
   }
 
   private playBreakroomInterlude(): void {
@@ -425,6 +424,7 @@ export default class Hub extends Phaser.Scene {
     const title = this.add.text(cx, cy + 8, t('story.break.title'), { fontFamily: FONT, fontSize: '26px', color: css(PAL.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(862).setAlpha(0).setShadow(0, 3, '#000000', 8, false, true)
     const cleanup = (): void => {
       ;[veil, room, eyebrow, title].forEach((o) => o?.destroy())
+      ;(this.player.body as Phaser.Physics.Arcade.Body).enable = true // leadToBreakroom disabled it; restore control
       this.entering = false
     }
     this.tweens.add({ targets: backdrop, alpha: room ? 1 : 0.82, duration: 700, ease: 'Sine.inOut' })
@@ -466,9 +466,9 @@ export default class Hub extends Phaser.Scene {
     })
   }
 
-  // A short railed cut at the end of the day: Nurse Bea steps onto the ward from the corridor side,
-  // walks over to the doctor, says a word, then leads them off toward the break room with the doctor
-  // a step behind. When they clear the frame, `arrived` runs (the break-room backdrop takes over).
+  // A short railed cut for the mid-shift breather: Nurse Bea steps onto the ward from the corridor side,
+  // walks over to the doctor, tells her to take five, then leads her off toward the break room with the
+  // doctor a step behind. When they clear the frame, `arrived` runs (the break-room backdrop takes over).
   // Presentation only; control is already frozen (this.entering) by the caller.
   private async leadToBreakroom(arrived: () => void): Promise<void> {
     this.prompt.setVisible(false)
@@ -482,7 +482,7 @@ export default class Hub extends Phaser.Scene {
     const beaScale = CHAR_H / bea.height // match the doctor's on-screen height (art sizes differ)
     bea.setScale(beaScale)
     await this.walkSprite(bea, Math.max(this.player.x - 78, 150), lane, beaScale)
-    await this.sayBea(t('story.dusk.fetch'))
+    await this.sayBea(t('story.break.bea'))
     // She turns and leads back the way she came; the doctor falls in a step behind her.
     this.walkSprite(this.player, 74, lane, this.playerScale)
     await this.walkSprite(bea, -60, lane, beaScale)
