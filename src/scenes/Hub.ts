@@ -21,7 +21,7 @@ import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 // walks a painted floor, confined by invisible world bounds; interaction points are glowing floor
 // pads with a name plate (the doors/beds themselves are painted into the background).
 
-type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K' | 'M' | 'F' | 'Q'
+type DoorType = 'T' | 'P' | 'L' | 'Y' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'W' | 'B' | 'C' | 'X' | 'A' | 'K' | 'M' | 'F' | 'Q' | 'I'
 type StationType = DoorType | '@' | 'N'
 type Mode = 'lobby' | 'corridor' | 'wardA' | 'wardB' | 'lab'
 
@@ -47,6 +47,7 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
   M: { name: '← Diagnostics Lab', color: PAL.antigen }, // corridor pad leading LEFT into the lab
   F: { name: 'Flow cytometer', color: PAL.scrub }, // lab station → flow-cytometry diagnosis (Milo / CD19)
   Q: { name: 'PCR thermocycler', color: PAL.antigen }, // lab station → qPCR diagnosis (Ravi / BCR-ABL)
+  I: { name: 'HER2 IHC scope', color: PAL.antibody }, // lab station → IHC stain & score (Dana / HER2)
   P: { name: 'Dana R. · HER2', color: PAL.tumor, caseId: CASE1_ID },
   '2': { name: 'Milo T. · CAR-T', color: caseById('bcell_all')!.color, caseId: 'bcell_all' },
   '3': { name: 'Sofia L. · Checkpoint', color: caseById('melanoma_checkpoint')!.color, caseId: 'melanoma_checkpoint' },
@@ -67,6 +68,7 @@ interface SceneCfg {
 // Cases whose treatment is gated behind a diagnostic run in the Lab (presentation → LAB → treatment).
 // token = roomsCleared marker the lab writes on a win; station = the lab pad; scene = the minigame.
 const LAB_FOR: Record<string, { token: string; scene: string; station: DoorType; name: string; beaLine: string }> = {
+  her2_breast: { token: 'ihc', scene: 'IHCRoom', station: 'I', name: 'the HER2 IHC', beaLine: '“Before you start Dana, doctor - her core biopsy is down in the lab. Stain and score the HER2 IHC first, so we know whether HER2-directed therapy is even on the table. The lab’s just left off the corridor.”' },
   bcell_all: { token: 'flow', scene: 'FlowRoom', station: 'F', name: 'flow cytometry', beaLine: '“Before you start Milo, doctor - his marrow flow is set up down in the lab. Run it and confirm the blasts are CD19-positive, so we know the CAR-T has a target. It’s just left off the corridor.”' },
   cml_tki: { token: 'pcr', scene: 'PcrRoom', station: 'Q', name: 'the PCR', beaLine: '“Hold on for Ravi - his bloods are down in the lab. Run the PCR for BCR-ABL first, so we know the TKI has a kinase to switch off. The lab’s just left off the corridor.”' },
 }
@@ -127,9 +129,10 @@ const LAB: SceneCfg = {
   floor: { x: 40, y: 300, w: 880, h: 180 },
   stations: [
     { type: 'Q', x: 250, y: 316 }, // PCR thermocycler (left bench)
+    { type: 'I', x: 448, y: 316 }, // HER2 IHC scope (centre bench, by the microscopes)
     { type: 'F', x: 650, y: 316 }, // flow cytometer (right bench, by the scatter-plot screen)
     { type: 'B', x: 66, y: 360 }, // ← Corridor
-    { type: '@', x: 460, y: 456 },
+    { type: '@', x: 460, y: 452 },
   ],
 }
 
@@ -1061,6 +1064,9 @@ export default class Hub extends Phaser.Scene {
       case 'Q': // PCR thermocycler → Ravi's BCR-ABL diagnosis
         this.enterLab('cml_tki')
         break
+      case 'I': // HER2 IHC scope → Dana's HER2 diagnosis
+        this.enterLab('her2_breast')
+        break
       case 'B':
       case 'C':
         if (this.mode === 'lobby' && !this.beaGreeted) {
@@ -1082,6 +1088,7 @@ export default class Hub extends Phaser.Scene {
             this.patientLine(CASE1_ID, t('story.pending.her2'))
             break
           default: // act1
+            if (this.labGate(CASE1_ID)) break // presentation → HER2 IHC in the Lab → treatment
             this.registry.set('hubPendingCase', CASE1_ID)
             this.playPatientIntro(CASE1_ID, () => this.enter('MabRoom'))
         }

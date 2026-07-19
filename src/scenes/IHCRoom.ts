@@ -26,8 +26,11 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { State } from '../state/GameState'
+
+const CASE_ID = 'her2_breast' // Dana - the IHC confirms HER2 before her mAb treatment (campaign gate)
 
 // ---- histology palette (LOCAL) --------------------------------------------------------------------
 // PAL is tuned for the UI/ward and carries no stain colours; a believable DAB brown + haematoxylin
@@ -815,8 +818,14 @@ export default class IHCRoom extends Phaser.Scene {
     this.done = true
     this.phase = 'done'
     this.developing = false
-    // PROTOTYPE: deliberately writes NOTHING to State so it can never corrupt a real playthrough.
     Audio.sfx('win')
+    // Campaign run (launched from the Diagnostics Lab as Dana's HER2 gate): record the diagnostic so the
+    // bedside mAb unlocks. Practice / standalone (#IHCRoom, Dev Menu) writes NOTHING - can't corrupt a save.
+    if (!isPractice(this.launch)) {
+      const c = State.case(CASE_ID)
+      if (!c.roomsCleared.includes('ihc')) c.roomsCleared.push('ihc')
+      State.save()
+    }
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(600).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(601)
