@@ -1,6 +1,6 @@
 {
   "name": "onco-ward",
-  "version": "0.6.4",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Onco-Ward — a narrative oncology game where mechanism = mechanic. Treat cancer with mechanistically-accurate minigames; tumors evolve resistance.",
