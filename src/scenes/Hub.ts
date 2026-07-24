@@ -96,6 +96,11 @@ const PLAYER_SCALE = CHAR_H / 48
 // duration from the distance at this speed, so every scripted walk reads at the same calm pace.
 const WALK_SPEED = 85
 
+// 4-directional facing. Row order in the <key>_dir sheet is down/left/right/up, so each direction's idle
+// frame (first frame of its row) is dirIndex * cols. cols is 4 for the current cast.
+type Facing = 'down' | 'left' | 'right' | 'up'
+const DIR_IDLE: Record<Facing, number> = { down: 0, left: 4, right: 8, up: 12 }
+
 // Lobby: the entrance you walk into first; one door on to the corridor/wards.
 const LOBBY: SceneCfg = {
   bg: 'bg_lobby',
@@ -186,6 +191,7 @@ export default class Hub extends Phaser.Scene {
   private sfxBtn!: Button // SFX toggle (music + SFX mute independently)
   private resetArmed = false
   private bobT = 0
+  private facing: Facing = 'down' // current heading, drives which _dir row plays
   private entering = false // brief scripted "walking in" beat in the lobby
   private wasEntering = false // edge tracker: freeze the player once when a beat begins (see update)
   private beaGreeted = false // lobby: has the doctor checked in with the charge nurse yet this visit?
@@ -518,8 +524,20 @@ export default class Hub extends Phaser.Scene {
   // from the distance at WALK_SPEED, so a long entrance takes proportionally longer and every scripted
   // walk reads at the same calm, deliberate pace (never a sprint). Resolves when done.
   private walkSprite(s: Phaser.GameObjects.Sprite, toX: number, toY: number, base: number): Promise<void> {
-    s.setFlipX(toX < s.x) // sprites face right by default; flip when heading left
-    const anim = this.walkAnimFor(s.texture.key)
+    // If the sprite has a 4-direction sheet, face + walk in the travel direction (its own rows, no flip);
+    // else fall back to the single-facing _walk sheet (flipX) or a squash bob.
+    const baseKey = s.texture.key.replace(/_(dir|walk)$/, '')
+    const dx = toX - s.x
+    const dy = toY - s.y
+    const dir: Facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'
+    const dirAnim = this.anims.exists(`${baseKey}_walk_${dir}`) ? `${baseKey}_walk_${dir}` : null
+    const anim = dirAnim ?? this.walkAnimFor(s.texture.key)
+    if (dirAnim) {
+      s.setFlipX(false)
+      if (s === this.player) this.facing = dir
+    } else {
+      s.setFlipX(toX < s.x) // single-facing sprites face right by default; flip when heading left
+    }
     if (anim) s.play(anim, true)
     const dur = Math.max(500, (Phaser.Math.Distance.Between(s.x, s.y, toX, toY) / WALK_SPEED) * 1000)
     return new Promise((resolve) => {
@@ -538,7 +556,7 @@ export default class Hub extends Phaser.Scene {
         onComplete: () => {
           if (anim) {
             s.stop()
-            s.setFrame(0)
+            s.setFrame(dirAnim ? DIR_IDLE[dir] : 0)
           } else {
             s.setScale(base).setRotation(0)
           }
@@ -734,14 +752,19 @@ export default class Hub extends Phaser.Scene {
   private spawnPlayer(x: number, y: number): void {
     // Use the doctor's walk sheet if one is present (frame 0 = idle); else the static sprite. Scale is
     // derived from the sprite's own height so any art size renders at the shared CHAR_H (matches the NPCs).
-    const animated = this.anims.exists('player_walk')
-    this.player = this.physics.add.sprite(x, y, animated ? 'player_walk' : 'player', 0).setDepth(10)
+    // Prefer the 4-direction walk sheet (frame 0 = idle facing down); else the old single-facing walk
+    // sheet; else the static sprite. Scale derives from the sprite's own height -> shared CHAR_H.
+    const hasDir = this.textures.exists('player_dir')
+    const animated = !hasDir && this.anims.exists('player_walk')
+    const tex = hasDir ? 'player_dir' : animated ? 'player_walk' : 'player'
+    this.player = this.physics.add.sprite(x, y, tex, 0).setDepth(10)
     this.playerScale = CHAR_H / this.player.height
     this.player.setScale(this.playerScale)
     this.player.setCollideWorldBounds(true)
+    this.facing = 'down'
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    // Feet box near the bottom-center. The 64px walk frame and the 48x56 static sprite need different boxes.
-    if (animated) body.setSize(22, 16).setOffset(21, 44)
+    // Feet box near the bottom-center. The 64px dir/walk frames and the 48x56 static sprite need different boxes.
+    if (hasDir || animated) body.setSize(22, 16).setOffset(21, 44)
     else body.setSize(16, 12).setOffset(16, 42)
   }
 
@@ -915,9 +938,9 @@ export default class Hub extends Phaser.Scene {
       if (!this.wasEntering) {
         this.wasEntering = true
         b.setVelocity(0)
-        if (this.anims.exists('player_walk') && this.player.anims.isPlaying) {
+        if (this.player.anims.isPlaying) {
           this.player.anims.stop()
-          this.player.setFrame(0)
+          this.player.setFrame(this.textures.exists('player_dir') ? DIR_IDLE[this.facing] : 0)
         }
         this.player.setScale(this.playerScale).setRotation(0)
         this.bobT = 0
@@ -936,19 +959,33 @@ export default class Hub extends Phaser.Scene {
     if (up) b.setVelocityY(-speed)
     else if (down) b.setVelocityY(speed)
     b.velocity.normalize().scale(speed)
-    if (right) this.player.setFlipX(false)
-    if (left) this.player.setFlipX(true)
-
     const moving = left || right || up || down
-    if (this.anims.exists('player_walk')) {
-      // Frame-based walk cycle: play while moving, rest on the idle frame when stopped.
+    // Update heading. Horizontal wins on a diagonal (reads better than up/down while strafing).
+    if (left) this.facing = 'left'
+    else if (right) this.facing = 'right'
+    else if (up) this.facing = 'up'
+    else if (down) this.facing = 'down'
+
+    if (this.textures.exists('player_dir')) {
+      // 4-direction sheet: play the row for the current heading; hold that row's idle frame when stopped.
+      // No flipX - left and right are their own (mirrored) rows.
+      this.player.setFlipX(false)
+      if (moving) this.player.anims.play(`player_walk_${this.facing}`, true)
+      else {
+        if (this.player.anims.isPlaying) this.player.anims.stop()
+        this.player.setFrame(DIR_IDLE[this.facing])
+      }
+    } else if (this.anims.exists('player_walk')) {
+      // Legacy single-facing sheet: flip for left/right, one walk cycle.
+      if (right) this.player.setFlipX(false)
+      if (left) this.player.setFlipX(true)
       if (moving) this.player.anims.play('player_walk', true)
       else if (this.player.anims.isPlaying) {
         this.player.anims.stop()
         this.player.setFrame(0)
       }
     } else if (moving) {
-      // No frame walk sheet: a squash-and-stretch footfall bounce (no side-to-side tilt - that read as a
+      // No walk sheet: a squash-and-stretch footfall bounce (no side-to-side tilt - that read as a
       // waddle). abs(sin) peaks on each step, so she compresses a touch on every footfall and springs
       // back between - a livelier gait than a flat bob, and physics-safe (scale only, body unaffected).
       this.bobT += delta

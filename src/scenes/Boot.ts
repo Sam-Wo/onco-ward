@@ -115,6 +115,15 @@ const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
   npc_mum: { frames: 4, fps: 8 }, // Milo's mum
 }
 
+// 4-directional walk sheets (skeleton-animated cast). assets/sprites/<key>_dir.png is a ROW-major grid of
+// <cols> x 4 cells (WALK_CELL each); rows top->bottom = down/left/right/up. Boot registers four anims
+// <key>_walk_{down,left,right,up}; Hub's facing state-machine plays the row for the current heading (idle =
+// that row's first frame). Preferred over the single-facing _walk sheet when both are present.
+const DIR_ROWS = ['down', 'left', 'right', 'up'] as const
+const DIR_SHEETS: Record<string, { cols: number; fps: number }> = {
+  player: { cols: 4, fps: 8 }, // the doctor - realistic_female, calm 4-direction walk (skeleton-animated)
+}
+
 export default class Boot extends Phaser.Scene {
   constructor() {
     super('Boot')
@@ -134,11 +143,19 @@ export default class Boot extends Phaser.Scene {
       const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
       if (hit) this.load.spritesheet(`${key}_walk`, hit[1], { frameWidth: WALK_CELL, frameHeight: WALK_CELL })
     }
+    // 4-directional sheets: same lookup, loaded as <key>_dir when present.
+    for (const key of Object.keys(DIR_SHEETS)) {
+      const suffix = `assets/sprites/${key}_dir.png`
+      const webp = suffix.replace(/\.png$/i, '.webp')
+      const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
+      if (hit) this.load.spritesheet(`${key}_dir`, hit[1], { frameWidth: WALK_CELL, frameHeight: WALK_CELL })
+    }
   }
 
   create(): void {
     this.makePlaceholders()
     this.registerWalkAnims()
+    this.registerDirAnims()
     drawMelanomaSchematic(this) // ABCDE dermatoscopy schematic for the melanoma briefing
     // Dev-only URL entry: #dev opens the launcher; #<SceneKey> boots straight into that scene in
     // practice mode (e.g. localhost:5177/#CarTRoom). Stripped from the shipped build.
@@ -160,6 +177,24 @@ export default class Boot extends Phaser.Scene {
         frames: this.anims.generateFrameNumbers(`${key}_walk`, { start: 0, end: cfg.frames - 1 }),
         frameRate: cfg.fps,
         repeat: -1,
+      })
+    }
+  }
+
+  // For every loaded <key>_dir sheet, register one looping anim per row: <key>_walk_{down,left,right,up}.
+  // Frames are row-major, so row r spans [r*cols, r*cols+cols-1]. No-op when the art is absent.
+  private registerDirAnims(): void {
+    for (const [key, cfg] of Object.entries(DIR_SHEETS)) {
+      if (!this.textures.exists(`${key}_dir`)) continue
+      DIR_ROWS.forEach((dir, r) => {
+        const animKey = `${key}_walk_${dir}`
+        if (this.anims.exists(animKey)) return
+        this.anims.create({
+          key: animKey,
+          frames: this.anims.generateFrameNumbers(`${key}_dir`, { start: r * cfg.cols, end: r * cfg.cols + cfg.cols - 1 }),
+          frameRate: cfg.fps,
+          repeat: -1,
+        })
       })
     }
   }
