@@ -89,7 +89,7 @@ const RESEARCH_GATE: Record<string, { card: string; topic: string; line: string 
 // so a shared SCALE factor would make them different heights; scale each sprite by CHAR_H / its own
 // texture height instead. The doctor's LIVE scale is this.playerScale (computed from its sprite height
 // in spawnPlayer, so any art size works); PLAYER_SCALE is only the initial default.
-const CHAR_H = 120
+const CHAR_H = 150 // on-screen character height; sized so the cast matches the painted furniture (was 120)
 const PLAYER_SCALE = CHAR_H / 48
 // Scripted-cutscene walk pace (px/sec). Deliberately a slow, unhurried stroll - well under the player's
 // own 180 px/s run - so characters walk ONTO a scene rather than sprint. walkSprite derives its tween
@@ -734,8 +734,9 @@ export default class Hub extends Phaser.Scene {
         npcImg.setScale(CHAR_H / npcImg.height) // same on-screen height as the doctor (source art sizes differ)
         this.npcImg = npcImg
         // Nameplate sits clear ABOVE the head (characters are CHAR_H ~120px tall, so the top is ~s.y-70).
-        const npcPlate = this.add.rectangle(s.x, s.y - 74, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
-        const npcLabel = label(this, s.x, s.y - 74, who.name, 10, PAL.muted).setDepth(9)
+        const plateY = s.y - Math.round(CHAR_H * 0.62) // clear ABOVE the head, scales with CHAR_H
+        const npcPlate = this.add.rectangle(s.x, plateY, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
+        const npcLabel = label(this, s.x, plateY, who.name, 10, PAL.muted).setDepth(9)
         this.npcDeco = [npcPlate, npcLabel]
       } else {
         this.makeStation(s.type, s.x, s.y)
