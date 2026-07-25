@@ -89,7 +89,7 @@ const RESEARCH_GATE: Record<string, { card: string; topic: string; line: string 
 // so a shared SCALE factor would make them different heights; scale each sprite by CHAR_H / its own
 // texture height instead. The doctor's LIVE scale is this.playerScale (computed from its sprite height
 // in spawnPlayer, so any art size works); PLAYER_SCALE is only the initial default.
-const CHAR_H = 150 // on-screen character height; sized so the cast matches the painted furniture (was 120)
+const CHAR_H = 130 // on-screen character height; a compromise on the current backgrounds (150 read too big, 120 too small)
 const PLAYER_SCALE = CHAR_H / 48
 // Scripted-cutscene walk pace (px/sec). Deliberately a slow, unhurried stroll - well under the player's
 // own 180 px/s run - so characters walk ONTO a scene rather than sprint. walkSprite derives its tween
