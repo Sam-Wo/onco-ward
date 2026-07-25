@@ -96,10 +96,11 @@ const PLAYER_SCALE = CHAR_H / 48
 // duration from the distance at this speed, so every scripted walk reads at the same calm pace.
 const WALK_SPEED = 85
 
-// 4-directional facing. Row order in the <key>_dir sheet is down/left/right/up, so each direction's idle
-// frame (first frame of its row) is dirIndex * cols. cols is 4 for the current cast.
+// 4-directional facing. Row order in the <key>_dir sheet is down/left/right/up (4 frames each). The walk
+// loop is contact/pass/contact/pass, so the STANDING idle is the "pass" frame (legs together) = row*4 + 1;
+// row*4 + 0 is a mid-stride contact pose (one foot forward), which read as walking-in-place while at rest.
 type Facing = 'down' | 'left' | 'right' | 'up'
-const DIR_IDLE: Record<Facing, number> = { down: 0, left: 4, right: 8, up: 12 }
+const DIR_IDLE: Record<Facing, number> = { down: 1, left: 5, right: 9, up: 13 }
 
 // Lobby: the entrance you walk into first; one door on to the corridor/wards.
 const LOBBY: SceneCfg = {
@@ -186,6 +187,8 @@ export default class Hub extends Phaser.Scene {
   private objective!: Phaser.GameObjects.Text
   private activeDoor: Door | null = null
   private npc!: { x: number; y: number; name: string }
+  private npcImg?: Phaser.GameObjects.Image // the roaming NPC's sprite (hidden while Bea does her day-1 walk-over)
+  private npcDeco: Phaser.GameObjects.Components.Visible[] = [] // its nameplate + label, hidden alongside it
   private newGameBtn!: Button
   private muteBtn!: Button // music toggle
   private sfxBtn!: Button // SFX toggle (music + SFX mute independently)
@@ -499,7 +502,7 @@ export default class Hub extends Phaser.Scene {
     const lane = Phaser.Math.Clamp(this.player.y, 300, 464)
     // Bea enters from the corridor (left) edge and comes to the doctor's side. Use her walk sheet if
     // one exists (then walkSprite animates her); otherwise her static bust + the squash bob.
-    const beaTex = this.anims.exists('npc_nurse_walk') ? 'npc_nurse_walk' : 'npc_nurse'
+    const beaTex = this.bestTex('npc_nurse')
     const bea = this.add.sprite(-50, lane, beaTex, 0).setDepth(11)
     const beaScale = CHAR_H / bea.height // match the doctor's on-screen height (art sizes differ)
     bea.setScale(beaScale)
@@ -515,8 +518,17 @@ export default class Hub extends Phaser.Scene {
   // The registered walk-anim key for a sprite's texture ('player'/'player_walk' -> 'player_walk'), or
   // null when no walk sheet was loaded for it (fall back to the squash bob).
   private walkAnimFor(textureKey: string): string | null {
-    const k = textureKey.replace(/_walk$/, '') + '_walk'
+    const k = textureKey.replace(/_(dir|walk)$/, '') + '_walk'
     return this.anims.exists(k) ? k : null
+  }
+
+  // Best texture for a character base key: prefer its 4-direction sheet, then its single-facing walk sheet,
+  // then the static sprite. A character opts into _dir art just by dropping in <key>_dir.png (remove it to
+  // revert). walkSprite handles directional playback; standing NPCs show frame 0 (facing down/camera).
+  private bestTex(baseKey: string): string {
+    if (this.textures.exists(`${baseKey}_dir`)) return `${baseKey}_dir`
+    if (this.textures.exists(`${baseKey}_walk`)) return `${baseKey}_walk`
+    return baseKey
   }
 
   // Tween a character across the floor, facing the direction of travel. Plays its frame-based walk
@@ -592,7 +604,7 @@ export default class Hub extends Phaser.Scene {
     // She enters from whichever side edge the doctor isn't near, and leaves that way again.
     const fromLeft = this.player.x > GAME_W / 2
     const edgeX = fromLeft ? -50 : GAME_W + 50
-    const mumTex = this.anims.exists('npc_mum_walk') ? 'npc_mum_walk' : 'npc_mum'
+    const mumTex = this.bestTex('npc_mum')
     const mum = this.add.sprite(edgeX, lane, mumTex, 0).setDepth(11)
     const mumScale = CHAR_H / mum.height // match the doctor's on-screen height (art sizes differ)
     mum.setScale(mumScale)
@@ -625,9 +637,52 @@ export default class Hub extends Phaser.Scene {
   // the day's intro comes from the charge nurse, and only when the player walks up and talks to her
   // (which is also what unlocks the way through to the wards). See talkToBea().
   private beginLobby(): void {
-    this.registry.remove('fromCommute') // consumed; the greeting is now player-triggered
+    this.registry.remove('fromCommute') // consumed
     this.entering = true
-    this.doEntrance()
+    // Day 1: Bea walks over to greet the new doctor (and teach the controls). Later days: the doctor
+    // walks in and checks in with her the old way.
+    const firstDay = !State.hasBeat('day1_greeted')
+    this.doEntrance(firstDay ? () => void this.day1BeaApproach() : undefined)
+  }
+
+  // Day-1 lobby welcome: Nurse Bea leaves her desk, walks over to the doctor, gives the day's intro plus
+  // a quick controls primer (a non-gamer tester got stuck on movement), then heads back to her desk. Her
+  // static desk sprite is hidden while her walking sprite is out so there's never two of her.
+  private async day1BeaApproach(): Promise<void> {
+    this.entering = true
+    const deskX = this.npc.x
+    const deskY = this.npc.y
+    this.npcImg?.setVisible(false)
+    this.npcDeco.forEach((o) => o.setVisible(false))
+    const beaDir = this.textures.exists('npc_nurse_dir')
+    const bea = this.add.sprite(deskX, deskY - 10, this.bestTex('npc_nurse'), 0).setDepth(11)
+    const bs = CHAR_H / bea.height
+    bea.setScale(bs)
+    await this.walkSprite(bea, this.player.x + 84, this.player.y, bs) // over to the doctor's side
+    if (beaDir) bea.setFrame(DIR_IDLE.left)
+    else bea.setFlipX(true)
+    if (this.textures.exists('player_dir')) this.player.setFrame(DIR_IDLE.right) // the doctor turns to face her
+    await new Promise<void>((resolve) => {
+      new Dialog(this).run(
+        [
+          { name: t('story.nurse'), text: t('story.day1.l1') },
+          { name: t('story.nurse'), text: t('story.day1.l2') },
+          { name: t('story.nurse'), text: t('story.day1.controls') },
+        ],
+        () => resolve(),
+        'portrait_bea',
+      )
+    })
+    await this.walkSprite(bea, deskX, deskY, bs) // back to her desk
+    bea.destroy()
+    this.npcImg?.setVisible(true)
+    this.npcDeco.forEach((o) => o.setVisible(true))
+    if (this.textures.exists('player_dir')) this.player.setFrame(DIR_IDLE.down)
+    State.markBeat('day1_greeted')
+    this.beaGreeted = true
+    this.refreshObjective()
+    this.entering = false
+    this.toast('The way through to the wards is open →', 2600)
   }
 
   // The oncologist walks in through the entrance - a short scripted approach before you take control.
@@ -674,11 +729,14 @@ export default class Hub extends Phaser.Scene {
         // The roaming colleague: the charge nurse (Nurse Bea) in the lobby, Dr. Okafor on the wards.
         const who = this.mode === 'lobby' ? { sprite: 'npc_nurse', name: t('story.nurse') } : { sprite: 'npc_onc', name: 'Dr. Okafor' }
         this.npc = { x: s.x, y: s.y, name: who.name }
-        const npcImg = this.add.image(s.x, s.y - 10, who.sprite).setDepth(8)
+        const npcIdle = this.textures.exists(who.sprite + '_dir') ? DIR_IDLE.down : 0 // legs-together standing pose
+        const npcImg = this.add.image(s.x, s.y - 10, this.bestTex(who.sprite), npcIdle).setDepth(8)
         npcImg.setScale(CHAR_H / npcImg.height) // same on-screen height as the doctor (source art sizes differ)
+        this.npcImg = npcImg
         // Nameplate sits clear ABOVE the head (characters are CHAR_H ~120px tall, so the top is ~s.y-70).
-        this.add.rectangle(s.x, s.y - 74, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
-        label(this, s.x, s.y - 74, who.name, 10, PAL.muted).setDepth(9)
+        const npcPlate = this.add.rectangle(s.x, s.y - 74, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
+        const npcLabel = label(this, s.x, s.y - 74, who.name, 10, PAL.muted).setDepth(9)
+        this.npcDeco = [npcPlate, npcLabel]
       } else {
         this.makeStation(s.type, s.x, s.y)
       }
@@ -757,14 +815,16 @@ export default class Hub extends Phaser.Scene {
     const hasDir = this.textures.exists('player_dir')
     const animated = !hasDir && this.anims.exists('player_walk')
     const tex = hasDir ? 'player_dir' : animated ? 'player_walk' : 'player'
-    this.player = this.physics.add.sprite(x, y, tex, 0).setDepth(10)
+    this.player = this.physics.add.sprite(x, y, tex, hasDir ? DIR_IDLE.down : 0).setDepth(10)
     this.playerScale = CHAR_H / this.player.height
     this.player.setScale(this.playerScale)
     this.player.setCollideWorldBounds(true)
     this.facing = 'down'
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    // Feet box near the bottom-center. The 64px dir/walk frames and the 48x56 static sprite need different boxes.
-    if (hasDir || animated) body.setSize(22, 16).setOffset(21, 44)
+    // Feet box near the bottom-center, sized in source-frame px per texture: 128px dir frames, 64px _walk
+    // frames, and the 48x56 static each need their own box.
+    if (hasDir) body.setSize(44, 32).setOffset(42, 88)
+    else if (animated) body.setSize(22, 16).setOffset(21, 44)
     else body.setSize(16, 12).setOffset(16, 42)
   }
 

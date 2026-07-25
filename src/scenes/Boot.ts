@@ -104,6 +104,7 @@ const ART_MAP: Record<string, string> = {
 // character animates when it moves; with no sheet the ward falls back to the static sprite + squash bob.
 // Idle uses frame 0. Keep the standing pose readable as frame 0 so a stopped character looks right.
 const WALK_CELL = 64
+const DIR_CELL = 128 // 4-direction skeleton sheets are higher-res (128px cells) to match the painted backgrounds
 const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
   // Every _walk sheet is now a "foot-shuffle": the character's OWN static sprite with the upper body/arms
   // held still and only the feet stepping (built by tools/gen-shuffle-all.mjs from the static PNG). Because
@@ -122,6 +123,9 @@ const WALK_SHEETS: Record<string, { frames: number; fps: number }> = {
 const DIR_ROWS = ['down', 'left', 'right', 'up'] as const
 const DIR_SHEETS: Record<string, { cols: number; fps: number }> = {
   player: { cols: 4, fps: 8 }, // the doctor - realistic_female, calm 4-direction walk (skeleton-animated)
+  npc_onc: { cols: 4, fps: 8 }, // Dr. Okafor
+  npc_nurse: { cols: 4, fps: 8 }, // Nurse Bea
+  npc_mum: { cols: 4, fps: 8 }, // Milo's mum
 }
 
 export default class Boot extends Phaser.Scene {
@@ -148,7 +152,7 @@ export default class Boot extends Phaser.Scene {
       const suffix = `assets/sprites/${key}_dir.png`
       const webp = suffix.replace(/\.png$/i, '.webp')
       const hit = files.find(([p]) => p.endsWith(webp)) ?? files.find(([p]) => p.endsWith(suffix))
-      if (hit) this.load.spritesheet(`${key}_dir`, hit[1], { frameWidth: WALK_CELL, frameHeight: WALK_CELL })
+      if (hit) this.load.spritesheet(`${key}_dir`, hit[1], { frameWidth: DIR_CELL, frameHeight: DIR_CELL })
     }
   }
 

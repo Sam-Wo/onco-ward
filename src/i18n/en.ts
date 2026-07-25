@@ -170,6 +170,7 @@ export const en = {
   // first playthrough; returning sessions keep the old walk-in narration).
   'story.day1.l1': 'Morning, doctor. Good ride in? I’m Bea, the charge nurse. I’ll be your compass on the ward today.',
   'story.day1.l2': 'Three fresh on the board this morning. Read each one, match the treatment to the biology, and keep an eye on the ones that come back. More names come up over the next few days. Off you go. I’ll be right here.',
+  'story.day1.controls': 'And since it’s your first day here - the arrow keys or WASD walk you around, and E talks to someone or opens the door in front of you. You’ll have it in no time.',
   'story.day1.idle': '“Board’s ready when you are, doctor. Just holler if you need anything.”',
   'story.day1.back': 'Morning again, doctor. The board’s much as you left it. Go on through, the ward’s waiting.',
 
