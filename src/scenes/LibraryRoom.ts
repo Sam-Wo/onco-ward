@@ -32,6 +32,8 @@ import GenomeInstability from '../systems/viz/GenomeInstability'
 import FlowCytometry from '../systems/viz/FlowCytometry'
 import Qpcr from '../systems/viz/Qpcr'
 import FishProtocol from '../systems/viz/FishProtocol'
+import IhcMethod from '../systems/viz/IhcMethod'
+import NgsSequencing from '../systems/viz/NgsSequencing'
 import { REFERENCES, REF_SECTIONS, type Citation } from '../data/references'
 import { GLOSSARY } from '../data/glossary'
 import { QUIZ } from '../data/quiz'
@@ -476,9 +478,11 @@ const ANIM: AnimItem[] = [
   { key: 'warburg', group: 'hallmark', case: 'pancreatic_rt', title: 'Deregulated metabolism', sub: 'the Warburg effect', accent: PAL.decoyA, caption: 'Even with oxygen to spare, tumor cells run glycolysis hot (aerobic glycolysis) for fast building blocks - the sugar-avidity an FDG-PET lights up.', make: (s, x, y, w, h) => new WarburgMetabolism(s, x, y, w, h) },
 
   // LAB METHODS - how we diagnose, not how we treat. Each pairs with a lab minigame; unlocks with its case.
+  { key: 'ihcmethod', group: 'diagnostic', case: 'her2_breast', title: 'IHC (DAB)', sub: 'antibody, enzyme, brown', accent: PAL.antibody, caption: 'A primary antibody binds the antigen; a secondary antibody brings the HRP enzyme; HRP turns colourless DAB into an insoluble brown precipitate right at the antigen - so the amount of brown membrane is the read (0/1+/2+/3+).', make: (s, x, y, w, h) => new IhcMethod(s, x, y, w, h) },
   { key: 'fishmethod', group: 'diagnostic', case: 'her2_breast', title: 'FISH', sub: 'denature, hybridise, count', accent: PAL.tumor, caption: 'Heat melts the DNA to single strands; fluorescent probes hybridise to their complementary targets (red = HER2, green = CEP17); a wash removes the rest - so the bound probes fluoresce as the signals you count for the amplification ratio.', make: (s, x, y, w, h) => new FishProtocol(s, x, y, w, h) },
   { key: 'flowcyto', group: 'diagnostic', case: 'bcell_all', title: 'Flow cytometry', sub: 'immunophenotyping & gating', accent: PAL.scrub, caption: 'Cells stream single-file past a laser; forward/side scatter read size and granularity while an anti-CD19 tag marks the B-lineage blasts - so you gate the leukaemic population and confirm the CD19 target before CAR-T.', make: (s, x, y, w, h) => new FlowCytometry(s, x, y, w, h) },
   { key: 'qpcr', group: 'diagnostic', case: 'cml_tki', title: 'qPCR (BCR-ABL1)', sub: 'amplify, then cross threshold', accent: PAL.antigen, caption: 'Denature-anneal-extend cycles double the DNA each round; the fluorescence signal only rises past its threshold (the Ct) if the BCR-ABL1 fusion is present - confirming CML and the target a TKI plugs.', make: (s, x, y, w, h) => new Qpcr(s, x, y, w, h) },
+  { key: 'ngsmethod', group: 'diagnostic', case: 'melanoma_checkpoint', title: 'NGS', sub: 'read the bases, call the variant', accent: PAL.good, caption: 'Sequencing by synthesis reads the DNA one base per cycle - each fluorescent base is a colour the camera images. Aligned to the reference, a single mismatched base is the variant (here BRAF V600E) that names the targeted drug.', make: (s, x, y, w, h) => new NgsSequencing(s, x, y, w, h) },
 ]
 
 // One rendered answer option in the Diagnostic Quiz - kept so it can be recolored on answer.

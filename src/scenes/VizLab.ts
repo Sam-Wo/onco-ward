@@ -12,6 +12,8 @@ import CellCycle from '../systems/viz/CellCycle'
 import BeamConvergence from '../systems/viz/BeamConvergence'
 import CarTConstruct from '../systems/viz/CarTConstruct'
 import FishProtocol from '../systems/viz/FishProtocol'
+import IhcMethod from '../systems/viz/IhcMethod'
+import NgsSequencing from '../systems/viz/NgsSequencing'
 import FlowCytometry from '../systems/viz/FlowCytometry'
 import Qpcr from '../systems/viz/Qpcr'
 
@@ -22,6 +24,8 @@ const PANELS: { key: string; label: string; ctor: MechPanelCtor }[] = [
   { key: 'cart', label: 'CAR-T construct', ctor: CarTConstruct },
   // lab-method explainers
   { key: 'fishprotocol', label: 'FISH method', ctor: FishProtocol },
+  { key: 'ihcmethod', label: 'IHC method', ctor: IhcMethod },
+  { key: 'ngsmethod', label: 'NGS method', ctor: NgsSequencing },
   { key: 'flowcyto', label: 'Flow cytometry', ctor: FlowCytometry },
   { key: 'qpcr', label: 'qPCR method', ctor: Qpcr },
 ]
@@ -48,9 +52,9 @@ export default class VizLab extends Phaser.Scene {
     label(this, GAME_W / 2, 28, 'MECHANISM PANEL LAB (dev)', 18, PAL.scrub).setDepth(5)
 
     // switch buttons (wrap so the list can grow past one row)
-    const cols = 4
-    const bw = 180
-    const gap = 10
+    const cols = 5
+    const bw = 176
+    const gap = 8
     const bh = 28
     const rowY = 54
     PANELS.forEach((p, i) => {
