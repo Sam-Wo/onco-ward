@@ -9,29 +9,34 @@ import { Button, label } from '../ui/widgets'
 // - both wired only when import.meta.env.DEV (dev server), so it never appears in the shipped build.
 // Minigames launch in PRACTICE mode (returnScene: 'DevMenu') so testing never mutates the real save.
 
-const MINIGAMES: [string, string][] = [
-  ['Case 1 · mAb (ADCC)', 'MabRoom'],
-  ['Case 1 · ADC', 'AdcRoom'],
-  ['Case 2 · CAR-T', 'CarTRoom'],
-  ['Case 2 · BiTE', 'BiteRoom'],
-  ['Case 3 · Checkpoint', 'CheckpointRoom'],
-  ['Case 4 · Chemo', 'ChemoRoom'],
-  ['Case 5 · RLT', 'RltRoom'],
-  ['Case 6 · Surgery', 'SurgeryRoom'],
-  ['Case 7 · Radiation', 'RadiationRoom'],
-  ['RT2 · Brachytherapy', 'BrachyRoom'],
-  ['Case 8 · TKI', 'TkiRoom'],
-  ['TKI · Kinase fit (new)', 'KinaseRoom'],
-  ['Lab · Flow (CD19)', 'FlowRoom'],
-  ['Lab · qPCR (BCR-ABL)', 'PcrRoom'],
-  ['Lab · IHC (HER2)', 'IHCRoom'],
-  ['Lab · FISH (HER2)', 'FishRoom'],
-  ['Lab · PD-L1 (TPS)', 'PdlRoom'],
-  ['Lab · NGS (driver→drug)', 'NgsRoom'],
-  ['Emergency · Sepsis', 'SepsisRoom'],
-  ['Nightshift · Terrace', 'TerraceScene'],
-  ['Colleague · Cafeteria', 'CantinaScene'],
-  ['Finale · Ward round', 'WardRound'],
+// Minigames grouped by kind so the launcher reads at a glance (was one flat list that outgrew its row).
+const TREATMENT: [string, string][] = [
+  ['mAb (ADCC)', 'MabRoom'],
+  ['ADC', 'AdcRoom'],
+  ['CAR-T', 'CarTRoom'],
+  ['BiTE', 'BiteRoom'],
+  ['Checkpoint', 'CheckpointRoom'],
+  ['Chemo', 'ChemoRoom'],
+  ['RLT', 'RltRoom'],
+  ['Surgery', 'SurgeryRoom'],
+  ['Radiation', 'RadiationRoom'],
+  ['Brachytherapy', 'BrachyRoom'],
+  ['TKI', 'TkiRoom'],
+  ['Kinase fit', 'KinaseRoom'],
+  ['Sepsis (ER)', 'SepsisRoom'],
+]
+const DIAGNOSTICS: [string, string][] = [
+  ['Flow · CD19', 'FlowRoom'],
+  ['qPCR · BCR-ABL', 'PcrRoom'],
+  ['IHC · HER2', 'IHCRoom'],
+  ['FISH · HER2', 'FishRoom'],
+  ['PD-L1 · TPS', 'PdlRoom'],
+  ['NGS · driver→drug', 'NgsRoom'],
+]
+const STORY: [string, string][] = [
+  ['Terrace (night)', 'TerraceScene'],
+  ['Cafeteria', 'CantinaScene'],
+  ['Ward round', 'WardRound'],
 ]
 const ROOMS: [string, string][] = [
   ['Tumor Board', 'TumorBoard'],
@@ -61,47 +66,55 @@ export default class DevMenu extends Phaser.Scene {
     super('DevMenu')
   }
 
+  // running vertical cursor so sections stack without hardcoded (and drift-prone) y offsets
+  private cursorY = 0
+
   create(): void {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    this.add.rectangle(0, 0, GAME_W, 66, PAL.ink).setOrigin(0)
-    label(this, GAME_W / 2, 26, '⚙  DEV MENU', 22, PAL.warn)
-    label(this, GAME_W / 2, 50, 'jump into any scene · minigames run in practice (save untouched) · press  `  anytime to return here', 12, PAL.muted)
-    this.add.text(GAME_W - 10, 8, `dev · ${VERSION}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0)
+    this.add.rectangle(0, 0, GAME_W, 60, PAL.ink).setOrigin(0)
+    label(this, GAME_W / 2, 20, '⚙  DEV MENU', 20, PAL.warn)
+    label(this, GAME_W / 2, 43, 'jump into any scene · minigames run in practice (save untouched) · press  `  anytime to return here', 11, PAL.muted)
+    this.add.text(GAME_W - 10, 6, `dev · ${VERSION}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0)
 
-    this.section('MINIGAMES', 90)
-    this.grid(MINIGAMES, 104, 5, 168, 42, (k) => this.launchScene(k))
-
-    this.section('ROOMS', 300)
-    this.grid(ROOMS, 316, 3, 180, 42, (k) => this.launchScene(k))
-
-    this.section('WARD (walkable hub)', 356)
-    this.grid(WARD, 372, 4, 180, 42, (k) => this.ward(k))
-
-    this.section('SAVE', 412)
-    this.grid(UTILS, 428, 4, 180, 42, (k) => this.util(k))
+    this.cursorY = 70
+    this.layout('TREATMENT', TREATMENT, (k) => this.launchScene(k))
+    this.layout('DIAGNOSTICS', DIAGNOSTICS, (k) => this.launchScene(k))
+    this.layout('STORY & SCENES', STORY, (k) => this.launchScene(k))
+    this.layout('ROOMS', ROOMS, (k) => this.launchScene(k))
+    this.layout('WARD (walkable hub)', WARD, (k) => this.ward(k))
+    this.layout('SAVE', UTILS, (k) => this.util(k))
   }
 
-  private section(title: string, y: number): void {
-    label(this, 40, y, title, 12, PAL.antigen, 0)
-    this.add.rectangle(40, y + 14, GAME_W - 80, 1, PAL.line).setOrigin(0)
-  }
+  // Draw a labelled section then its button grid, advancing cursorY past both. Fixed 6-column width so
+  // every button is the same size; short sections just leave the trailing cells empty.
+  private layout(title: string, items: [string, string][], onClick: (key: string) => void): void {
+    const cols = 6
+    const gap = 8
+    const bh = 30
+    const bw = (GAME_W - 80 - (cols - 1) * gap) / cols
 
-  private grid(items: [string, string][], y0: number, cols: number, bw: number, bh: number, onClick: (key: string) => void): void {
-    const gap = 10
+    label(this, 40, this.cursorY, title, 12, PAL.antigen, 0)
+    this.add.rectangle(40, this.cursorY + 13, GAME_W - 80, 1, PAL.line).setOrigin(0)
+    const gridTop = this.cursorY + 18
+
     items.forEach(([lbl, key], i) => {
       const col = i % cols
       const row = Math.floor(i / cols)
       new Button(this, {
         x: 40 + bw / 2 + col * (bw + gap),
-        y: y0 + bh / 2 + row * (bh + gap),
+        y: gridTop + bh / 2 + row * (bh + gap),
         w: bw,
         h: bh,
+        fontSize: 13,
         label: lbl,
         color: PAL.panelHi,
         textColor: PAL.cream,
         onClick: () => onClick(key),
       })
     })
+
+    const rows = Math.ceil(items.length / cols)
+    this.cursorY = gridTop + rows * (bh + gap) + 8
   }
 
   private launchScene(key: string): void {

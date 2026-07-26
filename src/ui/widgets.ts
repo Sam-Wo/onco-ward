@@ -16,6 +16,7 @@ export interface ButtonOpts {
   hover?: number
   textColor?: number
   disabled?: boolean
+  fontSize?: number // label size in px (default 18); smaller for dense grids like the dev menu
 }
 
 export class Button extends Phaser.GameObjects.Container {
@@ -33,6 +34,7 @@ export class Button extends Phaser.GameObjects.Container {
       hover: PAL.line,
       textColor: PAL.cream,
       disabled: false,
+      fontSize: 18,
       ...opts,
     }
     this.opts = o
@@ -40,7 +42,7 @@ export class Button extends Phaser.GameObjects.Container {
 
     this.bg = scene.add.rectangle(0, 0, o.w, o.h, o.color).setStrokeStyle(2, PAL.line)
     this.txt = scene.add
-      .text(0, 0, o.label, { fontFamily: FONT, fontSize: '18px', color: css(o.textColor) })
+      .text(0, 0, o.label, { fontFamily: FONT, fontSize: `${o.fontSize}px`, color: css(o.textColor) })
       .setOrigin(0.5)
     this.add([this.bg, this.txt])
     scene.add.existing(this)
