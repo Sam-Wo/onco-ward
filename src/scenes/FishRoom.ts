@@ -54,7 +54,7 @@ const NUCLEI: { dx: number; dy: number; red: number; green: number }[] = [
 const PN = { x: 548, y: 92, w: 396, h: 372 }
 const PX = PN.x + 18
 
-type Phase = 'count' | 'call' | 'done'
+type Phase = 'intro' | 'count' | 'call' | 'done'
 interface Signal {
   obj: Phaser.GameObjects.Arc
   kind: 'her2' | 'cep17'
@@ -82,7 +82,7 @@ export default class FishRoom extends Phaser.Scene {
 
   create(data?: LaunchData): void {
     this.launch = data ?? {}
-    this.phase = 'count'
+    this.phase = 'intro'
     this.done = false
     this.signals = []
     this.her2 = 0
@@ -105,7 +105,7 @@ export default class FishRoom extends Phaser.Scene {
       .text(CX, CY + R + 20, '', { fontFamily: FONT, fontSize: '12.5px', color: css(PAL.warn), align: 'center', wordWrap: { width: 440 }, lineSpacing: 3 })
       .setOrigin(0.5, 0)
       .setDepth(30)
-    this.setFeedback('Click every signal. Red = HER2 gene copies, green = chromosome-17 reference.', PAL.muted)
+    this.setFeedback('', PAL.muted)
 
     this.showIntro()
   }
@@ -152,17 +152,56 @@ export default class FishRoom extends Phaser.Scene {
     const begin = new Button(this, {
       x: cx + cw / 2 - 96,
       y: cy + ch / 2 - 34,
-      w: 152,
+      w: 176,
       h: 40,
-      label: 'Begin ▸',
+      label: 'Run the stain ▸',
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => {
         objs.forEach((o) => o.destroy())
         begin.destroy()
+        this.playHybridizationIntro()
       },
     })
     begin.setDepth(503)
+  }
+
+  // ---- staining / hybridisation animation: denature -> probes bind and light up ----
+  private playHybridizationIntro(): void {
+    // 1. Denature - a soft heat pulse sweeps the nuclei (DNA unwinding)
+    this.setFeedback('1 - DENATURE   The DNA inside each tumour-cell nucleus is heated so the two strands unwind.', PAL.antigen)
+    const glow = this.add.circle(CX, CY, R, FISH.her2, 0).setDepth(3)
+    this.tweens.add({ targets: glow, fillAlpha: { from: 0, to: 0.14 }, yoyo: true, duration: 700, repeat: 1, onComplete: () => glow.destroy() })
+
+    // 2. Hybridise - the fluorescent probes drift in and light up their target genes
+    this.time.delayedCall(1750, () => {
+      this.setFeedback('2 - HYBRIDISE   Fluorescent probes bind their targets and light up:  red = HER2 gene,  green = CEP17 (chromosome-17).', PAL.antigen)
+      Audio.sfx('bind')
+      this.signals.forEach((s, i) => {
+        s.obj.setScale(0.1)
+        this.tweens.add({ targets: s.obj, alpha: 1, scale: 1, delay: (i * 55) % 950, duration: 340, ease: 'Back.out' })
+      })
+    })
+
+    // 3. Read - explain what a nucleus is and hand over to counting
+    this.time.delayedCall(3500, () => {
+      this.setFeedback('Each blue blob is ONE tumour-cell nucleus. In every nucleus, count its red HER2 signals and its green CEP17 signals.', PAL.cream)
+      const go = new Button(this, {
+        x: PN.x + PN.w / 2,
+        y: PN.y + PN.h - 40,
+        w: PN.w - 60,
+        h: 40,
+        label: 'Start counting ▸',
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => {
+          go.destroy()
+          this.phase = 'count'
+          this.setFeedback('Click every red (HER2) and green (CEP17) signal in the field.', PAL.muted)
+        },
+      })
+      go.setDepth(41)
+    })
   }
 
   private buildSpecimenCard(): void {
@@ -210,11 +249,12 @@ export default class FishRoom extends Phaser.Scene {
 
   private addSignal(p: { x: number; y: number }, kind: 'her2' | 'cep17'): void {
     const color = kind === 'her2' ? FISH.her2 : FISH.cep17
-    const dot = this.add.circle(p.x, p.y, 5.5, color, 1).setDepth(6).setInteractive({ useHandCursor: true })
+    // start dark - the signals "light up" during the hybridisation intro
+    const dot = this.add.circle(p.x, p.y, 5.5, color, 1).setDepth(6).setAlpha(0).setInteractive({ useHandCursor: true })
     dot.setStrokeStyle(1, 0xffffff, 0.25)
     const sig: Signal = { obj: dot, kind, counted: false }
-    dot.on('pointerover', () => !sig.counted && dot.setScale(1.25))
-    dot.on('pointerout', () => !sig.counted && dot.setScale(1))
+    dot.on('pointerover', () => this.phase === 'count' && !sig.counted && dot.setScale(1.25))
+    dot.on('pointerout', () => this.phase === 'count' && !sig.counted && dot.setScale(1))
     dot.on('pointerdown', () => this.countSignal(sig))
     this.signals.push(sig)
   }
@@ -246,7 +286,7 @@ export default class FishRoom extends Phaser.Scene {
     this.add.rectangle(PX, PN.y + 126, PN.w - 36, 1, PAL.line).setOrigin(0).setDepth(2)
     this.add.text(PX, PN.y + 138, 'HER2 : CEP17 ratio', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setDepth(3)
     this.wsRatio = this.add.text(PN.x + PN.w - 20, PN.y + 132, '-', { fontFamily: FONT, fontSize: '26px', color: css(PAL.scrub) }).setOrigin(1, 0).setDepth(3)
-    this.add.text(PX, PN.y + 168, 'Amplified when the ratio is 2.0 or more.', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(3)
+    this.add.text(PX, PN.y + 168, 'Ratio = red HER2 total / green CEP17 total.  Amplified at 2.0 or more.', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), wordWrap: { width: PN.w - 36 } }).setDepth(3)
 
     this.wsProgress = this.add.text(PX, PN.y + PN.h - 30, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(3)
     this.updateWorksheet()
