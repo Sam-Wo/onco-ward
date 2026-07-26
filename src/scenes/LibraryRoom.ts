@@ -307,6 +307,32 @@ function primerOf(body: string): string {
   return lastStop > 120 ? cut.slice(0, lastStop + 1) : cut.trimEnd() + '…'
 }
 
+// ---- Retrieval check (active recall) ----------------------------------------------------------------
+// Reading a primer is passive; a single retrieval question turns it into active recall, which is what
+// actually makes it stick. When a research card has a question here, the card is only marked "researched"
+// (and its Hub gate cleared) once the doctor answers it - so the gate rewards understanding, not just
+// opening the modal. Cards without an entry keep the old behaviour (read = researched). Sofia's checkpoint
+// card is the first; the distractors are the OTHER mechanisms in the game, the meaningful confusables.
+// NOTE: literal copy for now, matching the mechanism cards (which are also literal); localise together later.
+interface Retrieval {
+  q: string
+  options: { text: string; correct?: boolean }[]
+  explain: string // shown after the correct answer lands
+  hint: string // coaching shown on a wrong answer (the primer is hidden, so this carries the nudge)
+}
+const RETRIEVAL: Record<string, Retrieval> = {
+  checkpoint: {
+    q: 'Before you treat Sofia: which best describes what a checkpoint inhibitor actually does?',
+    options: [
+      { text: "Blocks the inhibitory receptors (PD-1 / CTLA-4), releasing the brakes on her own T-cells", correct: true },
+      { text: 'Carries a cytotoxic payload directly into each melanoma cell' },
+      { text: 'Binds a surface antigen to flag the tumour cell for the immune system' },
+    ],
+    explain: "Exactly - it never touches the tumour directly. Blocking PD-1 / CTLA-4 takes the brakes off Sofia's own T-cells, and they do the killing.",
+    hint: 'Not quite. A checkpoint inhibitor acts on the T-CELL, not the tumour cell - it releases an immune brake. Try again.',
+  },
+}
+
 // ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. ----
 interface Sim {
   id: string
@@ -921,13 +947,21 @@ export default class LibraryRoom extends Phaser.Scene {
   private openResearchPreview(card: Card, tileObjs: Phaser.GameObjects.GameObject[]): void {
     if (this.modalOpen) return
     this.modalOpen = true
-    State.markResearched(card.id)
-    // fade the tile's pulsing "new" dot now that it's been read
-    const dot = tileObjs.find((o) => o.name === 'researchdot:' + card.id) as Phaser.GameObjects.Text | undefined
-    if (dot) {
-      this.tweens.killTweensOf(dot)
-      dot.setAlpha(0.25)
+    const retr = RETRIEVAL[card.id]
+
+    // Marking a card "researched" clears its Hub gate + fades the tile's "new" dot. With a retrieval
+    // question, this is DEFERRED until the doctor answers correctly - so understanding, not just opening
+    // the modal, is what clears the gate. Cards without a question keep the old read-is-researched flow.
+    const markDone = (): void => {
+      State.markResearched(card.id)
+      const dot = tileObjs.find((o) => o.name === 'researchdot:' + card.id) as Phaser.GameObjects.Text | undefined
+      if (dot) {
+        this.tweens.killTweensOf(dot)
+        dot.setAlpha(0.25)
+      }
     }
+    if (!retr) markDone()
+
     const accent = ACCENT[card.id] ?? PAL.scrub
     const caseId = CARD_CASE[card.id]
     const patient = caseId ? caseById(caseId)?.patient : undefined
@@ -937,7 +971,7 @@ export default class LibraryRoom extends Phaser.Scene {
     objs.push(scrim)
 
     const pw = 620
-    const ph = 340
+    const ph = 388
     const pcx = GAME_W / 2
     const pcy = 258
     const top = pcy - ph / 2
@@ -946,25 +980,85 @@ export default class LibraryRoom extends Phaser.Scene {
     objs.push(label(this, pcx, top + 22, '📖 RESEARCH PRIMER', 10, accent).setDepth(52))
     objs.push(label(this, pcx, top + 44, card.title, 19, PAL.cream).setDepth(52))
     objs.push(label(this, pcx, top + 68, card.subtitle, 12, PAL.muted).setDepth(52))
-    objs.push(
-      this.add
-        .text(pcx, top + 96, primerOf(card.body), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'left', wordWrap: { width: pw - 72 }, lineSpacing: 5 })
-        .setOrigin(0.5, 0)
-        .setDepth(52),
-    )
+
+    // ---- primer phase (hidden when the retrieval question opens) ----
+    const primerText = this.add
+      .text(pcx, top + 100, primerOf(card.body), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'left', wordWrap: { width: pw - 72 }, lineSpacing: 5 })
+      .setOrigin(0.5, 0)
+      .setDepth(52)
     const foot = patient
       ? `Full mechanism, key papers, imaging & simulator unlock when you complete ${patient}'s case.`
       : 'The full mechanism and its resources unlock when you complete this case.'
-    objs.push(
-      this.add
-        .text(pcx, top + ph - 62, foot, { fontFamily: FONT, fontSize: '11px', color: css(accent), fontStyle: 'italic', align: 'center', wordWrap: { width: pw - 80 } })
-        .setOrigin(0.5, 0)
-        .setDepth(52),
-    )
-    objs.push(
-      new Button(this, { x: pcx, y: top + ph - 26, w: 180, h: 36, label: 'Close', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeModal() }).setDepth(53),
-    )
+    const footText = this.add
+      .text(pcx, top + ph - 66, foot, { fontFamily: FONT, fontSize: '11px', color: css(accent), fontStyle: 'italic', align: 'center', wordWrap: { width: pw - 80 } })
+      .setOrigin(0.5, 0)
+      .setDepth(52)
+    const showRetrieval = (): void => this.openRetrieval(retr!, accent, pcx, top, pw, ph, objs, markDone)
+    const primerBtn = new Button(this, {
+      x: pcx,
+      y: top + ph - 28,
+      w: retr ? 250 : 180,
+      h: 36,
+      label: retr ? 'Check your understanding ▸' : 'Close',
+      color: retr ? accent : PAL.panelHi,
+      textColor: retr ? PAL.ink : PAL.cream,
+      onClick: retr ? () => { primerText.setVisible(false); footText.setVisible(false); primerBtn.setVisible(false); showRetrieval() } : () => this.closeModal(),
+    }).setDepth(53)
+    objs.push(primerText, footText, primerBtn)
+
     this.modal = objs
+  }
+
+  // The one-question active-recall check that clears a research gate. Built on demand when the doctor
+  // clicks "Check your understanding" in the primer. Correct -> markDone() (the Hub gate clears) + the
+  // explanation + Close; wrong -> coach with the card's hint and let them retry. Everything is appended to
+  // the live modal array so closeModal tears it down.
+  private openRetrieval(retr: Retrieval, accent: number, pcx: number, top: number, pw: number, ph: number, objs: Phaser.GameObjects.GameObject[], markDone: () => void): void {
+    Audio.sfx('click')
+    let answered = false
+    objs.push(label(this, pcx, top + 96, 'RETRIEVAL CHECK', 10, accent).setDepth(52))
+    objs.push(
+      this.add.text(pcx, top + 116, retr.q, { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: pw - 72 }, lineSpacing: 4 }).setOrigin(0.5, 0).setDepth(52),
+    )
+    const wrap = pw - 88
+    const left = pcx - wrap / 2
+    const optH = 40
+    const optGap = 8
+    const oy0 = top + 168
+    const fb = this.add.text(pcx, top + ph - 54, '', { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.warn), align: 'center', wordWrap: { width: pw - 76 }, lineSpacing: 3 }).setOrigin(0.5, 0).setDepth(52)
+    objs.push(fb)
+
+    const optionEls: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = []
+    retr.options.forEach((opt, i) => {
+      const oy = oy0 + i * (optH + optGap)
+      const rect = this.add.rectangle(left, oy, wrap, optH, PAL.panelHi).setOrigin(0, 0).setDepth(52).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+      const strip = this.add.rectangle(left, oy, 4, optH, accent).setOrigin(0, 0).setDepth(53)
+      const txt = this.add.text(left + 18, oy + optH / 2, opt.text, { fontFamily: FONT, fontSize: '12.5px', color: css(PAL.cream), wordWrap: { width: wrap - 34 } }).setOrigin(0, 0.5).setDepth(53)
+      rect.on('pointerover', () => !answered && rect.setFillStyle(PAL.line).setStrokeStyle(2, accent))
+      rect.on('pointerout', () => !answered && rect.setFillStyle(PAL.panelHi).setStrokeStyle(2, PAL.line))
+      rect.on('pointerdown', () => {
+        if (answered) return
+        if (opt.correct) {
+          answered = true
+          Audio.sfx('confirm')
+          optionEls.forEach((o) => o.setVisible(false))
+          fb.setVisible(false)
+          objs.push(label(this, pcx, top + 168, '✓ CORRECT', 13, PAL.good).setDepth(52))
+          objs.push(
+            this.add.text(pcx, top + 194, retr.explain, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: pw - 80 }, lineSpacing: 5 }).setOrigin(0.5, 0).setDepth(52),
+          )
+          markDone()
+          objs.push(new Button(this, { x: pcx, y: top + ph - 30, w: 200, h: 36, label: 'Close ▸', color: PAL.good, textColor: PAL.ink, onClick: () => this.closeModal() }).setDepth(53))
+        } else {
+          Audio.sfx('back')
+          rect.setFillStyle(PAL.bad, 0.18).setStrokeStyle(2, PAL.bad)
+          this.cameras.main.shake(90, 0.002)
+          fb.setText(retr.hint).setColor(css(PAL.bad))
+        }
+      })
+      objs.push(rect, strip, txt)
+      optionEls.push(rect, strip, txt)
+    })
   }
 
   // ---- Key Papers station: the landmark trials, grouped by case; a section opens its citations ----
