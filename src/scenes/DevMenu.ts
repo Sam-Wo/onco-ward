@@ -26,6 +26,7 @@ const MINIGAMES: [string, string][] = [
   ['Lab · qPCR (BCR-ABL)', 'PcrRoom'],
   ['Lab · IHC (HER2)', 'IHCRoom'],
   ['Lab · FISH (HER2)', 'FishRoom'],
+  ['Lab · PD-L1 (TPS)', 'PdlRoom'],
   ['Emergency · Sepsis', 'SepsisRoom'],
   ['Nightshift · Terrace', 'TerraceScene'],
   ['Colleague · Cafeteria', 'CantinaScene'],
