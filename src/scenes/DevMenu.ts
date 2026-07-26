@@ -32,6 +32,7 @@ const DIAGNOSTICS: [string, string][] = [
   ['FISH · HER2', 'FishRoom'],
   ['PD-L1 · TPS', 'PdlRoom'],
   ['NGS · driver→drug', 'NgsRoom'],
+  ['RECIST · response', 'RecistRoom'],
 ]
 const STORY: [string, string][] = [
   ['Terrace (night)', 'TerraceScene'],
