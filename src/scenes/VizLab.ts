@@ -11,18 +11,25 @@ import Theranostics from '../systems/viz/Theranostics'
 import CellCycle from '../systems/viz/CellCycle'
 import BeamConvergence from '../systems/viz/BeamConvergence'
 import CarTConstruct from '../systems/viz/CarTConstruct'
+import FishProtocol from '../systems/viz/FishProtocol'
+import FlowCytometry from '../systems/viz/FlowCytometry'
+import Qpcr from '../systems/viz/Qpcr'
 
 const PANELS: { key: string; label: string; ctor: MechPanelCtor }[] = [
   { key: 'theranostics', label: 'Theranostics (RLT)', ctor: Theranostics },
   { key: 'cellcycle', label: 'Cell cycle (Chemo)', ctor: CellCycle },
   { key: 'beams', label: 'Beam cross-fire (RT)', ctor: BeamConvergence },
   { key: 'cart', label: 'CAR-T construct', ctor: CarTConstruct },
+  // lab-method explainers
+  { key: 'fishprotocol', label: 'FISH method', ctor: FishProtocol },
+  { key: 'flowcyto', label: 'Flow cytometry', ctor: FlowCytometry },
+  { key: 'qpcr', label: 'qPCR method', ctor: Qpcr },
 ]
 
 const PX = 130
-const PY = 100
+const PY = 116
 const PW = 700
-const PH = 384
+const PH = 372
 
 export default class VizLab extends Phaser.Scene {
   private panel?: MechPanel
@@ -40,16 +47,22 @@ export default class VizLab extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, 540, PAL.bg).setOrigin(0).setDepth(-10)
     label(this, GAME_W / 2, 28, 'MECHANISM PANEL LAB (dev)', 18, PAL.scrub).setDepth(5)
 
-    // switch buttons
-    const startX = 162
-    const step = 212
+    // switch buttons (wrap so the list can grow past one row)
+    const cols = 4
+    const bw = 180
+    const gap = 10
+    const bh = 28
+    const rowY = 54
     PANELS.forEach((p, i) => {
+      const col = i % cols
+      const row = Math.floor(i / cols)
       const active = p.key === this.current
       new Button(this, {
-        x: startX + i * step,
-        y: 64,
-        w: 200,
-        h: 34,
+        x: (GAME_W - (cols * bw + (cols - 1) * gap)) / 2 + bw / 2 + col * (bw + gap),
+        y: rowY + row * (bh + 8),
+        w: bw,
+        h: bh,
+        fontSize: 13,
         label: p.label,
         color: active ? PAL.scrub : PAL.panelHi,
         textColor: active ? PAL.ink : PAL.cream,
