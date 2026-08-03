@@ -32,6 +32,8 @@ export const en = {
   // / goal (win). Authored EN-first; DE/FR/ES fall back to these until translated.
   'howto.header': 'How to play',
   'howto.begin': 'Begin ▸',
+  'howto.help': '? Help',
+  'howto.gotit': 'Got it ▸',
   'howto.labelWhy': 'Why',
   'howto.labelDo': 'Do',
   'howto.labelGoal': 'Goal',

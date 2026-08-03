@@ -6,6 +6,11 @@
 // so the field is already built underneath and the room's own start logic runs from onBegin. Content
 // comes from i18n keys howto.<id>.{title,why,action,goal}.
 //
+// A persistent "? Help" button is also dropped in the top-left (beside the Leave hatch) so a stuck
+// player - a non-gamer who dismissed the card and forgot what to press - can re-read the same
+// instructions any time. Re-opening is READ-ONLY (a "Got it" button that just closes); it never re-runs
+// the room's start logic.
+//
 // Usage - replace a room's bespoke intro with:
 //   private showIntro(): void { howToCard(this, 'chemo', () => { this.playing = true }) }
 import Phaser from 'phaser'
@@ -13,24 +18,51 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button } from './widgets'
 import { t, type I18nKey } from '../i18n'
 
-const DEPTH = 500 // above all room content
+// Depths: the OPENING card stays at 500 so the Leave hatch (600) remains reachable over it, as before.
+// The persistent Help button sits at 600 (beside Leave) and is only added once the opening card is gone.
+// The re-opened REVIEW card sits at 700 - above Help/Leave - so it fully covers them (which also blocks a
+// second Help click while it's open).
+const OPEN_DEPTH = 500
+const HELP_DEPTH = 600
+const REVIEW_DEPTH = 700
 
-export function howToCard(
-  scene: Phaser.Scene,
-  id: string,
-  onBegin: () => void,
-  accent: number = PAL.scrub,
-): void {
+export function howToCard(scene: Phaser.Scene, id: string, onBegin: () => void, accent: number = PAL.scrub): void {
+  // the opening card: Begin runs the room's start logic, then drops the persistent Help button
+  showCard(scene, id, accent, t('howto.begin'), OPEN_DEPTH, () => {
+    onBegin()
+    addHelpButton(scene, id, accent)
+  })
+}
+
+// A persistent top-left "? Help" button (beside the Leave hatch) that re-opens the card READ-ONLY, so a
+// stuck player who dismissed it and forgot what to press can always re-read the instructions.
+function addHelpButton(scene: Phaser.Scene, id: string, accent: number): void {
+  const help = new Button(scene, {
+    x: 140,
+    y: 20,
+    w: 66,
+    h: 28,
+    label: t('howto.help'),
+    color: PAL.panel,
+    textColor: PAL.muted,
+    onClick: () => showCard(scene, id, accent, t('howto.gotit'), REVIEW_DEPTH, undefined),
+  })
+  help.setDepth(HELP_DEPTH)
+}
+
+// Build the card overlay at `depth`. `onDismiss` (if given) runs after the card is torn down - used for the
+// opening card's start logic; the read-only re-open passes undefined so closing just resumes play.
+function showCard(scene: Phaser.Scene, id: string, accent: number, buttonLabel: string, depth: number, onDismiss?: () => void): void {
   const k = (suffix: string) => `howto.${id}.${suffix}` as I18nKey
   const objs: Phaser.GameObjects.GameObject[] = []
   const keep = <T extends Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth>(o: T): T => {
-    o.setDepth(DEPTH + 1)
+    o.setDepth(depth + 1)
     objs.push(o)
     return o
   }
 
   // dim + block the field behind
-  objs.push(scene.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(DEPTH).setInteractive())
+  objs.push(scene.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(depth).setInteractive())
 
   const cw = 640
   const ch = 356
@@ -79,20 +111,20 @@ export function howToCard(
     ry += Math.max(body.height, 18) + 16
   }
 
-  const begin = (): void => {
+  const dismiss = (): void => {
     objs.forEach((o) => o.destroy())
-    onBegin()
+    onDismiss?.()
   }
   const btn = new Button(scene, {
     x: cx + cw / 2 - 96,
     y: cy + ch / 2 - 34,
     w: 152,
     h: 40,
-    label: t('howto.begin'),
+    label: buttonLabel,
     color: accent,
     textColor: PAL.ink,
-    onClick: begin,
+    onClick: dismiss,
   })
-  btn.setDepth(DEPTH + 2)
+  btn.setDepth(depth + 2)
   objs.push(btn)
 }
