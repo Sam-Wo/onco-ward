@@ -591,7 +591,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.phase = 'defense'
     this.betweenWaves = true
     this.budget = INIT_BUDGET
-    this.nextBtn.setDisabled(false).setLabel('Wave 1 ▶')
+    this.nextBtn.setDisabled(false).setLabel('Wave 1 ▶').setPulse(true) // pulse the start control so it isn't missed
     this.banner(`CAR built: CD19 · ${cfg.label}. Infuse on the pads - the cells expand as they hit antigen.`, cfg.tint)
     this.updateHud()
   }
@@ -643,7 +643,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.toci += TOCI_RESUPPLY
     // the infused population expands after meeting antigen - pulse the deployed cells
     this.towers.forEach((tw) => this.tweens.add({ targets: tw.body, scale: { from: tw.body.scale * 1.3, to: tw.body.scale }, duration: 320, ease: 'Back.out' }))
-    this.nextBtn.setDisabled(false).setLabel(`Wave ${this.currentWave + 2} ▶`)
+    this.nextBtn.setDisabled(false).setLabel(`Wave ${this.currentWave + 2} ▶`).setPulse(true)
     this.banner(`Wave ${this.currentWave + 1} cleared - CAR-T expanded +${WAVE_BONUS}, +${TOCI_RESUPPLY} tocilizumab.`, PAL.good)
     this.updateHud()
   }

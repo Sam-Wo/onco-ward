@@ -24,6 +24,7 @@ export class Button extends Phaser.GameObjects.Container {
   private txt: Phaser.GameObjects.Text
   private opts: Required<Omit<ButtonOpts, 'onClick'>> & { onClick: () => void }
   private _disabled: boolean
+  private pulseTween?: Phaser.Tweens.Tween
 
   constructor(scene: Phaser.Scene, opts: ButtonOpts) {
     super(scene, opts.x, opts.y)
@@ -56,6 +57,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.bg.on('pointerout', () => !this._disabled && this.bg.setFillStyle(o.color))
     this.bg.on('pointerdown', () => {
       if (this._disabled) return
+      this.setPulse(false) // any attention pulse has done its job the moment the button is used
       Audio.unlock() // first gesture unlocks Web Audio
       Audio.sfx('click')
       scene.tweens.add({ targets: this, scale: 0.96, duration: 60, yoyo: true })
@@ -66,10 +68,34 @@ export class Button extends Phaser.GameObjects.Container {
 
   setDisabled(v: boolean): this {
     this._disabled = v
+    if (v) this.setPulse(false) // a disabled button never pulses
     this.setAlpha(v ? 0.55 : 1)
     this.bg.setFillStyle(v ? PAL.panel : this.opts.color)
     // Keep the label legible when disabled: a dark textColor vanishes on the dark panel fill.
     this.txt.setColor(css(v ? PAL.muted : this.opts.textColor))
+    return this
+  }
+
+  // A gentle looping scale pulse to flag an idle button that's waiting on the player (e.g. a "start the
+  // wave" control a non-gamer overlooked). Off resets scale; a disabled button or a click stops it.
+  setPulse(on: boolean): this {
+    if (on && !this._disabled) {
+      if (!this.pulseTween) {
+        this.pulseTween = this.scene.tweens.add({
+          targets: this,
+          scaleX: 1.05,
+          scaleY: 1.05,
+          duration: 640,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.inOut',
+        })
+      }
+    } else if (this.pulseTween) {
+      this.pulseTween.remove()
+      this.pulseTween = undefined
+      this.setScale(1)
+    }
     return this
   }
 
