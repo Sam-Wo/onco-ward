@@ -7,6 +7,7 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { t } from '../i18n'
 
 // CAR-T minigame (Case 2, B-ALL) - v2. Mechanism = mechanic on two axes:
 //  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
@@ -937,14 +938,7 @@ export default class CarTRoom extends Phaser.Scene {
     // escalating "why tocilizumab" line next to the patient (only rewrites when the grade changes)
     if (grade !== this.crsHintGrade) {
       this.crsHintGrade = grade
-      const hint =
-        grade >= 4
-          ? 'Cytokine storm! Tocilizumab now - it blocks IL-6 without disabling the CAR-T.'
-          : grade === 3
-            ? 'Cytokines high. Give tocilizumab (anti–IL-6R) or hold fire to cool it.'
-            : grade === 2
-              ? 'IL-6 climbing → fever. Tocilizumab blocks IL-6 to calm the response.'
-              : 'Each CAR-T kill sheds cytokines (IL-6). Low for now - Milo is stable.'
+      const hint = grade >= 4 ? t('cart.crs.g4') : grade === 3 ? t('cart.crs.g3') : grade === 2 ? t('cart.crs.g2') : t('cart.crs.g1')
       this.crsHint.setText(hint).setColor(css(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : PAL.muted))
     }
   }

@@ -65,8 +65,13 @@ export const en = {
 
   'howto.cart.title': 'B-ALL - CAR-T cells',
   'howto.cart.why': 'CAR-T cells are engineered to recognize CD19 on the leukemia and multiply as they kill.',
-  'howto.cart.action': 'Position CAR-T cells along the vessel and manage cytokine release (CRS) as they fire.',
-  'howto.cart.goal': 'Clear the blasts without letting CRS become a fatal storm.',
+  'howto.cart.action': 'Position the CAR-T cells and fire on the blasts. Firing sheds cytokines (CRS) - give tocilizumab, which blocks IL-6, before CRS climbs to a fatal storm.',
+  'howto.cart.goal': 'Clear the blasts without letting CRS become a fatal storm. Tocilizumab is your brake on the cytokines.',
+  // CAR-T CRS coaching (the "why tocilizumab" line beside the patient), escalating by grade
+  'cart.crs.g1': 'Each CAR-T kill sheds cytokines (IL-6). Low for now - the patient is stable.',
+  'cart.crs.g2': 'IL-6 climbing → fever. Give tocilizumab - it blocks IL-6 to calm the CRS.',
+  'cart.crs.g3': 'Cytokines high. Give tocilizumab (anti-IL-6R) for the CRS, or hold fire to cool it.',
+  'cart.crs.g4': 'Cytokine storm! Tocilizumab now - it treats the CRS by blocking IL-6, without disabling the CAR-T.',
 
   'howto.surgery.title': 'Sarcoma - Wide surgical resection',
   'howto.surgery.why': 'Surgery can cure by removing the whole tumor with a clean margin (R0).',
