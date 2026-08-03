@@ -186,7 +186,7 @@ export default class Hub extends Phaser.Scene {
   private promptLabel!: Phaser.GameObjects.Text
   private objective!: Phaser.GameObjects.Text
   private activeDoor: Door | null = null
-  private npc!: { x: number; y: number; name: string }
+  private npc?: { x: number; y: number; name: string }
   private npcImg?: Phaser.GameObjects.Image // the roaming NPC's sprite (hidden while Bea does her day-1 walk-over)
   private npcDeco: Phaser.GameObjects.Components.Visible[] = [] // its nameplate + label, hidden alongside it
   private newGameBtn!: Button
@@ -649,6 +649,7 @@ export default class Hub extends Phaser.Scene {
   // a quick controls primer (a non-gamer tester got stuck on movement), then heads back to her desk. Her
   // static desk sprite is hidden while her walking sprite is out so there's never two of her.
   private async day1BeaApproach(): Promise<void> {
+    if (!this.npc) return // lobby-only; Bea's desk is the 'N' station set in buildWorld
     this.entering = true
     const deskX = this.npc.x
     const deskY = this.npc.y
@@ -710,6 +711,13 @@ export default class Hub extends Phaser.Scene {
   }
 
   private buildWorld(cfg: SceneCfg): void {
+    // Reset the roaming-colleague state each map load. The Hub scene instance is REUSED across map changes,
+    // so a map with no 'N' station (the Diagnostics Lab) would otherwise inherit the previous map's Okafor
+    // interaction zone - an invisible "Press E - speak to Dr. Okafor" trigger with no sprite on screen. It's
+    // re-set below only if this map actually places a colleague.
+    this.npc = undefined
+    this.npcImg = undefined
+    this.npcDeco = []
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.image(0, 0, cfg.bg).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
     this.physics.world.setBounds(cfg.floor.x, cfg.floor.y, cfg.floor.w, cfg.floor.h)
