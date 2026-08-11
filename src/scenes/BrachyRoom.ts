@@ -28,6 +28,7 @@ import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
+import { t } from '../i18n'
 
 // ---- dose model (tuned in a standalone sim so a valid >=95% plan provably exists) ------------------
 const A0 = 2800 // base source strength
@@ -158,8 +159,8 @@ export default class BrachyRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 20, 'PATIENT ROOM - BRACHYTHERAPY (sarcoma recurrence)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 43, "Implant seeds into the tumour bed. Each seed's dose falls off sharply - blanket the bed, keep every organ under tolerance.", 11, PAL.muted)
+    label(this, GAME_W / 2, 20, t('brachy.room.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 43, t('brachy.room.subtitle'), 11, PAL.muted)
 
     addExitHatch(this, this.launch)
 
@@ -213,11 +214,29 @@ export default class BrachyRoom extends Phaser.Scene {
     return true
   }
 
+  // localized display name / subtitle for an organ-at-risk (keyed, so keys stay literal for i18n)
+  private oarName(key: string): string {
+    switch (key) {
+      case 'skin': return t('brachy.oar.skin.name')
+      case 'nerve': return t('brachy.oar.nerve.name')
+      case 'vessel': return t('brachy.oar.vessel.name')
+      default: return ''
+    }
+  }
+  private oarSub(key: string): string {
+    switch (key) {
+      case 'skin': return t('brachy.oar.skin.sub')
+      case 'nerve': return t('brachy.oar.nerve.sub')
+      case 'vessel': return t('brachy.oar.vessel.sub')
+      default: return ''
+    }
+  }
+
   // ================================================================ field build (static art + layers)
   private buildField(): void {
     // soft-tissue backdrop
     this.add.rectangle(FL.x, FL.y, FL.w, FL.h, PAL.panel, 0.35).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(1)
-    this.add.text(FL.x + 12, FL.y + 10, 'RESECTION BED - axial view', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(2)
+    this.add.text(FL.x + 12, FL.y + 10, t('brachy.field.resectionBed'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(2)
 
     this.heatGfx = this.add.graphics().setDepth(3)
     this.coldGfx = this.add.graphics().setDepth(4)
@@ -227,13 +246,13 @@ export default class BrachyRoom extends Phaser.Scene {
 
     // bed outline (drawn once - it does not move) + label
     this.drawBed()
-    label(this, BX, BY - RY_A - 16, 'TUMOUR BED (recurrence)', 11, PAL.tumor).setDepth(7)
+    label(this, BX, BY - RY_A - 16, t('brachy.field.tumourBed'), 11, PAL.tumor).setDepth(7)
 
     // organs-at-risk: sample their tubes, build the readout name tags, keep display refs
     for (const def of OAR_DEFS) {
       const pts = this.sampleSeg(def.ax, def.ay, def.bx, def.by, 8)
       const nameTxt = this.add
-        .text((def.ax + def.bx) / 2, (def.ay + def.by) / 2 - def.w - 8, def.name.toUpperCase(), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) })
+        .text((def.ax + def.bx) / 2, (def.ay + def.by) / 2 - def.w - 8, this.oarName(def.key).toUpperCase(), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) })
         .setOrigin(0.5)
         .setDepth(7)
       this.oars.push({ ...def, pts, dose: 0, nameTxt, barFill: undefined as unknown as Phaser.GameObjects.Rectangle, barTxt: undefined as unknown as Phaser.GameObjects.Text })
@@ -277,36 +296,36 @@ export default class BrachyRoom extends Phaser.Scene {
       this.add.text(x + 20, y, txt, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(0, 0.5).setDepth(7)
       x += 20 + txt.length * 5.4 + 24
     }
-    chip(PAL.good, 0.5, 'covered (>=Rx)')
-    chip(PAL.warn, 0.5, 'hot')
-    chip(PAL.scrub, 0.7, 'cold spot')
-    chip(PAL.antibody, 1, 'seed', false)
+    chip(PAL.good, 0.5, t('brachy.legend.covered'))
+    chip(PAL.warn, 0.5, t('brachy.legend.hot'))
+    chip(PAL.scrub, 0.7, t('brachy.legend.cold'))
+    chip(PAL.antibody, 1, t('brachy.legend.seed'), false)
   }
 
   // ================================================================ right readout panel
   private buildPanel(): void {
     this.add.rectangle(PN.x, PN.y, PN.w, PN.h, PAL.panel, 0.3).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(1)
-    this.add.text(PX, PN.y + 14, 'TREATMENT PLAN', { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) }).setDepth(2)
+    this.add.text(PX, PN.y + 14, t('brachy.panel.title'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) }).setDepth(2)
 
     // coverage
-    this.add.text(PX, PN.y + 40, 'Bed coverage', { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) }).setDepth(2)
+    this.add.text(PX, PN.y + 40, t('brachy.panel.coverage'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) }).setDepth(2)
     this.covTxt = this.add.text(PX + PW, PN.y + 40, '0%', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(1, 0).setDepth(2)
     this.add.rectangle(PX, PN.y + 60, PW, 14, PAL.ink).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(1)
     this.covFill = this.add.rectangle(PX, PN.y + 60, 0, 14, PAL.good).setOrigin(0).setDepth(2)
     // 95% target marker
     this.add.rectangle(PX + COVERAGE_TARGET * PW, PN.y + 57, 2, 20, PAL.cream, 0.8).setOrigin(0).setDepth(3)
-    this.add.text(PX + COVERAGE_TARGET * PW, PN.y + 78, 'target 95%', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5, 0).setDepth(2)
+    this.add.text(PX + COVERAGE_TARGET * PW, PN.y + 78, t('brachy.panel.target'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5, 0).setDepth(2)
 
     // seeds used
     this.srcTxt = this.add.text(PX, PN.y + 94, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(2)
 
     // organs-at-risk
-    this.add.text(PX, PN.y + 118, 'ORGANS AT RISK - keep under tolerance', { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(2)
+    this.add.text(PX, PN.y + 118, t('brachy.panel.oarTitle'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(2)
     this.oars.forEach((o, i) => {
       const y = PN.y + 140 + i * 40
       o.nameTxt = o.nameTxt // (field tag already exists)
-      this.add.text(PX, y, o.name, { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) }).setDepth(2)
-      this.add.text(PX + 96, y + 1, o.sub, { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setDepth(2)
+      this.add.text(PX, y, this.oarName(o.key), { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream) }).setDepth(2)
+      this.add.text(PX + 96, y + 1, this.oarSub(o.key), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setDepth(2)
       o.barTxt = this.add.text(PX + PW, y, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0).setDepth(2)
       this.add.rectangle(PX, y + 16, PW, 11, PAL.ink).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(1)
       o.barFill = this.add.rectangle(PX, y + 16, 0, 11, PAL.good).setOrigin(0).setDepth(2)
@@ -315,19 +334,19 @@ export default class BrachyRoom extends Phaser.Scene {
 
     // selected-seed controls
     this.add.rectangle(PX, PN.y + 268, PW, 1, PAL.line).setOrigin(0).setDepth(2)
-    this.selHeader = this.add.text(PX, PN.y + 278, 'SELECTED SEED', { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(2)
-    this.add.text(PX, PN.y + 296, 'dwell strength', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(2)
+    this.selHeader = this.add.text(PX, PN.y + 278, t('brachy.panel.selectedSeed'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(2)
+    this.add.text(PX, PN.y + 296, t('brachy.panel.dwell'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(2)
     this.strMinus = new Button(this, { x: PX + 24, y: PN.y + 328, w: 34, h: 30, label: '-', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.stepStrength(-1) })
     this.strMinus.setDepth(3)
     this.strTxt = this.add.text(PX + 120, PN.y + 328, '1.0x', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(3)
     this.strPlus = new Button(this, { x: PX + 216, y: PN.y + 328, w: 34, h: 30, label: '+', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.stepStrength(1) })
     this.strPlus.setDepth(3)
-    this.removeBtn = new Button(this, { x: PX + PW / 2, y: PN.y + 366, w: 180, h: 30, label: 'Remove seed', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.removeSelected() })
+    this.removeBtn = new Button(this, { x: PX + PW / 2, y: PN.y + 366, w: 180, h: 30, label: t('brachy.btn.removeSeed'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.removeSelected() })
     this.removeBtn.setDepth(3)
 
     // deliver
     this.deliverGlow = this.add.rectangle(PN.x + PN.w / 2, PN.y + PN.h - 26, 252, 48, PAL.good, 0).setDepth(2)
-    this.deliverBtn = new Button(this, { x: PN.x + PN.w / 2, y: PN.y + PN.h - 26, w: 244, h: 44, label: 'Deliver plan', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.deliver() })
+    this.deliverBtn = new Button(this, { x: PN.x + PN.w / 2, y: PN.y + PN.h - 26, w: 244, h: 44, label: t('brachy.btn.deliver'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.deliver() })
     this.deliverBtn.setDepth(3)
 
     // shared feedback line (under the field)
@@ -355,7 +374,7 @@ export default class BrachyRoom extends Phaser.Scene {
         return
       }
       if (this.sources.length >= MAX_SOURCES) {
-        this.setFeedback(`All ${MAX_SOURCES} seeds placed. Move or remove one, or select a seed to lower its strength.`, PAL.warn)
+        this.setFeedback(t('brachy.msg.allPlaced', { max: MAX_SOURCES }), PAL.warn)
         Audio.sfx('back')
         return
       }
@@ -427,7 +446,7 @@ export default class BrachyRoom extends Phaser.Scene {
 
   private refreshSelectionUi(): void {
     const has = this.selected >= 0 && this.selected < this.sources.length
-    this.selHeader.setText(has ? `SELECTED SEED  #${this.selected + 1}` : 'SELECTED SEED')
+    this.selHeader.setText(has ? t('brachy.sel.header', { n: this.selected + 1 }) : t('brachy.panel.selectedSeed'))
     this.strTxt.setText(has ? `${this.sources[this.selected].str.toFixed(1)}x` : '-').setColor(css(has ? PAL.cream : PAL.muted))
     this.strMinus.setDisabled(!has)
     this.strPlus.setDisabled(!has)
@@ -540,7 +559,7 @@ export default class BrachyRoom extends Phaser.Scene {
     const covOk = this.coverage >= COVERAGE_TARGET
     this.covFill.setFillStyle(covOk ? PAL.good : PAL.warn)
     this.covTxt.setText(`${Math.round(this.coverage * 100)}%`).setColor(css(covOk ? PAL.good : PAL.cream))
-    this.srcTxt.setText(`Seeds used: ${this.sources.length} / ${MAX_SOURCES}   -   cold spots: ${this.coldCount}`)
+    this.srcTxt.setText(t('brachy.hud.seeds', { used: this.sources.length, max: MAX_SOURCES, cold: this.coldCount }))
 
     // organs
     let anyOver = false
@@ -555,7 +574,7 @@ export default class BrachyRoom extends Phaser.Scene {
 
     // deliver readiness (glow only; the button text always invites a press for coaching)
     const ready = this.coverage >= COVERAGE_TARGET && !anyOver
-    this.deliverBtn.setLabel(ready ? 'Deliver plan  >' : 'Deliver plan')
+    this.deliverBtn.setLabel(ready ? t('brachy.btn.deliverReady') : t('brachy.btn.deliver'))
     if (!ready) this.deliverGlow.setFillStyle(PAL.good, 0)
   }
 
@@ -567,12 +586,12 @@ export default class BrachyRoom extends Phaser.Scene {
       const worst = over.reduce((a, b) => (b.dose > a.dose ? b : a))
       Audio.sfx('lose')
       this.cameras.main.shake(130, 0.004)
-      this.setFeedback(`${worst.name} is over tolerance (${Math.round((worst.dose / TOL) * 100)}% of the limit). Pull the nearest seed back or lower its strength - dose falls off fast, so a little distance spares it.`, PAL.bad)
+      this.setFeedback(t('brachy.msg.overTol', { organ: this.oarName(worst.key), pct: Math.round((worst.dose / TOL) * 100) }), PAL.bad)
       return
     }
     if (this.coverage < COVERAGE_TARGET) {
       Audio.sfx('back')
-      this.setFeedback(`Cold spots remain - coverage ${Math.round(this.coverage * 100)}% (need ${Math.round(COVERAGE_TARGET * 100)}%). The blue cells are under-dosed; add a seed or nudge one to overlap them.`, PAL.warn)
+      this.setFeedback(t('brachy.msg.coldSpots', { cov: Math.round(this.coverage * 100), need: Math.round(COVERAGE_TARGET * 100) }), PAL.warn)
       return
     }
     this.win()
@@ -596,18 +615,18 @@ export default class BrachyRoom extends Phaser.Scene {
 
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
     objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'RADIATION ONCOLOGY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
+    objs.push(this.add.text(x0, top + pad, t('brachy.intro.eyebrow'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
     objs.push(
       this.add
-        .text(x0, top + pad + 20, 'Brachytherapy - Dose Coverage', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
+        .text(x0, top + pad + 20, t('brachy.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
         .setDepth(502),
     )
     objs.push(this.add.rectangle(x0, top + pad + 58, 130, 2, PAL.scrub).setOrigin(0).setDepth(502))
 
     const rows: [string, string][] = [
-      ['WHY', "The sarcoma has recurred in the old surgical bed, which already had external beam. Brachytherapy implants sealed sources INSIDE the bed: dose falls off with the square of distance, so it treats the bed hard while sparing tissue a short step away - ideal for a small re-irradiation target."],
-      ['DO', 'Click inside the bed to drop a seed (up to 6); drag to reposition; select one to tune its dwell strength or remove it. Overlap the clouds to paint the whole bed green.'],
-      ['GOAL', 'Cover >= 95% of the bed to the prescription isodose (no cold spots) while keeping the skin, nerve, and vessel each UNDER tolerance. Then deliver.'],
+      [t('brachy.intro.whyLabel'), t('brachy.intro.why')],
+      [t('brachy.intro.doLabel'), t('brachy.intro.do')],
+      [t('brachy.intro.goalLabel'), t('brachy.intro.goal')],
     ]
     let ry = top + pad + 80
     for (const [lab, body] of rows) {
@@ -622,7 +641,7 @@ export default class BrachyRoom extends Phaser.Scene {
       y: cy + ch / 2 - 34,
       w: 152,
       h: 40,
-      label: 'Begin  >',
+      label: t('brachy.btn.begin'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => {
@@ -636,7 +655,7 @@ export default class BrachyRoom extends Phaser.Scene {
 
   private start(): void {
     this.playing = true
-    this.setFeedback('Click inside the dashed bed to implant your first seed.', PAL.muted)
+    this.setFeedback(t('brachy.msg.start'), PAL.muted)
   }
 
   // ================================================================ main loop (light polish only)
@@ -668,21 +687,24 @@ export default class BrachyRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(620).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(621)
     const bg = this.add.rectangle(0, 0, 700, 372, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -166, 'RADIATION ONCOLOGY - PLAN APPROVED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -140, 'Bed covered, organs spared', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -166, t('brachy.win.eyebrow'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -140, t('brachy.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const seedWord = this.sources.length === 1 ? t('brachy.win.seedOne') : t('brachy.win.seedMany')
     const body = this.add
       .text(
         0,
         -108,
-        `Prescription isodose covers ${Math.round(this.coverage * 100)}% of the recurrence bed with ${this.sources.length} seed${this.sources.length === 1 ? '' : 's'}, and the hottest organ sits at ${worst}% of tolerance.\n\n` +
-          'You overlapped the sources so their summed dose blankets the bed with no cold spot, yet the skin, nerve, and vessel just outside it stay under tolerance. That is only possible because the dose falls off with the SQUARE of distance: a seed can drive the bed edge to full dose while a structure a short step further already sits far below it.\n\n' +
-          'Real-world grounding: interstitial / HDR brachytherapy places sealed sources (or catheter dwell positions) directly in the target. The steep inverse-square gradient gives a far more conformal, tightly bounded high-dose region than external beam - which is exactly why it suits a small, well-defined recurrence bed and RE-IRRADIATION of a field that already received external-beam radiotherapy, where sparing the surrounding tissue is paramount.',
+        t('brachy.win.body1', { cov: Math.round(this.coverage * 100), n: this.sources.length, seed: seedWord, worst }) +
+          '\n\n' +
+          t('brachy.win.body2') +
+          '\n\n' +
+          t('brachy.win.body3'),
         { fontFamily: FONT, fontSize: '12.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 636 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 156, w: 210, h: 44, label: 'Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(622)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 156, w: 210, h: 44, label: t('brachy.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(622)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 156,
@@ -691,7 +713,7 @@ export default class BrachyRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Brachytherapy: recurrence bed covered to prescription, organs spared. Salvage plan approved.'),
+      onClick: () => leaveRoom(this, this.launch, t('brachy.flashWin')),
     }).setDepth(622)
   }
 

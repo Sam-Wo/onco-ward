@@ -7,6 +7,7 @@ import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/pr
 import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
 import { Audio } from '../systems/audio'
+import { t } from '../i18n'
 
 const CASE2_ID = 'lymphoma_bite' // campaign case id - the BiTE is now the lymphoma case (CD20 bispecific, glofitamab)
 
@@ -206,9 +207,9 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM - BiTE (GLOFITAMAB · B-CELL LYMPHOMA)', 17, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Bridge a T-cell to a CD20+ lymphoma cell - CD3 arm on the T-cell, CD20 arm on the cell - to form the synapse.', 11, PAL.muted)
-    label(this, GAME_W / 2, 60, 'One T-cell serially kills many. Pace how many synapses fire at once - concurrency spikes CRS / neurotoxicity.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, t('bite.title'), 17, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('bite.subtitle1'), 11, PAL.muted)
+    label(this, GAME_W / 2, 60, t('bite.subtitle2'), 11, PAL.muted)
 
     this.buildBackdrop()
     this.bridgeGfx = this.add.graphics().setDepth(7)
@@ -285,20 +286,20 @@ export default class BiteRoom extends Phaser.Scene {
     // a soft marrow wash + a faint sinusoid tint, kept low-key so the cells read clearly
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, 0x2a1519, 0.4).setOrigin(0).setDepth(0)
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, 0x000000, 0).setOrigin(0).setStrokeStyle(1, PAL.line, 0.5).setDepth(0)
-    label(this, FIELD.x + 8, FIELD.y + FIELD.h - 14, 'lymph-node field - continuous glofitamab infusion', 10, PAL.muted, 0)
+    label(this, FIELD.x + 8, FIELD.y + FIELD.h - 14, t('bite.field.label'), 10, PAL.muted, 0)
   }
 
   // ============================================================= patient
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Nadia R., 62', ['fever', 'chills', 'fatigue'], 'portrait_nadia')
-    this.patient.setVital('Temp', '37.0°C', 'good')
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, t('bite.patient.name'), ['fever', 'chills', 'fatigue'], 'portrait_nadia')
+    this.patient.setVital(t('bite.vital.temp'), '37.0°C', 'good')
 
     // slim CRS / neurotox explainer under the panel - names the mechanism and escalates by grade
     const px = GAME_W - 232
     const py = 166
     const pw = 216
     this.add.rectangle(px, py, pw, 34, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.warn, 0.5).setDepth(20)
-    this.add.text(px + 10, py + 5, 'CRS / NEUROTOXICITY', { fontFamily: FONT, fontSize: '9px', color: css(PAL.warn) }).setDepth(21)
+    this.add.text(px + 10, py + 5, t('bite.panel.crsTitle'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.warn) }).setDepth(21)
     this.neuroHint = this.add
       .text(px + 10, py + 17, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 20 } })
       .setDepth(21)
@@ -359,7 +360,7 @@ export default class BiteRoom extends Phaser.Scene {
       }
     } else {
       // CD20-dim: no nubs to grab - label the escape route
-      cont.add(this.add.text(0, BLAST_R + 6, 'CD20-low', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5))
+      cont.add(this.add.text(0, BLAST_R + 6, t('bite.blast.cd20low'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(0.5))
     }
     this.tweens.add({ targets: body, scale: body.scale * 1.05, duration: 1400 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     this.blasts.push({
@@ -404,7 +405,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(0, top, GAME_W, 2, PAL.line).setOrigin(0).setDepth(30)
 
     // CRS / neurotox meter (the toxicity lose clock)
-    label(this, 16, top + 8, 'CRS / neurotox', 11, PAL.muted, 0)
+    label(this, 16, top + 8, t('bite.hud.crs'), 11, PAL.muted, 0)
     this.add.rectangle(16, top + 28, 180, 13, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.crsFill = this.add.rectangle(16, top + 28, 0, 13, PAL.good).setOrigin(0).setDepth(32)
     this.crsTag = this.add.text(200, top + 27, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(32)
@@ -412,7 +413,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.crsCap = this.add.rectangle(16, top + 25, 2, 19, PAL.bad).setOrigin(0.5, 0).setDepth(33)
 
     // leukemic burden (the overrun lose clock)
-    label(this, 258, top + 8, 'leukemic burden', 11, PAL.muted, 0)
+    label(this, 258, top + 8, t('bite.hud.burden'), 11, PAL.muted, 0)
     this.add.rectangle(258, top + 28, 180, 13, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(258, top + 28, 0, 13, PAL.good).setOrigin(0).setDepth(32)
 
@@ -422,7 +423,7 @@ export default class BiteRoom extends Phaser.Scene {
       .setDepth(32)
 
     // level indicator (this room is a short escalating arc) - far right of the HUD
-    this.add.text(GAME_W - 16, top + 6, 'level', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(32)
+    this.add.text(GAME_W - 16, top + 6, t('bite.hud.level'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(32)
     this.levelTag = this.add.text(GAME_W - 16, top + 22, '', { fontFamily: FONT, fontSize: '17px', color: css(PAL.antigen) }).setOrigin(1, 0).setDepth(32)
   }
 
@@ -448,7 +449,7 @@ export default class BiteRoom extends Phaser.Scene {
       }
       // clicked a blast with nothing selected
       if (blast) {
-        this.flashText(blast.x, blast.y - BLAST_R - 12, 'pick a T-cell first', PAL.muted)
+        this.flashText(blast.x, blast.y - BLAST_R - 12, t('bite.flash.pickTcell'), PAL.muted)
         return
       }
       this.clearSelection()
@@ -516,24 +517,24 @@ export default class BiteRoom extends Phaser.Scene {
   }
 
   // ============================================================= bridging
-  private attemptBridge(t: TCell, b: Blast): void {
-    if (this.phase !== 'playing' || t.busy || !b.alive || b.engaged) return
+  private attemptBridge(tc: TCell, b: Blast): void {
+    if (this.phase !== 'playing' || tc.busy || !b.alive || b.engaged) return
     if (!b.cd19) {
       // the CD20 arm has nothing to grab - the antigen-loss escape
       Audio.sfx('back')
-      this.flashText(b.x, b.y - BLAST_R - 12, 'CD20-low - nothing for the CD20 arm to grab', PAL.warn)
+      this.flashText(b.x, b.y - BLAST_R - 12, t('bite.flash.cd20low'), PAL.warn)
       if (!this.taughtDim) {
         this.taughtDim = true
-        this.banner('CD20-low cells are invisible to the BiTE - antigen escape, foreshadowing further resistance.', PAL.warn)
+        this.banner(t('bite.banner.dimTaught'), PAL.warn)
       }
       return
     }
-    if (Phaser.Math.Distance.Between(t.x, t.y, b.x, b.y) > BRIDGE_RANGE) {
+    if (Phaser.Math.Distance.Between(tc.x, tc.y, b.x, b.y) > BRIDGE_RANGE) {
       Audio.sfx('back')
-      this.flashText((t.x + b.x) / 2, (t.y + b.y) / 2, 'out of reach - bridge a nearer T-cell', PAL.muted)
+      this.flashText((tc.x + b.x) / 2, (tc.y + b.y) / 2, t('bite.flash.outOfReach'), PAL.muted)
       return
     }
-    this.formBridge(t, b)
+    this.formBridge(tc, b)
   }
 
   private formBridge(t: TCell, b: Blast): void {
@@ -549,19 +550,19 @@ export default class BiteRoom extends Phaser.Scene {
 
   // engagement complete → the T-cell lyses this blast, then is freed to re-bridge (serial killing)
   private completeSynapse(bridge: Bridge): void {
-    const t = bridge.tcell
+    const tc = bridge.tcell
     const b = bridge.blast
     this.removeBridge(bridge)
-    t.busy = false
-    t.bridge = null
-    t.ring.setStrokeStyle(2.5, PAL.good, 0)
+    tc.busy = false
+    tc.bridge = null
+    tc.ring.setStrokeStyle(2.5, PAL.good, 0)
 
     // serial-kill combo: chained if this T-cell killed again within the window
-    const chaining = t.comboT > 0
-    t.combo = chaining ? t.combo + 1 : 1
-    t.comboT = COMBO_WINDOW
-    if (t.combo > this.bestCombo) this.bestCombo = t.combo
-    if (t.combo >= 2) this.flashText(b.x, b.y - BLAST_R - 10, `serial kill ×${t.combo}`, PAL.antigen)
+    const chaining = tc.comboT > 0
+    tc.combo = chaining ? tc.combo + 1 : 1
+    tc.comboT = COMBO_WINDOW
+    if (tc.combo > this.bestCombo) this.bestCombo = tc.combo
+    if (tc.combo >= 2) this.flashText(b.x, b.y - BLAST_R - 10, t('bite.flash.serialKill', { n: tc.combo }), PAL.antigen)
 
     this.crs = Math.min(CRS_MAX, this.crs + CRS_LYSE_BURST)
     this.lyseBlast(b)
@@ -614,7 +615,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.proceed = () => {
       this.proceed = undefined
       this.phase = 'playing'
-      this.banner('Continuous infusion running - bridge T-cells onto the CD20+ lymphoma cells.', PAL.scrub)
+      this.banner(t('bite.banner.start'), PAL.scrub)
     }
     howToCard(this, 'bite', () => this.proceed?.())
   }
@@ -736,13 +737,13 @@ export default class BiteRoom extends Phaser.Scene {
     // teaching + danger cues on the CRS meter
     if (!this.taughtCrs && this.crs >= CRS_HINT_AT) {
       this.taughtCrs = true
-      this.banner('Space out the engagements - too many synapses at once spikes cytokine release / neurotoxicity.', PAL.warn)
+      this.banner(t('bite.banner.crsHint'), PAL.warn)
     }
     if (this.crs >= CRS_WARN) {
       if (!this.crsWarned) {
         this.crsWarned = true
         Audio.sfx('alarm')
-        this.banner('⚠ CRS / neurotoxicity climbing - let synapses finish before opening more.', PAL.bad)
+        this.banner(t('bite.banner.crsWarn'), PAL.bad)
       }
     } else if (this.crs < CRS_WARN - 12) {
       this.crsWarned = false
@@ -778,7 +779,7 @@ export default class BiteRoom extends Phaser.Scene {
     const pts = this.scatter(cfg.escape, 54)
     for (const p of pts) this.makeBlast(p.x, p.y, false)
     Audio.sfx('back')
-    this.banner('CD20-negative escape - under selection the leukemia dropped its CD20. The BiTE cannot grab these.', PAL.warn)
+    this.banner(t('bite.banner.escape'), PAL.warn)
   }
 
   // A level is clear but it is not the last - show a brief beat, then seed the next level. The scene
@@ -794,9 +795,9 @@ export default class BiteRoom extends Phaser.Scene {
     const scrim = this.add.rectangle(0, FIELD.y, GAME_W, fieldH, PAL.bg, 0.6).setOrigin(0).setDepth(50)
     const cont = this.add.container(GAME_W / 2, FIELD.y + fieldH / 2).setDepth(51).setAlpha(0)
     const bg = this.add.rectangle(0, 0, 470, 128, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -42, `LEVEL ${cleared} / ${LEVELS.length} CLEARED`, { fontFamily: FONT, fontSize: '20px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -42, t('bite.level.cleared', { n: cleared, total: LEVELS.length }), { fontFamily: FONT, fontSize: '20px', color: css(PAL.good) }).setOrigin(0.5)
     const sub = this.add.text(0, -6, this.beatLine(cleared), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 430 }, lineSpacing: 4 }).setOrigin(0.5)
-    const go = this.add.text(0, 42, 'next level starting...', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0.5)
+    const go = this.add.text(0, 42, t('bite.level.nextStarting'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0.5)
     cont.add([bg, tag, sub, go])
     this.tweens.add({ targets: cont, alpha: 1, duration: 200 })
 
@@ -804,15 +805,15 @@ export default class BiteRoom extends Phaser.Scene {
       this.tweens.add({ targets: [cont, scrim], alpha: 0, duration: 260, onComplete: () => { cont.destroy(); scrim.destroy() } })
       this.startLevel(this.level + 1)
       this.advancing = false
-      this.banner(`Level ${this.level + 1} of ${LEVELS.length} - denser disease, faster regrowth, tighter cytokine ceiling.`, PAL.scrub)
+      this.banner(t('bite.banner.levelStart', { n: this.level + 1, total: LEVELS.length }), PAL.scrub)
     })
   }
 
   // one-line teaser for the level about to start (hardcoded English for now)
   private beatLine(clearedLevel: number): string {
     const next = LEVELS[clearedLevel] // clearedLevel is 1-based → indexes the NEXT level
-    if (next?.escape) return "Nadia's disease runs deeper now - and under pressure some cells may shed CD20 entirely."
-    return 'The lymphoma cells come denser and divide faster from here. Keep the serial rhythm and pace the synapses.'
+    if (next?.escape) return t('bite.beat.escape')
+    return t('bite.beat.default')
   }
 
   // ============================================================= drawing
@@ -893,8 +894,14 @@ export default class BiteRoom extends Phaser.Scene {
     if (this.info) {
       const active = this.bridges.length
       this.info.setText(
-        `CD20+ lymphoma cells ${this.blastCount}/${BLAST_CAP}     ·     lysed ${this.killCount}     ·     best serial ×${this.bestCombo}\n` +
-          `live synapses ${active}${active >= 3 ? ' - cytokines flooding, let some finish' : ''}`,
+        t('bite.hud.info', {
+          count: this.blastCount,
+          cap: BLAST_CAP,
+          lysed: this.killCount,
+          best: this.bestCombo,
+          active,
+          flood: active >= 3 ? t('bite.hud.flood') : '',
+        }),
       )
     }
 
@@ -906,7 +913,7 @@ export default class BiteRoom extends Phaser.Scene {
     if (this.patient) {
       const temp = 37 + c * 3.2
       this.patient.setDistress(c)
-      this.patient.setVital('Temp', `${temp.toFixed(1)}°C`, temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
+      this.patient.setVital(t('bite.vital.temp'), `${temp.toFixed(1)}°C`, temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
       this.patient.setEffect('fever', this.crs >= 35, this.crs >= 78 ? 'bad' : 'warn')
       this.patient.setEffect('fatigue', this.crs >= 55, this.crs >= 85 ? 'bad' : 'warn') // neuro: somnolence/confusion
       this.patient.setEffect('chills', this.crs >= 65, this.crs >= 90 ? 'bad' : 'warn')
@@ -916,12 +923,12 @@ export default class BiteRoom extends Phaser.Scene {
         this.neuroGrade = grade
         const hint =
           grade >= 3
-            ? 'Storm-level cytokines + neurotox risk. Stop opening synapses; let the infusion clear it.'
+            ? t('bite.neuro.g3')
             : grade === 2
-              ? 'Cytokines high → fever, and neurotoxicity (confusion/somnolence) can follow. Ease off.'
+              ? t('bite.neuro.g2')
               : grade === 1
-                ? 'IL-6 climbing with the synapse load. One-at-a-time serial killing keeps it low.'
-                : 'Each synapse sheds cytokines. Low for now - Nadia is stable.'
+                ? t('bite.neuro.g1')
+                : t('bite.neuro.g0')
         this.neuroHint.setText(hint).setColor(css(grade >= 3 ? PAL.bad : grade === 2 ? PAL.warn : PAL.muted))
       }
     }
@@ -949,19 +956,14 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 680, 372, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -166, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -138, 'Remission - bridge to consolidation', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -166, t('bite.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -138, t('bite.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const dimClause = dimLeft > 0 ? t(dimLeft === 1 ? 'bite.win.body.dimOne' : 'bite.win.body.dimMany', { dim: dimLeft }) : t('bite.win.body.dimNone')
     const body = this.add
       .text(
         0,
         -104,
-        `You cleared the CD20+ lymphoma cells from Nadia's nodes - ${this.killCount} lysed, best serial run ×${this.bestCombo} on a single T-cell - ` +
-          `while keeping cytokines survivable. ${dimLeft > 0 ? `${dimLeft} CD20-low cell${dimLeft === 1 ? '' : 's'} the BiTE could not grab remain, so this is a window, not a cure - take it to consolidation.` : 'A clear nodes - take the window to consolidation.'}\n\n` +
-          'Real-world grounding: glofitamab is a CD20×CD3 bispecific T-cell engager - it recruits the patient’s OWN ' +
-          'T-cells (no engineering) and one T-cell serially kills many lymphoma cells. Given as a continuous IV infusion because ' +
-          'the molecule is tiny and short-lived. Its signature toxicities are cytokine release syndrome and neurotoxicity, ' +
-          'worst when too many synapses fire at once. CD20-negative escape is why deep responses are often consolidated ' +
-          'with a CD19-directed CAR-T (or, in selected patients, transplant).',
+        t('bite.win.body.lead', { lysed: this.killCount, best: this.bestCombo }) + dimClause + '\n\n' + t('bite.win.body.grounding'),
         { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 620 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
@@ -975,7 +977,14 @@ export default class BiteRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 2 - glofitamab cleared the marrow; remission bridged to consolidation.${dimLeft > 0 ? ` ${dimLeft} CD20-low escapee${dimLeft === 1 ? '' : 's'}.` : ''} ✓`),
+      onClick: () =>
+        leaveRoom(
+          this,
+          this.launch,
+          t('bite.flash.win', {
+            escapees: dimLeft > 0 ? t(dimLeft === 1 ? 'bite.flash.winEscapeeOne' : 'bite.flash.winEscapeeMany', { dim: dimLeft }) : '',
+          }),
+        ),
     }).setDepth(62)
   }
 
@@ -991,25 +1000,19 @@ export default class BiteRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -116, reason === 'overrun' ? 'Marrow overrun - the leukemia outpaced you' : 'Dose-limiting CRS / neurotoxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -116, reason === 'overrun' ? t('bite.lose.overrun.title') : t('bite.lose.crs.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -78,
-        reason === 'overrun'
-          ? 'CD20+ lymphoma cells proliferated faster than you could bridge and lyse them, and the burden crossed the ceiling. ' +
-              'Keep the count down: one T-cell serially kills many, so re-bridge a freed T-cell straight onto the next blast, ' +
-              "and don't let dawdling let the field regrow - proliferation escalates the longer the infusion runs."
-          : 'Too many synapses fired at once - cytokine release and neurotoxicity ran away and the infusion had to be held. ' +
-              'The load scales with how many synapses are live SIMULTANEOUSLY, not how fast one T-cell serially kills. Pace it: ' +
-              'let synapses finish before opening more, and lean on serial killing (one live synapse at a time) to stay cool.',
+        reason === 'overrun' ? t('bite.lose.overrun.body') : t('bite.lose.crs.body'),
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 110, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 110, w: 210, h: 46, label: t('bite.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 110,
@@ -1018,7 +1021,7 @@ export default class BiteRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, reason === 'overrun' ? 'Case 2 - nodal overrun on glofitamab. Pace the engagements and try again.' : 'Case 2 - dose-limiting CRS on glofitamab. Fewer synapses at once next time.'),
+      onClick: () => leaveRoom(this, this.launch, reason === 'overrun' ? t('bite.flash.loseOverrun') : t('bite.flash.loseCrs')),
     }).setDepth(62)
   }
 

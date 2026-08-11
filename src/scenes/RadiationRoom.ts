@@ -27,6 +27,7 @@ import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { caseById } from '../data/campaign'
 import { patientTalk } from '../data/patients'
+import { t, type I18nKey } from '../i18n'
 
 // Default case is pancreatic RT; the sarcoma recurrence reuses this room via launch.caseId (deep sarcoma
 // in the surgical bed, so the same abdominal organs-at-risk apply). The bridge sets caseId to complete it.
@@ -210,8 +211,8 @@ export default class RadiationRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM - RADIATION THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'The abdomen drifts as the patient breathes - fire only when the tumor is back in the gate, threading a gap between organs.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, t('radiation.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('radiation.subtitle'), 11, PAL.muted)
 
     this.buildBody()
     this.buildOars()
@@ -222,11 +223,11 @@ export default class RadiationRoom extends Phaser.Scene {
     const vLabel = this.caseId === CASE_ID ? 'Tomas K., 63' : caseById(this.caseId)?.patient ?? ''
     const vPortrait = this.caseId === CASE_ID ? 'portrait_tomas' : patientTalk(this.caseId)?.portrait ?? 'portrait_tomas'
     this.patient = new PatientVitals(this, GAME_W - 232, 64, 216, vLabel, ['fatigue', 'rash'], vPortrait)
-    this.patient.setVital('OAR dose', '0%', 'good')
+    this.patient.setVital(t('radiation.vital.oarDose'), '0%', 'good')
     this.buildHud()
     this.setupInput()
 
-    this.beamTxt = this.add.text(24, 60, 'BEAMS: 0', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(20)
+    this.beamTxt = this.add.text(24, 60, t('radiation.hud.beams', { n: 0 }), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(20)
 
     this.applyBreath()
     this.updateMeters()
@@ -264,7 +265,7 @@ export default class RadiationRoom extends Phaser.Scene {
       const body = this.add.circle(x, y, s.r, s.tint, 0.55).setDepth(4)
       const ring = this.add.circle(x, y, s.r + 4, s.tint, 0).setStrokeStyle(3, PAL.good, 0.5).setDepth(5)
       const lbl = this.add
-        .text(x, y + s.r + 6, s.name.toUpperCase(), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) })
+        .text(x, y + s.r + 6, t(`radiation.oar.${s.key}.name` as I18nKey).toUpperCase(), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) })
         .setOrigin(0.5, 0)
         .setDepth(5)
       this.oars.push({
@@ -288,7 +289,7 @@ export default class RadiationRoom extends Phaser.Scene {
     // hypoxic (radioresistant) core
     this.coreShape = this.add.circle(TX, TY, CR, PAL.tumorLo, 1).setDepth(9)
     this.coreRing = this.add.circle(TX, TY, CR + 3, PAL.tumorLo, 0).setStrokeStyle(2, PAL.muted, 0.7).setDepth(9)
-    this.tumorLabel = label(this, TX, TY - TR - 14, 'TUMOR - drifts with the breath', 9, PAL.muted)
+    this.tumorLabel = label(this, TX, TY - TR - 14, t('radiation.tumorLabel'), 9, PAL.muted)
 
     // fixed planning isocenter: crosshair + gate reticle. The tumor must drift back INTO this ring
     // (end-exhale) for a beam to land dose - that's the gate.
@@ -312,14 +313,14 @@ export default class RadiationRoom extends Phaser.Scene {
   // ---- respiratory-gate panel (left column): the breath waveform + a live IN GATE / OUT OF GATE cue ----
   private buildGatePanel(): void {
     this.add.rectangle(GP_X, GP_Y, GP_W, GP_H, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(15)
-    this.add.text(GP_X + 12, GP_Y + 10, 'RESPIRATORY GATE', { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(16)
+    this.add.text(GP_X + 12, GP_Y + 10, t('radiation.gate.title'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.antigen) }).setDepth(16)
     this.gateStatus = this.add.text(GP_X + 12, GP_Y + 28, '', { fontFamily: FONT, fontSize: '17px', color: css(PAL.good) }).setDepth(16)
-    this.add.text(GP_X + 12, GP_Y + 58, 'breath', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setDepth(16)
-    this.add.text(WAVE_X + WAVE_W, GP_Y + 58, 'inhale ↑  exhale ↓', { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(16)
+    this.add.text(GP_X + 12, GP_Y + 58, t('radiation.gate.breath'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setDepth(16)
+    this.add.text(WAVE_X + WAVE_W, GP_Y + 58, t('radiation.gate.inhaleExhale'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(1, 0).setDepth(16)
     this.gateWaveG = this.add.graphics().setDepth(16)
     this.gateOnTgt = this.add.text(GP_X + 12, GP_Y + 142, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
     this.add
-      .text(GP_X + 12, GP_Y + 164, 'Green band = gate: the tumor is back on the ◉ isocenter. Fire there; off-gate wastes the beam and lets organs drift into it.', {
+      .text(GP_X + 12, GP_Y + 164, t('radiation.gate.help'), {
         fontFamily: FONT,
         fontSize: '10px',
         color: css(PAL.muted),
@@ -332,25 +333,25 @@ export default class RadiationRoom extends Phaser.Scene {
   // ---- right-hand readouts ----
   private buildRightColumn(): void {
     // tumor dose
-    label(this, COLX, 198, 'TUMOR DOSE', 11, PAL.cream, 0)
+    label(this, COLX, 198, t('radiation.readout.tumorDose'), 11, PAL.cream, 0)
     this.tumorTxt = this.add.text(COLX + COLW, 198, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 214, COLW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.tumorFill = this.add.rectangle(COLX, 214, 0, 14, PAL.tumor).setOrigin(0)
 
     // hypoxic core
-    label(this, COLX, 240, 'HYPOXIC CORE', 11, PAL.cream, 0)
-    label(this, COLX + 92, 241, 'radioresistant', 9, PAL.muted, 0)
+    label(this, COLX, 240, t('radiation.readout.hypoxicCore'), 11, PAL.cream, 0)
+    label(this, COLX + 92, 241, t('radiation.readout.radioresistant'), 9, PAL.muted, 0)
     this.coreBarTxt = this.add.text(COLX + COLW, 240, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 254, COLW, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.coreFill = this.add.rectangle(COLX, 254, 0, 12, PAL.tumorLo).setOrigin(0)
 
-    label(this, COLX, 282, 'ORGANS AT RISK - tolerance', 11, PAL.antigen, 0)
+    label(this, COLX, 282, t('radiation.readout.oarHeader'), 11, PAL.antigen, 0)
 
     OAR_SPECS.forEach((s, i) => {
       const y = 300 + i * 30
       const oar = this.oars[i]
-      label(this, COLX, y, s.name, 12, PAL.cream, 0)
-      label(this, COLX + 96, y + 1, s.sub, 9, PAL.muted, 0)
+      label(this, COLX, y, t(`radiation.oar.${s.key}.name` as I18nKey), 12, PAL.cream, 0)
+      label(this, COLX + 96, y + 1, t(`radiation.oar.${s.key}.sub` as I18nKey), 9, PAL.muted, 0)
       oar.barTxt = this.add.text(COLX + COLW, y, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
       this.add.rectangle(COLX, y + 15, COLW, 11, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
       oar.barFill = this.add.rectangle(COLX, y + 15, 0, 11, PAL.good).setOrigin(0)
@@ -359,8 +360,8 @@ export default class RadiationRoom extends Phaser.Scene {
 
     // skin (entrance dose)
     const sy = 390
-    label(this, COLX, sy, 'Skin', 12, PAL.cream, 0)
-    label(this, COLX + 40, sy + 1, 'entrance dose · spread beams', 9, PAL.muted, 0)
+    label(this, COLX, sy, t('radiation.readout.skin'), 12, PAL.cream, 0)
+    label(this, COLX + 40, sy + 1, t('radiation.readout.skinSub'), 9, PAL.muted, 0)
     this.skinTxt = this.add.text(COLX + COLW, sy, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
     this.add.rectangle(COLX, sy + 15, COLW, 11, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.skinFill = this.add.rectangle(COLX, sy + 15, 0, 11, PAL.good).setOrigin(0)
@@ -374,13 +375,13 @@ export default class RadiationRoom extends Phaser.Scene {
       y: GAME_H - 30,
       w: 240,
       h: 44,
-      label: '☢ FIRE BEAM (Space)',
+      label: t('radiation.hud.fire'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => this.fire(),
     }).setDepth(20)
-    label(this, 24, GAME_H - 30, 'Rotate: ◄ ► or A / D (or move the mouse).\nTime the shot to the gate - fire on end-exhale.', 11, PAL.muted, 0)
-    label(this, GAME_W - 24, GAME_H - 30, 'Beams SUM on the tumor; cross it from\nmany angles to spare each organ & the skin.', 11, PAL.muted, 1)
+    label(this, 24, GAME_H - 30, t('radiation.hud.rotateHint'), 11, PAL.muted, 0)
+    label(this, GAME_W - 24, GAME_H - 30, t('radiation.hud.sumHint'), 11, PAL.muted, 1)
   }
 
   private setupInput(): void {
@@ -472,8 +473,8 @@ export default class RadiationRoom extends Phaser.Scene {
     const align = this.alignAt(this.offMag)
     this.gateRing.setStrokeStyle(2.5, gate ? PAL.good : PAL.line, gate ? 1 : 0.45).setScale(gate ? 1.12 : 1)
     if (!this.done) {
-      this.gateStatus.setText(gate ? '◉ IN GATE - fire' : '◯ out of gate').setColor(css(gate ? PAL.good : PAL.warn))
-      this.gateOnTgt.setText(`Tumor on target ${Math.round(align * 100)}%`).setColor(css(align >= 0.99 ? PAL.good : align >= 0.5 ? PAL.warn : PAL.muted))
+      this.gateStatus.setText(gate ? t('radiation.gate.inGate') : t('radiation.gate.outGate')).setColor(css(gate ? PAL.good : PAL.warn))
+      this.gateOnTgt.setText(t('radiation.gate.onTarget', { pct: Math.round(align * 100) })).setColor(css(align >= 0.99 ? PAL.good : align >= 0.5 ? PAL.warn : PAL.muted))
     }
     this.redrawWave(gate)
   }
@@ -605,7 +606,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.drawBeam(dx, dy)
     this.convergeFx(align)
     if (!gate) {
-      this.floatTag(this.tumorShape.x, this.tumorShape.y - TR - 4, 'off-gate - dose wasted', PAL.warn)
+      this.floatTag(this.tumorShape.x, this.tumorShape.y - TR - 4, t('radiation.fx.offGate'), PAL.warn)
     }
     this.updateMeters()
 
@@ -692,7 +693,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.coreRing.setStrokeStyle(3, PAL.warn, 1)
     this.tweens.add({ targets: this.coreRing, scale: { from: 1, to: 2.1 }, alpha: { from: 1, to: 0.2 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     this.coreTag = this.add
-      .text(this.tumorShape.x, this.tumorShape.y + TR + 16, 'hypoxic core - radioresistant', { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
+      .text(this.tumorShape.x, this.tumorShape.y + TR + 16, t('radiation.core.tag'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
       .setOrigin(0.5, 0)
       .setPadding(6, 3, 6, 3)
       .setDepth(12)
@@ -700,7 +701,7 @@ export default class RadiationRoom extends Phaser.Scene {
 
   private revealHypoxia(then: () => void): void {
     const banner = this.add
-      .text(GAME_W / 2, 108, '☢ Hypoxic core - radioresistant: it took the extra dose to clear', {
+      .text(GAME_W / 2, 108, t('radiation.core.banner'), {
         fontFamily: FONT,
         fontSize: '16px',
         color: css(PAL.warn),
@@ -762,11 +763,11 @@ export default class RadiationRoom extends Phaser.Scene {
     this.skinTxt.setText(`${Math.round(sf * 100)}%`)
     this.skinTxt.setColor(css(stone))
 
-    this.beamTxt.setText(`BEAMS: ${this.beamsFired}`)
+    this.beamTxt.setText(t('radiation.hud.beams', { n: this.beamsFired }))
 
     // patient reflects the worst dose-limiting organ
     this.patient.setDistress(worst)
-    this.patient.setVital('OAR dose', `${Math.round(worst * 100)}%`, worst >= 0.85 ? 'bad' : worst >= 0.55 ? 'warn' : 'good')
+    this.patient.setVital(t('radiation.vital.oarDose'), `${Math.round(worst * 100)}%`, worst >= 0.85 ? 'bad' : worst >= 0.55 ? 'warn' : 'good')
     this.patient.setEffect('fatigue', this.beamsFired >= 3, worst >= 0.85 ? 'bad' : 'warn')
     this.patient.setEffect('rash', sf >= 0.5, sf >= 0.85 ? 'bad' : 'warn')
   }
@@ -857,23 +858,13 @@ export default class RadiationRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 680, 360, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -158, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -130, 'Tumor dose delivered - organs spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -158, t('radiation.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -130, t('radiation.win.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -96,
-        `Target dose reached in ${this.beamsFired} beams with the worst organ at ${worst}% of tolerance - you gated each ` +
-          'shot to end-exhale, and the radioresistant hypoxic core took the extra dose to clear.\n\n' +
-          'Real-world grounding: external-beam radiotherapy fires photon beams from a gantry that rotates around the ' +
-          'patient. Each beam deposits entrance AND exit dose along its whole path, so no single beam can cure without ' +
-          'harming healthy tissue. 3D-conformal / IMRT planning crosses many beams from different angles so their dose ' +
-          'SUMS at the tumor (the isocenter) while each organ-at-risk - spinal cord, kidney, bowel - is crossed by only ' +
-          'a few and stays under its tolerance; exceed it and you get dose-limiting toxicity (e.g. cord myelitis). ' +
-          'Abdominal tumors MOVE with breathing, so RESPIRATORY GATING triggers the beam only in a chosen breath phase ' +
-          '(usually end-exhale) - hitting the moving target while the drifting organs stay clear. Treatment is split into ' +
-          'daily FRACTIONS so normal tissue repairs between sessions, and a HYPOXIC core is radioresistant - low oxygen ' +
-          'blunts the DNA damage, so it needs extra dose and clears last.',
+        t('radiation.win.body', { beams: this.beamsFired, worst }),
         { fontFamily: FONT, fontSize: '12.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 620 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
@@ -886,7 +877,7 @@ export default class RadiationRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Radiotherapy: target dose delivered, organs spared (worst ${worst}%). ✓`),
+      onClick: () => leaveRoom(this, this.launch, t('radiation.flashWin', { worst })),
     }).setDepth(62)
   }
 
@@ -898,32 +889,27 @@ export default class RadiationRoom extends Phaser.Scene {
     this.playing = false
     const organ =
       reason === 'cord'
-        ? 'the spinal cord (radiation myelitis)'
+        ? t('radiation.lose.organ.cord')
         : reason === 'kidney'
-          ? 'the kidney'
+          ? t('radiation.lose.organ.kidney')
           : reason === 'bowel'
-            ? 'the bowel (mucosal breakdown)'
-            : 'the skin (confluent moist desquamation)'
+            ? t('radiation.lose.organ.bowel')
+            : t('radiation.lose.organ.skin')
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 624, 284, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -106, 'Dose-limiting toxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
+    const title = this.add.text(0, -106, t('radiation.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -68,
-        reason === 'skin'
-          ? 'You burned the skin - too many beams entered through the same arc. Spread your beams across more angles so ' +
-              'their entrance dose only piles up on the tumor, not on one patch of skin.'
-          : `You exceeded the tolerance of ${organ} - the toxicity that caps the plan. Firing off-gate is the usual culprit: ` +
-              'as the patient breathes IN, the abdominal organs swing into your beam. Wait for the gate (end-exhale), thread ' +
-              'each beam through the gaps, and watch the preview line turn red before it over-doses one.',
+        reason === 'skin' ? t('radiation.lose.skinBody') : t('radiation.lose.organBody', { organ }),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 132, y: GAME_H / 2 + 106, w: 214, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 132, y: GAME_H / 2 + 106, w: 214, h: 46, label: t('radiation.lose.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 132,
       y: GAME_H / 2 + 106,
@@ -932,7 +918,7 @@ export default class RadiationRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Radiotherapy: dose-limiting toxicity - gate the beam and spread the arcs.'),
+      onClick: () => leaveRoom(this, this.launch, t('radiation.flashLose')),
     }).setDepth(62)
   }
 

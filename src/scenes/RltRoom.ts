@@ -23,6 +23,7 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { t, type I18nKey } from '../i18n'
 
 const CASE_ID = 'nen_sstr'
 
@@ -50,7 +51,7 @@ const CELL_CAP = 30 // uncontrolled growth within a cycle = progression (safety 
 
 // ---- treatment cycles: each bigger, more SSTR-negative, faster + starting closer to the line ----
 interface WaveSpec {
-  label: string
+  label: I18nKey
   high: number
   low: number
   neg: number
@@ -63,11 +64,11 @@ interface WaveSpec {
 }
 const WAVES: WaveSpec[] = [
   // Cycle 1 - small, gentle: teaches the loop.
-  { label: 'Primary lesion', high: 8, low: 3, neg: 2, cols: 5, headStart: 0, descentBase: 4, descentAccel: 0.14, budInterval: 6.5, budNegChance: 0.18 },
+  { label: 'rlt.wave.primary', high: 8, low: 3, neg: 2, cols: 5, headStart: 0, descentBase: 4, descentAccel: 0.14, budInterval: 6.5, budNegChance: 0.18 },
   // Cycle 2 - bigger, more resistant, faster.
-  { label: 'Nodal spread', high: 11, low: 5, neg: 3, cols: 6, headStart: 14, descentBase: 5.5, descentAccel: 0.18, budInterval: 5.5, budNegChance: 0.26 },
+  { label: 'rlt.wave.nodal', high: 11, low: 5, neg: 3, cols: 6, headStart: 14, descentBase: 5.5, descentAccel: 0.18, budInterval: 5.5, budNegChance: 0.26 },
   // Cycle 3 - largest, dedifferentiated, presses from the start.
-  { label: 'Dedifferentiated relapse', high: 13, low: 6, neg: 5, cols: 6, headStart: 24, descentBase: 7, descentAccel: 0.22, budInterval: 4.5, budNegChance: 0.36 },
+  { label: 'rlt.wave.relapse', high: 13, low: 6, neg: 5, cols: 6, headStart: 24, descentBase: 7, descentAccel: 0.22, budInterval: 4.5, budNegChance: 0.36 },
 ]
 
 // ---- launcher / ligand ----
@@ -187,14 +188,14 @@ export default class RltRoom extends Phaser.Scene {
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM 5 - RADIOLIGAND THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Three treatment cycles, each a bigger, more resistant lesion. Bank Lu-177 into SSTR+ cells; spare the kidneys.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, t('rlt.header.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('rlt.header.sub'), 11, PAL.muted)
 
     this.buildFieldChrome()
     this.buildLauncher()
     this.buildRightColumn()
-    this.patient = new PatientVitals(this, COLX, 64, COLW, 'Greta V., 58', ['nausea', 'fatigue'], 'portrait_greta')
-    this.patient.setVital('Renal dose', '0%', 'good')
+    this.patient = new PatientVitals(this, COLX, 64, COLW, t('rlt.patient.name'), ['nausea', 'fatigue'], 'portrait_greta')
+    this.patient.setVital(t('rlt.vital.renal'), '0%', 'good')
     this.buildHud()
     this.setupInput()
     this.updateMeters()
@@ -218,11 +219,11 @@ export default class RltRoom extends Phaser.Scene {
     // progression line: cross it and the tumor has progressed
     this.progLine = this.add.rectangle(FX, PROG_Y, FW, 3, PAL.bad, 0.55).setOrigin(0).setDepth(2)
     for (let x = FX + 6; x < FX + FW; x += 26) this.add.rectangle(x, PROG_Y - 4, 12, 2, PAL.bad, 0.35).setOrigin(0).setDepth(2)
-    this.add.text(FX + FW - 6, PROG_Y - 16, 'PROGRESSION LINE', { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(1, 0).setDepth(2)
+    this.add.text(FX + FW - 6, PROG_Y - 16, t('rlt.field.progLine'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(1, 0).setDepth(2)
 
     // cycle counter, top-left of the field
     this.waveTxt = this.add.text(FX + 8, FY + 8, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0, 0).setDepth(6)
-    label(this, FX + 8, FBOT + 4, 'green pips = SSTR+ (bindable) · dim pips = SSTR-low · no pips = SSTR-negative (crossfire only)', 10, PAL.muted, 0)
+    label(this, FX + 8, FBOT + 4, t('rlt.field.legend'), 10, PAL.muted, 0)
   }
 
   // ---- per-cycle cluster ----
@@ -257,7 +258,7 @@ export default class RltRoom extends Phaser.Scene {
       cont.add(pip)
       pips.push(pip)
     }
-    if (kind === 'neg') cont.add(this.add.text(0, CELL_R + 2, 'SSTR–', { fontFamily: FONT, fontSize: '10px', color: css(PAL.warn) }).setOrigin(0.5))
+    if (kind === 'neg') cont.add(this.add.text(0, CELL_R + 2, t('rlt.cell.sstrNeg'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.warn) }).setOrigin(0.5))
     this.tweens.add({ targets: body, scale: body.scale * 1.05, duration: 1100 + Phaser.Math.Between(0, 400), yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     this.cells.push({ kind, x, baseY, sstr, dose: 0, alive: true, cont, body, ring, pips })
   }
@@ -269,7 +270,7 @@ export default class RltRoom extends Phaser.Scene {
     const base = this.add.circle(0, 0, 16, PAL.scrub).setStrokeStyle(2, PAL.cream)
     const barrel = this.add.rectangle(0, -14, 8, 22, PAL.cream).setOrigin(0.5, 1)
     this.launcher.add([base, barrel])
-    label(this, LX, LY + 26, 'Lu-177 launcher', 10, PAL.muted)
+    label(this, LX, LY + 26, t('rlt.launcher.label'), 10, PAL.muted)
   }
 
   private buildRightColumn(): void {
@@ -279,22 +280,22 @@ export default class RltRoom extends Phaser.Scene {
       this.add.rectangle(COLX, y + 15, COLW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
       return this.add.rectangle(COLX, y + 15, 0, 14, color).setOrigin(0)
     }
-    label(this, COLX, 218, 'SSTR+ CLEARED (cycle)', 11, PAL.cream, 0)
+    label(this, COLX, 218, t('rlt.col.clearedLabel'), 11, PAL.cream, 0)
     this.clearedTxt = this.add.text(COLX + COLW, 218, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 234, COLW, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.clearFill = this.add.rectangle(COLX, 234, 0, 12, PAL.good).setOrigin(0)
 
-    this.kidFill = rowBar(260, 'Kidney', 'renal dose limit', PAL.decoyB)
+    this.kidFill = rowBar(260, t('rlt.col.kidney'), t('rlt.col.kidneySub'), PAL.decoyB)
     this.add.rectangle(COLX + COLW - 2, 275, 3, 14, PAL.bad).setOrigin(0) // renal danger cap
-    this.progFill = rowBar(300, 'Progression', 'toward the line', PAL.warn)
-    this.comboTxt = this.add.text(COLX, 342, 'Best β-chain: - ', { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0, 0)
+    this.progFill = rowBar(300, t('rlt.col.progression'), t('rlt.col.progressionSub'), PAL.warn)
+    this.comboTxt = this.add.text(COLX, 342, t('rlt.col.comboNone'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.antigen) }).setOrigin(0, 0)
   }
 
   private buildHud(): void {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setStrokeStyle(1, PAL.line)
-    new Button(this, { x: GAME_W / 2, y: GAME_H - 30, w: 240, h: 44, label: '◎ FIRE (Space / click)', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.fire() }).setDepth(20)
-    label(this, 24, GAME_H - 30, 'Aim at the pointer (or ◄ ►); shots bank off the walls.\nBind SSTR+ cells; crossfire clears the SSTR– ones.', 11, PAL.muted, 0)
-    label(this, GAME_W - 24, GAME_H - 30, 'Missed shots spill to the kidneys.\nClear each cycle before it crosses the line.', 11, PAL.muted, 1)
+    new Button(this, { x: GAME_W / 2, y: GAME_H - 30, w: 240, h: 44, label: t('rlt.btn.fire'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.fire() }).setDepth(20)
+    label(this, 24, GAME_H - 30, t('rlt.hint.left'), 11, PAL.muted, 0)
+    label(this, GAME_W - 24, GAME_H - 30, t('rlt.hint.right'), 11, PAL.muted, 1)
   }
 
   private setupInput(): void {
@@ -379,7 +380,7 @@ export default class RltRoom extends Phaser.Scene {
       this.spawnCell(kind, nx, nbaseY)
       const nc = this.cells[this.cells.length - 1]
       this.tweens.add({ targets: nc.cont, scale: { from: 0, to: 1 }, duration: 260, ease: 'Back.out' })
-      this.flash(nx, sy - CELL_R - 6, 'clone buds', PAL.warn)
+      this.flash(nx, sy - CELL_R - 6, t('rlt.fx.cloneBuds'), PAL.warn)
       return
     }
   }
@@ -556,14 +557,14 @@ export default class RltRoom extends Phaser.Scene {
   private comboBanner(n: number, x: number, y: number): void {
     Audio.sfx('confirm')
     this.cameras.main.shake(120, 0.003 + Math.min(n, 6) * 0.0008)
-    const t = this.add
-      .text(x, y - 30, `β CROSSFIRE CHAIN ×${n}`, { fontFamily: FONT, fontSize: '16px', color: css(PAL.antigen), backgroundColor: css(PAL.ink) })
+    const txt = this.add
+      .text(x, y - 30, t('rlt.fx.comboChain', { n }), { fontFamily: FONT, fontSize: '16px', color: css(PAL.antigen), backgroundColor: css(PAL.ink) })
       .setOrigin(0.5)
       .setPadding(6, 3, 6, 3)
       .setDepth(30)
       .setScale(0.6)
-    this.tweens.add({ targets: t, scale: 1, y: y - 46, duration: 260, ease: 'Back.out' })
-    this.time.delayedCall(900, () => this.tweens.add({ targets: t, alpha: 0, duration: 300, onComplete: () => t.destroy() }))
+    this.tweens.add({ targets: txt, scale: 1, y: y - 46, duration: 260, ease: 'Back.out' })
+    this.time.delayedCall(900, () => this.tweens.add({ targets: txt, alpha: 0, duration: 300, onComplete: () => txt.destroy() }))
   }
 
   private addKidney(amount: number, x: number, y: number): void {
@@ -571,7 +572,7 @@ export default class RltRoom extends Phaser.Scene {
     this.kidney = Math.min(KIDNEY_LIMIT, this.kidney + amount)
     if (amount >= KIDNEY_MISS) {
       if (this.kidney >= 60) Audio.sfx('alarm')
-      this.flash(x, y - 12, `renal +${amount.toFixed(0)}`, PAL.bad)
+      this.flash(x, y - 12, t('rlt.fx.renalSpill', { n: amount.toFixed(0) }), PAL.bad)
     }
     if (this.kidney >= KIDNEY_LIMIT && !this.done) this.fail('renal')
   }
@@ -603,7 +604,7 @@ export default class RltRoom extends Phaser.Scene {
     this.resolving = false
     this.buildCluster()
     this.playing = true
-    this.banner(`CYCLE ${n + 1} / ${WAVES.length} - ${this.spec.label}`, PAL.scrub)
+    this.banner(t('rlt.cycleLine', { n: n + 1, total: WAVES.length, label: t(this.spec.label) }), PAL.scrub)
     this.updateMeters()
   }
 
@@ -635,16 +636,16 @@ export default class RltRoom extends Phaser.Scene {
     const next = this.waveIdx + 2
     const nextSpec = WAVES[this.waveIdx + 1]
     const cont = this.add.container(GAME_W / 2, 214).setDepth(40).setAlpha(0)
-    const t1 = this.add.text(0, -30, `CYCLE ${next} - NEXT LESION`, { fontFamily: FONT, fontSize: '24px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const t2 = this.add.text(0, 2, nextSpec.label, { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setOrigin(0.5)
+    const t1 = this.add.text(0, -30, t('rlt.trans.cycleNext', { n: next }), { fontFamily: FONT, fontSize: '24px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const t2 = this.add.text(0, 2, t(nextSpec.label), { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setOrigin(0.5)
     const t3 = this.add
-      .text(0, 30, escaped > 0 ? `${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped this cycle` : 'lesion cleared - no clones escaped', {
+      .text(0, 30, escaped > 0 ? (escaped === 1 ? t('rlt.trans.escapedOne', { n: escaped }) : t('rlt.trans.escapedMany', { n: escaped })) : t('rlt.trans.noEscape'), {
         fontFamily: FONT,
         fontSize: '12px',
         color: css(escaped > 0 ? PAL.warn : PAL.good),
       })
       .setOrigin(0.5)
-    const t4 = this.add.text(0, 50, '~8-week gap - kidneys partly recover', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const t4 = this.add.text(0, 50, t('rlt.trans.gap'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setOrigin(0.5)
     cont.add([t1, t2, t3, t4])
     this.tweens.add({ targets: cont, alpha: 1, duration: 300 })
     this.time.delayedCall(1600, () => this.tweens.add({ targets: cont, alpha: 0, duration: 300, onComplete: () => { cont.destroy(); then() } }))
@@ -670,8 +671,8 @@ export default class RltRoom extends Phaser.Scene {
     const cleared = this.clearedTargets
     const remaining = this.liveTargets()
     const denom = Math.max(1, cleared + remaining)
-    this.waveTxt.setText(this.waveIdx < 0 ? '' : `CYCLE ${this.waveIdx + 1} / ${WAVES.length} - ${this.spec.label}`)
-    this.clearedTxt.setText(`${cleared} · ${remaining} left`)
+    this.waveTxt.setText(this.waveIdx < 0 ? '' : t('rlt.cycleLine', { n: this.waveIdx + 1, total: WAVES.length, label: t(this.spec.label) }))
+    this.clearedTxt.setText(t('rlt.col.clearedCount', { cleared, remaining }))
     this.clearFill.width = (cleared / denom) * COLW
 
     this.kidFill.width = (this.kidney / KIDNEY_LIMIT) * COLW
@@ -681,10 +682,10 @@ export default class RltRoom extends Phaser.Scene {
     this.progFill.setFillStyle(this.progression >= 0.8 ? PAL.bad : this.progression >= 0.55 ? PAL.warn : PAL.good)
     this.progLine.setFillStyle(PAL.bad, 0.35 + this.progression * 0.5)
 
-    this.comboTxt.setText(this.bestCombo >= 2 ? `Best β-chain: ×${this.bestCombo}` : 'Best β-chain: - ')
+    this.comboTxt.setText(this.bestCombo >= 2 ? t('rlt.col.comboVal', { n: this.bestCombo }) : t('rlt.col.comboNone'))
 
     this.patient.setDistress(this.kidney / 100)
-    this.patient.setVital('Renal dose', `${Math.round(this.kidney)}%`, this.kidney >= 85 ? 'bad' : this.kidney >= 55 ? 'warn' : 'good')
+    this.patient.setVital(t('rlt.vital.renal'), `${Math.round(this.kidney)}%`, this.kidney >= 85 ? 'bad' : this.kidney >= 55 ? 'warn' : 'good')
     this.patient.setEffect('fatigue', this.kidney >= 40, this.kidney >= 85 ? 'bad' : 'warn')
     this.patient.setEffect('nausea', this.kidney >= 65, 'warn')
   }
@@ -697,7 +698,7 @@ export default class RltRoom extends Phaser.Scene {
       return
     }
     const banner = this.add
-      .text(GAME_W / 2, 108, '⚠ SSTR-negative clones escaped - the ligand never bound them', { fontFamily: FONT, fontSize: '16px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
+      .text(GAME_W / 2, 108, t('rlt.reveal.banner'), { fontFamily: FONT, fontSize: '16px', color: css(PAL.warn), backgroundColor: css(PAL.ink) })
       .setOrigin(0.5)
       .setPadding(9, 5, 9, 5)
       .setDepth(46)
@@ -732,21 +733,20 @@ export default class RltRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 664, 372, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -158, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -130, 'Partial response - kidneys spared', { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -158, t('rlt.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -130, t('rlt.win.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const escapedMsg =
+      escaped > 0 ? (escaped === 1 ? t('rlt.win.escaped.one', { n: escaped }) : t('rlt.win.escaped.many', { n: escaped })) : t('rlt.win.escaped.none')
+    const comboMsg = this.bestCombo >= 3 ? t('rlt.win.combo', { n: this.bestCombo }) : ''
     const body = this.add
       .text(
         0,
         -96,
-        `Over ${WAVES.length} treatment cycles you ablated the SSTR-expressing tumor with a renal dose of ${Math.round(this.kidney)}/${KIDNEY_LIMIT}` +
-          `${escaped > 0 ? `; ${escaped} SSTR-negative clone${escaped === 1 ? '' : 's'} escaped the crossfire across the cycles.` : ' - and beta-crossfire cleared the SSTR-negative clones too.'}` +
-          `${this.bestCombo >= 3 ? ` Best beta-chain: ×${this.bestCombo}.` : ''}\n\n` +
-          'Real-world grounding: Lu-177-DOTATATE binds somatostatin receptor 2 (SSTR2) on neuroendocrine tumors; its ' +
-          'beta particles have a short tissue range, so an ablated cell cross-fires its neighbors - including receptor-negative ' +
-          'clones the ligand cannot target. PRRT is given as a fixed course of cycles (~4, eight weeks apart); the kidneys are ' +
-          'the dose-limiting organ, protected in the clinic by a co-infused amino-acid solution (lysine/arginine) that blocks ' +
-          'tubular reabsorption. Loss of SSTR expression (downregulation / dedifferentiation) is a real route to resistance - ' +
-          'later cycles harbour more receptor-negative clones.',
+        t('rlt.win.lead', { cycles: WAVES.length, renal: Math.round(this.kidney), limit: KIDNEY_LIMIT }) +
+          escapedMsg +
+          comboMsg +
+          '\n\n' +
+          t('rlt.win.grounding'),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -759,7 +759,7 @@ export default class RltRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 5: RLT partial response over ${WAVES.length} cycles - kidneys spared (renal ${Math.round(this.kidney)}%). ✓`),
+      onClick: () => leaveRoom(this, this.launch, t('rlt.leave.win', { cycles: WAVES.length, renal: Math.round(this.kidney) })),
     }).setDepth(52)
   }
 
@@ -775,24 +775,18 @@ export default class RltRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 604, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -108, renal ? 'Renal dose limit exceeded' : `Tumor progression - cycle ${cycle}`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -108, renal ? t('rlt.fail.renalTitle') : t('rlt.fail.progTitle', { cycle }), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -70,
-        renal
-          ? 'Too much unbound activity reached the kidneys - the dose-limiting organ in RLT. They recover only partly between ' +
-              'cycles, so dose carries over. Aim your shots so the ligand binds SSTR+ cells (misses spill renally, and each ' +
-              'weak SSTR-low bind spills a little), bank off the walls to reach cover, and lean on crossfire to spend fewer shots.'
-          : `The lesion in cycle ${cycle} crossed the progression line before you cleared it. Later cycles are bigger and descend ` +
-              'sooner, so clear cells faster: chain your ablations so one shot triggers a beta-crossfire cascade, cut down misses, ' +
-              'and prioritize the lowest cells - they reach the line first.',
+        renal ? t('rlt.fail.renalBody') : t('rlt.fail.progBody', { cycle }),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 544 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(52)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: t('rlt.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(52)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 108,
@@ -801,7 +795,7 @@ export default class RltRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, renal ? 'Case 5: RLT - renal dose limit exceeded. Spare the kidneys and try again.' : `Case 5: RLT - tumor progressed in cycle ${cycle}. Clear faster and try again.`),
+      onClick: () => leaveRoom(this, this.launch, renal ? t('rlt.leave.renal') : t('rlt.leave.progression', { cycle })),
     }).setDepth(52)
   }
 
@@ -863,14 +857,14 @@ export default class RltRoom extends Phaser.Scene {
 
   // ---- fx helpers ----
   private banner(text: string, color: number): void {
-    const t = this.add
+    const txt = this.add
       .text(GAME_W / 2, 118, text, { fontFamily: FONT, fontSize: '18px', color: css(color), align: 'center', backgroundColor: css(PAL.ink) })
       .setOrigin(0.5)
       .setPadding(8, 4, 8, 4)
       .setDepth(45)
       .setAlpha(0)
-    this.tweens.add({ targets: t, alpha: 1, y: 110, duration: 200 })
-    this.time.delayedCall(1400, () => this.tweens.add({ targets: t, alpha: 0, duration: 400, onComplete: () => t.destroy() }))
+    this.tweens.add({ targets: txt, alpha: 1, y: 110, duration: 200 })
+    this.time.delayedCall(1400, () => this.tweens.add({ targets: txt, alpha: 0, duration: 400, onComplete: () => txt.destroy() }))
   }
 
   private spark(x: number, y: number, color: number): void {
@@ -879,7 +873,7 @@ export default class RltRoom extends Phaser.Scene {
   }
 
   private flash(x: number, y: number, text: string, color: number): void {
-    const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '12px', color: css(color) }).setOrigin(0.5).setDepth(45)
-    this.tweens.add({ targets: t, y: y - 20, alpha: 0, duration: 700, onComplete: () => t.destroy() })
+    const txt = this.add.text(x, y, text, { fontFamily: FONT, fontSize: '12px', color: css(color) }).setOrigin(0.5).setDepth(45)
+    this.tweens.add({ targets: txt, y: y - 20, alpha: 0, duration: 700, onComplete: () => txt.destroy() })
   }
 }

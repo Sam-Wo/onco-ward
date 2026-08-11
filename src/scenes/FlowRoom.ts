@@ -20,6 +20,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { isPractice, leaveRoom, exitLabel, type LaunchData } from '../systems/practice'
 import { State } from '../state/GameState'
+import { t } from '../i18n'
 
 // ---- plot geometry (left) + info panel (right) --------------------------------------------------
 const PLOT = { x: 72, y: 120, w: 372, h: 340 }
@@ -100,8 +101,8 @@ export default class FlowRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     // header
-    label(this, GAME_W / 2, 30, 'FLOW CYTOMETRY - CD19 GATING (B-ALL DIAGNOSTIC)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 52, 'Draw a gate around a cell population, then confirm. Two plots confirm the blasts are CD19+.', 12, PAL.muted)
+    label(this, GAME_W / 2, 30, t('flow.header.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 52, t('flow.header.sub'), 12, PAL.muted)
 
     // persistent quit (top-left)
     new Button(this, {
@@ -136,8 +137,8 @@ export default class FlowRoom extends Phaser.Scene {
       g.lineBetween(PLOT.x, gy, PLOT.x + PLOT.w, gy)
     }
     // axis ends
-    label(this, PLOT.x + 4, PLOT.y + PLOT.h + 6, 'low', 10, PAL.muted, 0)
-    label(this, PLOT.x + PLOT.w - 4, PLOT.y + PLOT.h + 6, 'high', 10, PAL.muted, 1)
+    label(this, PLOT.x + 4, PLOT.y + PLOT.h + 6, t('flow.axis.low'), 10, PAL.muted, 0)
+    label(this, PLOT.x + PLOT.w - 4, PLOT.y + PLOT.h + 6, t('flow.axis.high'), 10, PAL.muted, 1)
     this.axisX = this.add.text(PLOT.x + PLOT.w / 2, PLOT.y + PLOT.h + 20, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
     this.axisY = this.add.text(PLOT.x - 30, PLOT.y + PLOT.h / 2, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setAngle(-90)
 
@@ -245,7 +246,7 @@ export default class FlowRoom extends Phaser.Scene {
       y: PLOT.y + PLOT.h - 22,
       w: 240,
       h: 42,
-      label: 'Confirm gate',
+      label: t('flow.confirm'),
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.confirm(),
@@ -256,26 +257,26 @@ export default class FlowRoom extends Phaser.Scene {
   // set all per-step text/legend/axes
   private refreshStepUi(): void {
     if (this.step === 1) {
-      this.axisX.setText('FSC-A  (cell size)')
-      this.axisY.setText('SSC-A  (granularity)')
-      this.stepBadge.setText('STEP 1 OF 2  -  SCATTER')
-      this.stepTitle.setText('Gate the blast population')
-      this.instr.setText('Leukemic blasts are larger than mature lymphocytes, so they sit at higher FSC as a distinct magenta cluster. Click-drag a box around them; only gated events go to the CD19/CD10 plot.')
+      this.axisX.setText(t('flow.axis.fsc'))
+      this.axisY.setText(t('flow.axis.ssc'))
+      this.stepBadge.setText(t('flow.step1.badge'))
+      this.stepTitle.setText(t('flow.step1.title'))
+      this.instr.setText(t('flow.step1.instr'))
       this.setLegend([
-        [PAL.tumor, 'Leukemic blasts  (target)'],
-        [PAL.scrub, 'Mature lymphocytes'],
-        [PAL.muted, 'Debris'],
+        [PAL.tumor, t('flow.legend.blast')],
+        [PAL.scrub, t('flow.legend.lymph')],
+        [PAL.muted, t('flow.legend.debris')],
       ])
     } else {
-      this.axisX.setText('CD19  (B-lineage)')
-      this.axisY.setText('CD10  (CALLA)')
-      this.stepBadge.setText('STEP 2 OF 2  -  IMMUNOPHENOTYPE')
-      this.stepTitle.setText('Gate the CD19+ CD10+ blasts')
-      this.instr.setText('The gated events re-plot on CD19 vs CD10. B-lymphoblasts are CD19+ CD10+ (upper-right quadrant). Gate that cluster; leave the CD10-negative normal cells out.')
+      this.axisX.setText(t('flow.axis.cd19'))
+      this.axisY.setText(t('flow.axis.cd10'))
+      this.stepBadge.setText(t('flow.step2.badge'))
+      this.stepTitle.setText(t('flow.step2.title'))
+      this.instr.setText(t('flow.step2.instr'))
       this.setLegend([
-        [PAL.tumor, 'CD19+ CD10+ blasts  (upper-right)'],
-        [PAL.scrub, 'Normal lymphocytes  (other quadrants)'],
-        [PAL.muted, 'Debris'],
+        [PAL.tumor, t('flow.legend.blast2')],
+        [PAL.scrub, t('flow.legend.normal')],
+        [PAL.muted, t('flow.legend.debris')],
       ])
     }
     this.hint.setText('')
@@ -366,32 +367,32 @@ export default class FlowRoom extends Phaser.Scene {
 
   private updateReadout(): void {
     if (!this.gate) {
-      this.readoutMain.setText('Draw a gate to begin')
-      this.readoutSub.setText('click-drag a box on the plot')
+      this.readoutMain.setText(t('flow.readout.empty.main'))
+      this.readoutSub.setText(t('flow.readout.empty.sub'))
       return
     }
-    const t = this.tally(this.gate)
+    const res = this.tally(this.gate)
     if (this.step === 1) {
-      this.readoutMain.setText(`events in gate: ${t.inGate}`)
-      this.readoutSub.setText(`${Math.round(t.recovery * 100)}% of blasts  ·  ${Math.round(t.purity * 100)}% pure`)
+      this.readoutMain.setText(t('flow.readout.step1.main', { n: res.inGate }))
+      this.readoutSub.setText(t('flow.readout.step1.sub', { rec: Math.round(res.recovery * 100), pur: Math.round(res.purity * 100) }))
     } else {
-      this.readoutMain.setText(`CD19+ B-lymphoblasts: ${Math.round(t.purity * 100)}%`)
-      this.readoutSub.setText(`${t.inGate} events gated  ·  ${Math.round(t.recovery * 100)}% of blasts recovered`)
+      this.readoutMain.setText(t('flow.readout.step2.main', { pct: Math.round(res.purity * 100) }))
+      this.readoutSub.setText(t('flow.readout.step2.sub', { n: res.inGate, rec: Math.round(res.recovery * 100) }))
     }
   }
 
   // ================================================================ confirm / evaluate
   private confirm(): void {
     if (!this.playing || this.done || !this.gate) return
-    const t = this.tally(this.gate)
+    const res = this.tally(this.gate)
 
     // shared quality gate: too tight (misses blasts) or too loose (grabs normals)
-    if (t.recovery < MIN_RECOVERY) {
-      this.badGate('Gate is too tight - it is clipping blasts (recovery ' + Math.round(t.recovery * 100) + '%). Widen it to enclose the whole cluster.')
+    if (res.recovery < MIN_RECOVERY) {
+      this.badGate(t('flow.hint.tooTight', { pct: Math.round(res.recovery * 100) }))
       return
     }
-    if (t.purity < MIN_PURITY) {
-      this.badGate('Gate is too loose - it is grabbing ' + (this.step === 1 ? 'normal lymphocytes' : 'CD10-negative normal cells') + ' (purity ' + Math.round(t.purity * 100) + '%). Tighten onto the blasts.')
+    if (res.purity < MIN_PURITY) {
+      this.badGate(t('flow.hint.tooLoose', { what: this.step === 1 ? t('flow.hint.tooLoose.lymph') : t('flow.hint.tooLoose.cd10'), pct: Math.round(res.purity * 100) }))
       return
     }
 
@@ -444,7 +445,7 @@ export default class FlowRoom extends Phaser.Scene {
     this.confirmBtn.setDisabled(true)
     this.drawCrosshair()
     this.refreshStepUi()
-    this.banner('STEP 2 - Confirm CD19+ CD10+ on the gated cells', PAL.tumor)
+    this.banner(t('flow.banner.step2'), PAL.tumor)
   }
 
   // quadrant crosshair + quadrant labels for the CD19/CD10 plot
@@ -456,8 +457,8 @@ export default class FlowRoom extends Phaser.Scene {
     g.lineStyle(1.5, PAL.line, 0.8)
     g.lineBetween(cx, PLOT.y, cx, PLOT.y + PLOT.h)
     g.lineBetween(PLOT.x, cy, PLOT.x + PLOT.w, cy)
-    label(this, this.px(0.75), this.py(0.96), 'CD19+ CD10+', 10, PAL.tumor).setDepth(3)
-    label(this, this.px(0.25), this.py(0.04), 'CD19- CD10-', 10, PAL.muted).setDepth(3)
+    label(this, this.px(0.75), this.py(0.96), t('flow.quad.pp'), 10, PAL.tumor).setDepth(3)
+    label(this, this.px(0.25), this.py(0.04), t('flow.quad.nn'), 10, PAL.muted).setDepth(3)
   }
 
   // ================================================================ intro
@@ -473,14 +474,14 @@ export default class FlowRoom extends Phaser.Scene {
     const left = cx - cw / 2 + 30
     const top = cy - ch / 2 + 26
     objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.line).setDepth(D + 1))
-    objs.push(this.add.text(left, top, 'DIAGNOSTIC', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(D + 1))
-    objs.push(this.add.text(left, top + 18, 'Flow Cytometry - CD19 Gating', { fontFamily: FONT, fontSize: '23px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(D + 1))
+    objs.push(this.add.text(left, top, t('flow.intro.tag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(D + 1))
+    objs.push(this.add.text(left, top + 18, t('flow.intro.title'), { fontFamily: FONT, fontSize: '23px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(D + 1))
     objs.push(this.add.rectangle(left, top + 54, 130, 2, PAL.scrub).setOrigin(0).setDepth(D + 1))
 
     const rows: Array<[string, string]> = [
-      ['WHY', 'CAR-T is engineered against ONE antigen. Before you build it you must prove the blasts actually carry that antigen - here, CD19.'],
-      ['DO', 'On each dot-plot, click-drag a box (a gate) around the target cell cluster and confirm. Gate the blasts, then gate the CD19+ CD10+ cells among them.'],
-      ['GOAL', 'Capture the blasts cleanly on both plots - most of them in, few normal cells inside - to confirm the leukemia is CD19-positive.'],
+      [t('flow.intro.why.label'), t('flow.intro.why.body')],
+      [t('flow.intro.do.label'), t('flow.intro.do.body')],
+      [t('flow.intro.goal.label'), t('flow.intro.goal.body')],
     ]
     let ry = top + 74
     for (const [lab, body] of rows) {
@@ -495,7 +496,7 @@ export default class FlowRoom extends Phaser.Scene {
       y: cy + ch / 2 - 32,
       w: 152,
       h: 40,
-      label: 'Begin',
+      label: t('flow.intro.begin'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => {
@@ -509,7 +510,7 @@ export default class FlowRoom extends Phaser.Scene {
 
   private start(): void {
     this.playing = true
-    this.banner('STEP 1 - Gate the blasts on FSC / SSC', PAL.tumor)
+    this.banner(t('flow.banner.step1'), PAL.tumor)
   }
 
   // ================================================================ loop
@@ -537,8 +538,8 @@ export default class FlowRoom extends Phaser.Scene {
     g.fillRect(r.x, r.y, r.w, r.h)
     this.dashRect(g, r, 9, 6, PAL.cream, 0.95, (time * 0.05) % 15)
 
-    const t = this.tally(r)
-    this.gateTag.setText(`${t.inGate} events`).setPosition(r.x + 2, r.y - 3).setVisible(true)
+    const res = this.tally(r)
+    this.gateTag.setText(t('flow.gate.tag', { n: res.inGate })).setPosition(r.x + 2, r.y - 3).setVisible(true)
   }
 
   // marching-ants dashed rectangle
@@ -588,24 +589,14 @@ export default class FlowRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(600).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(601)
     const bg = this.add.rectangle(0, 0, 660, 320, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -132, 'DIAGNOSTIC RESULT', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -104, 'CD19-positive B-ALL confirmed', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -132, t('flow.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -104, t('flow.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
-      .text(
-        0,
-        -68,
-        'CD19 is on every blast - anti-CD19 CAR-T is on target.\n\n' +
-          'You gated the blasts on FSC/SSC, then showed the gated cells are CD19+ CD10+ B-lymphoblasts. A single ' +
-          'antigen shared by the whole leukemic population is exactly what a CAR-T product needs: the receptor will ' +
-          'recognise CD19 on all of them.\n\n' +
-          'Real-world grounding: flow-cytometric immunophenotyping is how B-ALL is diagnosed and how CD19 (and CD10, ' +
-          'CD22) expression is confirmed before CD19-directed therapy such as blinatumomab or tisagenlecleucel.',
-        { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 596 }, lineSpacing: 5 },
-      )
+      .text(0, -68, t('flow.win.body'), { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 596 }, lineSpacing: 5 })
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 132, w: 220, h: 44, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 132, w: 220, h: 44, label: t('flow.win.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 132,
@@ -614,7 +605,7 @@ export default class FlowRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Flow cytometry: blasts confirmed CD19-positive - CAR-T is on target. ✓'),
+      onClick: () => leaveRoom(this, this.launch, t('flow.leave.summary')),
     }).setDepth(602)
   }
 

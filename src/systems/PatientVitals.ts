@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT } from '../config'
+import { t, type I18nKey } from '../i18n'
 
 // Reusable patient panel - puts a face on the treatment so toxicity reads as human cost, not a bare
 // meter (design direction: patient-centered toxicity). Each minigame drives it:
@@ -11,13 +12,14 @@ import { PAL, css, FONT } from '../config'
 
 export type AdverseEffect = 'fever' | 'chills' | 'nausea' | 'hairloss' | 'fatigue' | 'rash'
 
-const EFFECT_LABEL: Record<AdverseEffect, string> = {
-  fever: 'Fever',
-  chills: 'Chills',
-  nausea: 'Nausea',
-  hairloss: 'Hair loss',
-  fatigue: 'Fatigue',
-  rash: 'Rash',
+// i18n keys per effect (resolved with t() at render time, so the current locale is honoured)
+const EFFECT_KEY: Record<AdverseEffect, I18nKey> = {
+  fever: 'vitals.fever',
+  chills: 'vitals.chills',
+  nausea: 'vitals.nausea',
+  hairloss: 'vitals.hairloss',
+  fatigue: 'vitals.fatigue',
+  rash: 'vitals.rash',
 }
 
 const SKIN_CALM = 0xcaa07a
@@ -89,7 +91,7 @@ export class PatientVitals {
     s.add.rectangle(x, y, w, this.h, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(20)
     // header row (kept clear of the face below)
     s.add.text(x + 12, y + 10, name, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream) }).setDepth(21)
-    s.add.text(x + 12, y + 27, 'PATIENT', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
+    s.add.text(x + 12, y + 27, t('vitals.patient'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
 
     // face slot: a framed photo in the lower-left, well below the header
     this.fw = 58
@@ -130,7 +132,7 @@ export class PatientVitals {
     const cyp = y + this.h - 18
     for (const e of effects) {
       const dot = s.add.circle(cxp + 5, cyp + 6, 4, PAL.line).setDepth(21)
-      const txt = s.add.text(cxp + 14, cyp, EFFECT_LABEL[e], { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(21)
+      const txt = s.add.text(cxp + 14, cyp, t(EFFECT_KEY[e]), { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(21)
       this.chips.push({ effect: e, dot, txt, on: false })
       cxp += 14 + txt.width + 12
     }

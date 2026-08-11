@@ -8,6 +8,7 @@ import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/pr
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { Dialog, DialogLine } from '../systems/dialog'
+import { t } from '../i18n'
 
 // Dana's two-act arc (the antibody, then the HER2-low relapse) resolves here with a human beat before
 // the clinical notes. Honest register - a durable response she stays watchful over, not a flat cure -
@@ -95,8 +96,8 @@ export default class AdcRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 - ANTIBODY-DRUG CONJUGATE', 18, PAL.scrub)
-    label(this, GAME_W / 2, 48, 'T-DXd: bind HER2-high cells, then release the payload - the splash hits HER2-low neighbors.', 12, PAL.muted)
+    label(this, GAME_W / 2, 26, t('adc.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 48, t('adc.subtitle'), 12, PAL.muted)
 
     this.buildMeter()
     this.buildCluster()
@@ -120,7 +121,7 @@ export default class AdcRoom extends Phaser.Scene {
     this.meterFill = this.add.rectangle(x, y, 0, 14, PAL.good).setOrigin(0)
     this.counter = this.add.text(x, y + 20, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) }).setOrigin(0, 0)
     this.add
-      .text(GAME_W / 2, y + 40, 'Bright cells = HER2-high (bindable) · dim cells = HER2-low (only the payload splash reaches them)', {
+      .text(GAME_W / 2, y + 40, t('adc.legend'), {
         fontFamily: FONT,
         fontSize: '12px',
         color: css(PAL.muted),
@@ -132,7 +133,7 @@ export default class AdcRoom extends Phaser.Scene {
   private updateHud(): void {
     const w = GAME_W - 80
     this.meterFill.width = w * (this.killed / this.total)
-    this.counter.setText(`Cleared ${this.killed}/${this.total}   ·   ADC bound & armed: ${this.boundCount}   ·   response at ${this.target}`)
+    this.counter.setText(t('adc.hud.counter', { killed: this.killed, total: this.total, bound: this.boundCount, target: this.target }))
   }
 
   // ---- Heterogeneous cluster: checkerboard of HER2-high / HER2-low so every low sits next to a high ----
@@ -190,8 +191,8 @@ export default class AdcRoom extends Phaser.Scene {
   // ---- ADC tray ----
   private buildTray(): void {
     const y = GAME_H - 44
-    label(this, 84, y - 34, 'T-DXd', 13, PAL.antibody)
-    label(this, 84, y - 18, 'drag →', 12, PAL.muted)
+    label(this, 84, y - 34, t('adc.tray.drug'), 13, PAL.antibody)
+    label(this, 84, y - 18, t('adc.tray.drag'), 12, PAL.muted)
     for (let k = 0; k < 4; k++) {
       const x = 140 + k * 46
       this.tokenHome.push({ x, y })
@@ -224,7 +225,7 @@ export default class AdcRoom extends Phaser.Scene {
       y: GAME_H - 44,
       w: 260,
       h: 52,
-      label: 'Release payload',
+      label: t('adc.btn.release'),
       color: PAL.bad,
       textColor: PAL.cream,
       disabled: true,
@@ -246,7 +247,7 @@ export default class AdcRoom extends Phaser.Scene {
       'dock',
     )
     this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
-    label(this, GAME_W / 2, GAME_H - 12, 'Mouse: drag ADC   ·   Keyboard: ◄ ► rotate · ▲ thrust · dock onto a HER2-high cell · Enter release payload', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 12, t('adc.controls'), 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
@@ -280,19 +281,19 @@ export default class AdcRoom extends Phaser.Scene {
     const cell = pip.cell
     if (pip.type === 'her2' && cell.her2 === 'high' && !pip.bound) {
       this.bind(pip)
-      this.flashText(pip.x, pip.y - 24, 'ADC bound ✓', PAL.good)
+      this.flashText(pip.x, pip.y - 24, t('adc.flash.bound'), PAL.good)
       return true
     }
     if (pip.type === 'her2' && cell.her2 === 'low') {
-      this.flashText(cell.x, cell.y - 30, 'too little HER2 to bind', PAL.warn)
+      this.flashText(cell.x, cell.y - 30, t('adc.flash.tooLittle'), PAL.warn)
       this.tweens.add({ targets: pip.sprite, x: pip.x + 3, duration: 40, yoyo: true, repeat: 3 })
       return false
     }
     if (pip.bound) {
-      this.flashText(pip.x, pip.y - 24, 'already bound', PAL.muted)
+      this.flashText(pip.x, pip.y - 24, t('adc.flash.already'), PAL.muted)
       return false
     }
-    this.flashText(pip.x, pip.y - 24, '✗ not HER2', PAL.warn)
+    this.flashText(pip.x, pip.y - 24, t('adc.flash.notHer2'), PAL.warn)
     this.tweens.add({ targets: pip.sprite, x: pip.x + 4, duration: 40, yoyo: true, repeat: 3 })
     return false
   }
@@ -337,7 +338,7 @@ export default class AdcRoom extends Phaser.Scene {
 
   private burst(cell: Cell): void {
     if (!cell.alive) return
-    this.flashText(cell.x, cell.y - 30, 'payload released', PAL.bad)
+    this.flashText(cell.x, cell.y - 30, t('adc.flash.released'), PAL.bad)
     // expanding cytotoxic splash - slow enough to see it sweep out over the neighbors
     const ring = this.add.circle(cell.x, cell.y, 4).setStrokeStyle(3, PAL.bad, 0.9).setDepth(6)
     this.tweens.add({ targets: ring, radius: BYSTANDER_R, alpha: 0, duration: 950, ease: 'Cubic.out', onComplete: () => ring.destroy() })
@@ -362,7 +363,7 @@ export default class AdcRoom extends Phaser.Scene {
         // wait for the splash to visibly reach the neighbor before it dies (sequenced, not simultaneous)
         this.time.delayedCall(700, () => {
           if (other.alive) {
-            this.flashText(other.x, other.y - 26, 'bystander ✓', PAL.bad)
+            this.flashText(other.x, other.y - 26, t('adc.flash.bystander'), PAL.bad)
             this.killCell(other, 'bystander')
           }
         })
@@ -397,18 +398,15 @@ export default class AdcRoom extends Phaser.Scene {
     const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 620, 320, PAL.panel).setStrokeStyle(2, PAL.warn)
-    const tag = this.add.text(0, -140, 'RESISTANCE', { fontFamily: FONT, fontSize: '13px', color: css(PAL.warn) }).setOrigin(0.5)
-    const title = this.add.text(0, -112, 'HER2 heterogeneity & target loss', { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
+    const tag = this.add.text(0, -140, t('adc.intro.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.warn) }).setOrigin(0.5)
+    const title = this.add.text(0, -112, t('adc.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
     const fresh = State.unlockCodex('antigen_heterogeneity')
     const body = this.add
       .text(
         0,
         -78,
-        `Trastuzumab cleared the HER2-high bulk - but ${patient.name}'s tumor regrew from clones that make ` +
-          `little HER2. It's now a MIX: some cells still HER2-high, many HER2-low. A bare antibody can't ` +
-          `see the low ones.\n\nSwitch weapon - same HER2 target, different delivery: an antibody-drug ` +
-          `conjugate (T-DXd). It binds the HER2-high cells, then releases a payload whose splash also ` +
-          `kills the HER2-low neighbors.${fresh ? '\n\n★ Mechanism Card unlocked: ' + MECHANISM_CARDS.antigen_heterogeneity.title : ''}`,
+        t('adc.intro.body', { name: patient.name }) +
+          (fresh ? t('adc.intro.unlock', { card: MECHANISM_CARDS.antigen_heterogeneity.title }) : ''),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -419,7 +417,7 @@ export default class AdcRoom extends Phaser.Scene {
       y: GAME_H / 2 + 128,
       w: 260,
       h: 46,
-      label: '▶ Deploy T-DXd (ADC)',
+      label: t('adc.btn.deploy'),
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => {
@@ -454,18 +452,17 @@ export default class AdcRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.75).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 640, 330, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -142, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -114, 'Case 1 complete - durable response', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -142, t('adc.notes.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -114, t('adc.notes.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
-      .text(
-        0,
-        -80,
-        'Trastuzumab reduced the tumor burden but antigen-low clones persisted and regrew. ' +
-          "The ADC's bystander payload reached those HER2-low cells the antibody alone could not - clearing the heterogeneous population.\n\n" +
-          'Real-world grounding: HER2+ breast-cancer patients who progress on trastuzumab-based regimens are often moved to ' +
-          'T-DXd (trastuzumab deruxtecan) - partly for exactly this bystander effect against heterogeneous, HER2-low disease.',
-        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 580 }, lineSpacing: 5 },
-      )
+      .text(0, -80, t('adc.notes.body'), {
+        fontFamily: FONT,
+        fontSize: '14px',
+        color: css(PAL.cream),
+        align: 'center',
+        wordWrap: { width: 580 },
+        lineSpacing: 5,
+      })
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
     new Button(this, {
@@ -476,7 +473,7 @@ export default class AdcRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Case 1 complete - T-DXd cleared the heterogeneous tumor. ✓'),
+      onClick: () => leaveRoom(this, this.launch, t('adc.win.flash')),
     }).setDepth(62)
   }
 

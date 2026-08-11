@@ -16,6 +16,7 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { t } from '../i18n'
 
 const CASE4_ID = 'crc_hcc'
 
@@ -124,8 +125,8 @@ export default class ChemoRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM 4 - CYTOTOXIC CHEMOTHERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Cells glow in S-phase. Pulse the drug to hit every glowing cell - catch tumor, spare marrow/gut/hair.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, t('chemo.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('chemo.subtitle'), 11, PAL.muted)
 
     this.buildField()
     this.buildRightColumn()
@@ -171,7 +172,7 @@ export default class ChemoRoom extends Phaser.Scene {
     const splitX = FX + FW * 0.64
     this.add.rectangle(splitX, FY + 12, 1, FH - 24, PAL.line, 0.5).setOrigin(0)
     this.tumZone = { x: FX + 22, y: FY + 48, w: splitX - FX - 44, h: FH - 70 }
-    label(this, this.tumZone.x + this.tumZone.w / 2, FY + 28, 'TUMOR - kill', 11, PAL.tumor)
+    label(this, this.tumZone.x + this.tumZone.w / 2, FY + 28, t('chemo.field.tumor'), 11, PAL.tumor)
     const cohorts = 4
     for (let i = 0; i < N_TUMOR; i++) {
       const p = (i % cohorts) / cohorts + Phaser.Math.FloatBetween(-0.04, 0.04)
@@ -182,12 +183,12 @@ export default class ChemoRoom extends Phaser.Scene {
     const hx = splitX + 18
     const hw = FX + FW - hx - 16
     const bands: { kind: 'marrow' | 'gut' | 'hair'; name: string; tint: number; cy: number }[] = [
-      { kind: 'marrow', name: 'Marrow', tint: PAL.nk, cy: FY + FH * 0.22 },
-      { kind: 'gut', name: 'Gut', tint: PAL.decoyA, cy: FY + FH * 0.52 },
-      { kind: 'hair', name: 'Hair', tint: PAL.scrub, cy: FY + FH * 0.82 },
+      { kind: 'marrow', name: t('chemo.tissue.marrow'), tint: PAL.nk, cy: FY + FH * 0.22 },
+      { kind: 'gut', name: t('chemo.tissue.gut'), tint: PAL.decoyA, cy: FY + FH * 0.52 },
+      { kind: 'hair', name: t('chemo.tissue.hair'), tint: PAL.scrub, cy: FY + FH * 0.82 },
     ]
     for (const b of bands) {
-      label(this, hx + hw / 2, b.cy - 38, `${b.name} - spare`, 10, b.tint)
+      label(this, hx + hw / 2, b.cy - 38, t('chemo.field.spare', { name: b.name }), 10, b.tint)
       const n = HEALTHY.filter((h) => h.kind === b.kind).length
       for (let k = 0; k < n; k++) {
         const x = hx + hw * ((k + 0.5) / n) + Phaser.Math.Between(-8, 8)
@@ -195,7 +196,7 @@ export default class ChemoRoom extends Phaser.Scene {
         this.spawnCell(b.kind, b.tint, 999, HEALTHY_PERIOD * Phaser.Math.FloatBetween(0.9, 1.1), Phaser.Math.FloatBetween(0, 1), x, y)
       }
     }
-    label(this, GAME_W / 2, 62, 'each cell’s ring is its cell-cycle clock - the green arc is S-phase (vulnerable). Pulse when tumors are lit, healthy is dark.', 10, PAL.muted)
+    label(this, GAME_W / 2, 62, t('chemo.field.hint'), 10, PAL.muted)
   }
 
   private spawnCell(kind: Cell['kind'], tint: number, hp: number, period: number, phase: number, x: number, y: number): void {
@@ -242,22 +243,22 @@ export default class ChemoRoom extends Phaser.Scene {
     this.spawnCell('tumor', PAL.tumor, TUMOR_HP, TUMOR_PERIOD * Phaser.Math.FloatBetween(0.94, 1.06), Phaser.Math.FloatBetween(0, 0.15), x, y)
     const pop = this.add.circle(x, y, 4, PAL.tumor, 0.7).setDepth(6)
     this.tweens.add({ targets: pop, scale: 3, alpha: 0, duration: 300, onComplete: () => pop.destroy() })
-    this.flash(x, y - 16, 'divided', PAL.tumor)
+    this.flash(x, y - 16, t('chemo.flash.divided'), PAL.tumor)
   }
 
   // ---- right column: burden, toxicities, efflux, combo ----
   private buildRightColumn(): void {
-    label(this, COLX, 214, 'TUMOR BURDEN', 11, PAL.cream, 0)
+    label(this, COLX, 214, t('chemo.hud.burden'), 11, PAL.cream, 0)
     this.add.rectangle(COLX, 230, COLW, 18, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.burdenFill = this.add.rectangle(COLX, 230, COLW, 18, PAL.tumor).setOrigin(0)
     this.burdenTxt = this.add.text(COLX + COLW + 6, 239, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
 
-    this.marrowFill = this.toxRow(268, 'Marrow', 'myelosuppression · DLT')
-    this.gutFill = this.toxRow(304, 'Gut', 'mucositis · DLT')
-    this.hairFill = this.toxRow(340, 'Hair', 'alopecia · reversible')
+    this.marrowFill = this.toxRow(268, t('chemo.tissue.marrow'), t('chemo.tox.marrow.sub'))
+    this.gutFill = this.toxRow(304, t('chemo.tissue.gut'), t('chemo.tox.gut.sub'))
+    this.hairFill = this.toxRow(340, t('chemo.tissue.hair'), t('chemo.tox.hair.sub'))
 
-    label(this, COLX, 380, 'Kill / dose', 11, PAL.antigen, 0)
-    label(this, COLX + 78, 380, '(efflux pumps blunt it)', 9, PAL.muted, 0)
+    label(this, COLX, 380, t('chemo.hud.dose'), 11, PAL.antigen, 0)
+    label(this, COLX + 78, 380, t('chemo.hud.effluxNote'), 9, PAL.muted, 0)
     this.add.rectangle(COLX, 394, COLW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.effluxFill = this.add.rectangle(COLX, 394, COLW, 14, PAL.antigen).setOrigin(0)
     this.effluxTxt = this.add.text(COLX + COLW + 6, 401, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
@@ -274,8 +275,8 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, COLX, 70, COLW, 'Arun P., 61', ['nausea', 'hairloss', 'fatigue'], 'portrait_arun')
-    this.patient.setVital('Toxicity', 'none', 'good')
+    this.patient = new PatientVitals(this, COLX, 70, COLW, t('chemo.patientName'), ['nausea', 'hairloss', 'fatigue'], 'portrait_arun')
+    this.patient.setVital(t('chemo.vital.toxicity'), t('chemo.sev.none'), 'good')
   }
 
   private buildHud(): void {
@@ -285,13 +286,13 @@ export default class ChemoRoom extends Phaser.Scene {
       y: GAME_H - 30,
       w: 260,
       h: 44,
-      label: '◉ PULSE (Space)',
+      label: t('chemo.btn.pulse'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => this.pulse(),
     }).setDepth(20)
-    label(this, 24, GAME_H - 30, 'Pulse the drug when tumor cells are lit\nand marrow/gut/hair are dark.', 11, PAL.muted, 0)
-    label(this, GAME_W - 24, GAME_H - 30, 'Clean pulses build a combo → more kill.\nEfflux blunts the drug as you go.', 11, PAL.muted, 1)
+    label(this, 24, GAME_H - 30, t('chemo.hud.hintLeft'), 11, PAL.muted, 0)
+    label(this, GAME_W - 24, GAME_H - 30, t('chemo.hud.hintRight'), 11, PAL.muted, 1)
   }
 
   // ---- loop ----
@@ -383,7 +384,7 @@ export default class ChemoRoom extends Phaser.Scene {
       this.winPending = true
       this.playing = false // freeze the board for the resistance beat
       const b = this.add
-        .text(GAME_W / 2, 74, `Resistance: efflux pumps blunted the drug - kill/dose fell to ${Math.round(this.killEff * 100)}%.`, {
+        .text(GAME_W / 2, 74, t('chemo.resistance', { pct: Math.round(this.killEff * 100) }), {
           fontFamily: FONT,
           fontSize: '16px',
           color: css(PAL.warn),
@@ -406,7 +407,7 @@ export default class ChemoRoom extends Phaser.Scene {
     // dose-limiting warning: a DLT tissue (marrow/gut) crosses into the danger zone
     if ((kind === 'marrow' || kind === 'gut') && before < 85 && after >= 85) Audio.sfx('alarm')
     this.spark(x, y, PAL.bad)
-    this.flash(x, y - 20, kind === 'marrow' ? 'marrow!' : kind === 'gut' ? 'gut!' : 'hair', PAL.bad)
+    this.flash(x, y - 20, kind === 'marrow' ? t('chemo.flash.marrow') : kind === 'gut' ? t('chemo.flash.gut') : t('chemo.flash.hair'), PAL.bad)
   }
 
   private aliveTumor(): number {
@@ -426,12 +427,12 @@ export default class ChemoRoom extends Phaser.Scene {
     tox(this.hairFill, this.hair)
     this.effluxFill.width = this.killEff * COLW
     this.effluxTxt.setText(`${Math.round(this.killEff * 100)}%`)
-    this.comboTxt.setText(this.combo >= 2 ? `combo ×${this.combo}` : '')
+    this.comboTxt.setText(this.combo >= 2 ? t('chemo.combo', { n: this.combo }) : '')
 
     // patient reflects the worst dose-limiting toxicity
     const worst = Math.max(this.marrow, this.gut)
     this.patient.setDistress(Math.max(worst, this.hair) / 100)
-    this.patient.setVital('Toxicity', worst < 20 ? 'mild' : worst < 55 ? 'moderate' : worst < 85 ? 'marked' : 'severe', worst >= 85 ? 'bad' : worst >= 55 ? 'warn' : 'good')
+    this.patient.setVital(t('chemo.vital.toxicity'), worst < 20 ? t('chemo.sev.mild') : worst < 55 ? t('chemo.sev.moderate') : worst < 85 ? t('chemo.sev.marked') : t('chemo.sev.severe'), worst >= 85 ? 'bad' : worst >= 55 ? 'warn' : 'good')
     this.patient.setEffect('nausea', this.gut >= 40, this.gut >= 85 ? 'bad' : 'warn')
     this.patient.setEffect('fatigue', this.marrow >= 40, this.marrow >= 85 ? 'bad' : 'warn')
     this.patient.setEffect('hairloss', this.hair >= 50)
@@ -466,17 +467,13 @@ export default class ChemoRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 662, 320, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -138, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -110, 'Response achieved', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -138, t('chemo.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -110, t('chemo.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -76,
-        `Tumor cleared - best combo ×${this.bestCombo}, worst toxicity ${Math.round(Math.max(this.marrow, this.gut))}%.\n\n` +
-          'Real-world grounding: cell-cycle-specific cytotoxics (e.g. 5-FU) hit dividing cells, so the dose is capped by ' +
-          'dose-limiting toxicity to fast-turnover tissue - marrow (myelosuppression) and gut (mucositis); alopecia comes ' +
-          'too but is reversible. The gap between helping and harming is the THERAPEUTIC WINDOW, and efflux pumps ' +
-          '(ABCB1/MRP1) narrow it over time - the rationale for combination regimens and cycle scheduling.',
+        t('chemo.win.body', { combo: this.bestCombo, tox: Math.round(Math.max(this.marrow, this.gut)) }),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -489,7 +486,7 @@ export default class ChemoRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Chemo: tumor cleared (best combo ×${this.bestCombo}). ✓`),
+      onClick: () => leaveRoom(this, this.launch, t('chemo.flashWin', { combo: this.bestCombo })),
     }).setDepth(62)
   }
 
@@ -498,23 +495,21 @@ export default class ChemoRoom extends Phaser.Scene {
     this.done = true
     Audio.sfx('lose')
     this.outcome = reason
-    const organ = reason === 'marrow' ? 'bone marrow (myelosuppression)' : 'gut lining (mucositis)'
+    const organ = reason === 'marrow' ? t('chemo.organ.marrow') : t('chemo.organ.gut')
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 600, 264, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -96, 'Dose-limiting toxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
+    const title = this.add.text(0, -96, t('chemo.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -58,
-        `You maxed out the ${organ} - the toxicity that caps a cytotoxic's dose. Your pulses were catching healthy ` +
-          'dividing tissue, not just tumor. Wait for tumor-lit moments, let toxicity recover between pulses, and lean on ' +
-          'clean-pulse combos for kill instead of spamming the drug.',
+        t('chemo.lose.body', { organ }),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 540 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 96, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 96, w: 210, h: 46, label: t('chemo.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 96,
@@ -523,7 +518,7 @@ export default class ChemoRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Chemo: dose-limiting toxicity - ease the pulses and try again.'),
+      onClick: () => leaveRoom(this, this.launch, t('chemo.flashLose')),
     }).setDepth(62)
   }
 

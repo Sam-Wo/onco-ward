@@ -8,6 +8,7 @@ import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { t } from '../i18n'
 
 // Pilot control scheme for the antibody: 'dock' (fly + gently dock onto the receptor to bind - the
 // prototype) or 'shoot' (fly + fire antibody projectiles - the original). Flip to revert.
@@ -88,8 +89,8 @@ export default class MabRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 26, 'PATIENT ROOM 1 - ANTIBODY THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 48, 'Trastuzumab: bind the HER2 receptor (cyan), then call in the NK cells.', 13, PAL.muted)
+    label(this, GAME_W / 2, 26, t('mab.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 48, t('mab.subtitle'), 13, PAL.muted)
 
     this.ending = false
 
@@ -121,9 +122,9 @@ export default class MabRoom extends Phaser.Scene {
     this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
     const controls =
       PILOT_MODE === 'dock'
-        ? '◄ ► rotate · ▲ thrust · dock gently onto a HER2 receptor to bind · Enter ADCC'
-        : '◄ ► rotate · ▲ thrust · Space fire · Enter ADCC'
-    label(this, GAME_W / 2, GAME_H - 12, `Mouse: drag antibody   ·   Keyboard: ${controls}`, 12, PAL.muted)
+        ? t('mab.controls.dock')
+        : t('mab.controls.shoot')
+    label(this, GAME_W / 2, GAME_H - 12, t('mab.controls.line', { controls }), 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
@@ -150,7 +151,7 @@ export default class MabRoom extends Phaser.Scene {
       .text(
         GAME_W / 2,
         y + 40,
-        'Drag antibody → cyan HER2 receptor · decoys (amber/red) won\'t bind · then Call in NK cells',
+        t('mab.hint'),
         { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) },
       )
       .setOrigin(0.5, 0)
@@ -161,7 +162,7 @@ export default class MabRoom extends Phaser.Scene {
     const w = GAME_W - 80
     this.meterFill.width = w * (this.killed / this.total)
     this.counter.setText(
-      `Cleared ${this.killed}/${this.total}   ·   flagged & awaiting ADCC: ${this.flaggedCount}   ·   durable response at ${this.target}`,
+      t('mab.hud.status', { killed: this.killed, total: this.total, flagged: this.flaggedCount, target: this.target }),
     )
   }
 
@@ -208,8 +209,8 @@ export default class MabRoom extends Phaser.Scene {
   private tokenHome: { x: number; y: number }[] = []
   private buildTray(): void {
     const y = GAME_H - 44
-    label(this, 90, y - 34, 'Trastuzumab', 13, PAL.antibody)
-    label(this, 90, y - 18, 'drag →', 12, PAL.muted)
+    label(this, 90, y - 34, t('mab.tray.drug'), 13, PAL.antibody)
+    label(this, 90, y - 18, t('mab.tray.drag'), 12, PAL.muted)
     for (let k = 0; k < 4; k++) {
       const x = 150 + k * 46
       this.tokenHome.push({ x, y })
@@ -240,7 +241,7 @@ export default class MabRoom extends Phaser.Scene {
       y: GAME_H - 44,
       w: 250,
       h: 52,
-      label: 'Call in NK cells (ADCC)',
+      label: t('mab.adcc.button'),
       color: PAL.nk,
       textColor: PAL.ink,
       disabled: true,
@@ -277,13 +278,13 @@ export default class MabRoom extends Phaser.Scene {
     if (this.ending) return false
     if (pip.type === 'her2' && !pip.bound) {
       this.bind(pip)
-      this.flashText(pip.x, pip.y - 24, 'bound ✓', PAL.good)
+      this.flashText(pip.x, pip.y - 24, t('mab.flash.bound'), PAL.good)
       return true
     } else if (pip.bound) {
-      this.flashText(pip.x, pip.y - 24, 'already bound', PAL.muted)
+      this.flashText(pip.x, pip.y - 24, t('mab.flash.alreadyBound'), PAL.muted)
     } else {
       // decoy - teach specificity
-      this.flashText(pip.x, pip.y - 24, '✗ not HER2', PAL.warn)
+      this.flashText(pip.x, pip.y - 24, t('mab.flash.notHer2'), PAL.warn)
       this.tweens.add({ targets: pip.sprite, x: pip.x + 4, duration: 40, yoyo: true, repeat: 3 })
     }
     return false
@@ -400,7 +401,7 @@ export default class MabRoom extends Phaser.Scene {
   private revealResistance(then: () => void): void {
     const survivors = this.cells.filter((c) => c.alive)
     const banner = this.add
-      .text(GAME_W / 2, 118, '⚠ Resistance emerging - HER2-low clones survived', {
+      .text(GAME_W / 2, 118, t('mab.resistance.banner'), {
         fontFamily: FONT,
         fontSize: '18px',
         color: css(PAL.warn),
@@ -414,7 +415,7 @@ export default class MabRoom extends Phaser.Scene {
     survivors.forEach((cell) => {
       cell.ring.setStrokeStyle(3, PAL.warn, 1)
       this.tweens.add({ targets: cell.ring, scale: { from: 1, to: 1.4 }, duration: 520, yoyo: true, repeat: 2, ease: 'Sine.inOut' })
-      const lbl = this.add.text(cell.x, cell.y - 32, 'HER2-low ✗', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(46)
+      const lbl = this.add.text(cell.x, cell.y - 32, t('mab.resistance.label'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(46)
       this.tweens.add({ targets: lbl, y: cell.y - 38, duration: 520, yoyo: true, repeat: 3, onComplete: () => this.time.delayedCall(400, () => lbl.destroy()) })
     })
     this.time.delayedCall(2300, () => {
@@ -448,14 +449,20 @@ export default class MabRoom extends Phaser.Scene {
     const s = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 560, 288, PAL.panel).setStrokeStyle(2, PAL.good)
-    const h = this.add.text(0, -118, 'Durable response', { fontFamily: FONT, fontSize: '24px', color: css(PAL.good) }).setOrigin(0.5)
+    const h = this.add.text(0, -118, t('mab.win.title'), { fontFamily: FONT, fontSize: '24px', color: css(PAL.good) }).setOrigin(0.5)
+    const survivorLine =
+      survivors === 1
+        ? t('mab.win.survivors.one', { survivors })
+        : t('mab.win.survivors.other', { survivors })
     const body = this.add
       .text(
         0,
         -78,
-        `Trastuzumab flagged the HER2+ cells and NK-cell ADCC cleared ${this.killed} of ${this.total}.\n` +
-          `${survivors} clone${survivors === 1 ? '' : 's'} survived - and they're the ones expressing less HER2.\n\n` +
-          `That heterogeneity is exactly what drives resistance. (Next build: the resistance beat + ADC room.)`,
+        t('mab.win.body1', { killed: this.killed, total: this.total }) +
+          '\n' +
+          survivorLine +
+          '\n\n' +
+          t('mab.win.body3'),
         {
           fontFamily: FONT,
           fontSize: '15px',
@@ -475,7 +482,12 @@ export default class MabRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Case 1: durable response. ${survivors} resistant clone${survivors === 1 ? '' : 's'} remain.`),
+      onClick: () =>
+        leaveRoom(
+          this,
+          this.launch,
+          survivors === 1 ? t('mab.win.flash.one', { survivors }) : t('mab.win.flash.other', { survivors }),
+        ),
     }).setDepth(52)
     void s
   }

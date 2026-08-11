@@ -7,7 +7,7 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
-import { t } from '../i18n'
+import { t, type I18nKey } from '../i18n'
 
 // CAR-T minigame (Case 2, B-ALL) - v2. Mechanism = mechanic on two axes:
 //  1) BUILD: pick the costimulatory domain. CD28 = fast/hard-hitting but drives cytokines hard;
@@ -94,7 +94,7 @@ const PROLIF_SPLIT_T = 1.9
 // Still deliberately unhurried early on so a first-timer can read the CRS mechanism; the later waves
 // introduce burden and proliferation, and the finale is a surge.
 interface WaveSpec {
-  label: string
+  label: I18nKey
   blast: number
   bulky: number
   prolif: number
@@ -103,12 +103,12 @@ interface WaveSpec {
   interval: number
 }
 const WAVES: WaveSpec[] = [
-  { label: 'First blasts', blast: 6, bulky: 0, prolif: 0, esc: 0, speed: 30, interval: 1.3 },
-  { label: 'More arriving', blast: 8, bulky: 0, prolif: 0, esc: 1, speed: 34, interval: 1.15 },
-  { label: 'A high-burden blast', blast: 7, bulky: 1, prolif: 0, esc: 1, speed: 36, interval: 1.05 },
-  { label: 'Proliferating clones', blast: 5, bulky: 0, prolif: 3, esc: 1, speed: 40, interval: 1.0 },
-  { label: 'Mixed burden', blast: 7, bulky: 1, prolif: 2, esc: 2, speed: 44, interval: 0.95 },
-  { label: 'Burden surge', blast: 9, bulky: 2, prolif: 3, esc: 3, speed: 48, interval: 0.58 },
+  { label: 'cart.wave.first', blast: 6, bulky: 0, prolif: 0, esc: 0, speed: 30, interval: 1.3 },
+  { label: 'cart.wave.more', blast: 8, bulky: 0, prolif: 0, esc: 1, speed: 34, interval: 1.15 },
+  { label: 'cart.wave.burden', blast: 7, bulky: 1, prolif: 0, esc: 1, speed: 36, interval: 1.05 },
+  { label: 'cart.wave.prolif', blast: 5, bulky: 0, prolif: 3, esc: 1, speed: 40, interval: 1.0 },
+  { label: 'cart.wave.mixed', blast: 7, bulky: 1, prolif: 2, esc: 2, speed: 44, interval: 0.95 },
+  { label: 'cart.wave.surge', blast: 9, bulky: 2, prolif: 3, esc: 3, speed: 48, interval: 0.58 },
 ]
 
 interface Tower {
@@ -307,8 +307,8 @@ export default class CarTRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, 'PATIENT ROOM 2 - CAR-T CELL THERAPY', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Lyse CD19+ blasts as they wind toward the marrow - mind the cytokines.', 11, PAL.muted)
+    label(this, GAME_W / 2, 22, t('cart.header.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('cart.header.subtitle'), 11, PAL.muted)
 
     // draw the vessel as overlapping discs along the path: a soft endothelial wall, then the plasma
     // lumen on top - gives a smooth round tube through the bends with no faceted joints.
@@ -345,24 +345,24 @@ export default class CarTRoom extends Phaser.Scene {
         .setAlpha(0.75)
         .setDepth(2)
     }
-    label(this, GOAL.x, GOAL.y - LANE_H / 2 - 32, 'HEALTHY MARROW', 11, 0xd9c27a)
-    label(this, GOAL.x, GOAL.y + LANE_H / 2 + 30, 'don’t let blasts crowd it out', 10, PAL.muted)
+    label(this, GOAL.x, GOAL.y - LANE_H / 2 - 32, t('cart.marrow.label'), 11, 0xd9c27a)
+    label(this, GOAL.x, GOAL.y + LANE_H / 2 + 30, t('cart.marrow.sub'), 10, PAL.muted)
     // spawn label near the right entry
-    label(this, GAME_W - 40, PATH_PTS[1] - 30, 'blasts →', 12, PAL.tumor)
+    label(this, GAME_W - 40, PATH_PTS[1] - 30, t('cart.spawn.label'), 12, PAL.tumor)
 
     // legend
     const lx = 176
     const ly = 428
     this.add.image(lx, ly, 'blob').setDisplaySize(16, 16).setTint(PAL.tumor).setDepth(2)
-    label(this, lx + 12, ly, 'CD19+ blast (killable)', 11, PAL.muted, 0)
+    label(this, lx + 12, ly, t('cart.legend.blast'), 11, PAL.muted, 0)
     this.add.image(lx + 210, ly, 'cart_escape').setDisplaySize(18, 18).setTint(PAL.tumorLo).setDepth(2)
-    label(this, lx + 222, ly, 'CD19– escapee (antigen-loss - invisible to the CAR)', 11, PAL.warn, 0)
+    label(this, lx + 222, ly, t('cart.legend.escapee'), 11, PAL.warn, 0)
     // second row: the setting itself
     const ly2 = ly + 22
     this.add.image(lx, ly2, 'cart_rbc').setDisplaySize(15, 15).setTint(0xc0463f).setDepth(2)
-    label(this, lx + 12, ly2, 'erythrocyte - marrow output', 11, PAL.muted, 0)
+    label(this, lx + 12, ly2, t('cart.legend.rbc'), 11, PAL.muted, 0)
     this.add.rectangle(lx + 210, ly2, 18, 12, 0x2a1519).setStrokeStyle(1, 0x6b4a52, 0.9).setDepth(2)
-    label(this, lx + 222, ly2, 'blood vessel - the marrow sinusoid', 11, PAL.muted, 0)
+    label(this, lx + 222, ly2, t('cart.legend.vessel'), 11, PAL.muted, 0)
 
     this.hoverRing = this.add.circle(0, 0, RANGE).setStrokeStyle(2, PAL.scrub, 0.4).setDepth(2).setVisible(false)
 
@@ -405,7 +405,7 @@ export default class CarTRoom extends Phaser.Scene {
   private tryPlace(pad: Pad): void {
     if (this.phase !== 'defense' || pad.taken) return
     if (this.budget <= 0) {
-      this.flashText(pad.x, pad.y - 26, 'CAR-T still expanding - clear a wave for more', PAL.warn)
+      this.flashText(pad.x, pad.y - 26, t('cart.place.noBudget'), PAL.warn)
       return
     }
     pad.taken = true
@@ -457,14 +457,14 @@ export default class CarTRoom extends Phaser.Scene {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setDepth(14)
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(14)
 
-    label(this, 18, 496, 'CRS', 12, PAL.cream, 0)
+    label(this, 18, 496, t('cart.hud.crs'), 12, PAL.cream, 0)
     this.add.rectangle(66, 490, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
     this.crsFill = this.add.rectangle(66, 490, 0, 13, PAL.good).setOrigin(0).setDepth(16)
     // grade band ticks at 25/50/75
     for (const gx of [25, 50, 75]) this.add.rectangle(66 + 150 * (gx / 100), 490, 1, 13, PAL.bg, 0.8).setOrigin(0, 0).setDepth(17)
     this.crsGradeTxt = this.add.text(224, 489, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
 
-    label(this, 18, 520, 'Marrow', 12, PAL.cream, 0)
+    label(this, 18, 520, t('cart.hud.marrow'), 12, PAL.cream, 0)
     this.add.rectangle(66, 514, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
     this.integFill = this.add.rectangle(66, 514, 150, 13, PAL.good).setOrigin(0).setDepth(16)
 
@@ -476,7 +476,7 @@ export default class CarTRoom extends Phaser.Scene {
       y: GAME_H - 30,
       w: 150,
       h: 44,
-      label: 'Tocilizumab',
+      label: t('cart.btn.toci', { n: this.toci }),
       color: PAL.antigen,
       textColor: PAL.ink,
       onClick: () => this.giveToci(),
@@ -488,7 +488,7 @@ export default class CarTRoom extends Phaser.Scene {
       y: GAME_H - 30,
       w: 120,
       h: 44,
-      label: 'HOLD ⏸',
+      label: t('cart.btn.hold'),
       color: PAL.panelHi,
       textColor: PAL.cream,
       onClick: () => this.toggleHoldFire(),
@@ -500,7 +500,7 @@ export default class CarTRoom extends Phaser.Scene {
       y: GAME_H - 30,
       w: 120,
       h: 44,
-      label: 'Wave 1 ▶',
+      label: t('cart.btn.wave', { n: 1 }),
       color: PAL.good,
       textColor: PAL.ink,
       disabled: true,
@@ -512,8 +512,8 @@ export default class CarTRoom extends Phaser.Scene {
   }
 
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Milo T., 9', ['fever', 'chills'], 'portrait_milo', { strained: 'portrait_milo_strained', flushed: 'portrait_milo_flushed' })
-    this.patient.setVital('Temp', '37.0°C', 'good')
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, t('cart.patient.name'), ['fever', 'chills'], 'portrait_milo', { strained: 'portrait_milo_strained', flushed: 'portrait_milo_flushed' })
+    this.patient.setVital(t('cart.vital.temp'), t('cart.vital.tempVal', { v: '37.0' }), 'good')
 
     // CRS explainer, docked under the patient (kept clear of the vessel below) - it names the
     // mechanism (CAR-T kills → IL-6 → fever) and WHY tocilizumab helps. The line escalates by grade.
@@ -521,14 +521,14 @@ export default class CarTRoom extends Phaser.Scene {
     const py = 164
     const pw = 216
     this.add.rectangle(px, py, pw, 46, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.antigen, 0.5).setDepth(20)
-    this.add.text(px + 12, py + 7, 'CYTOKINE RELEASE (CRS)', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
+    this.add.text(px + 12, py + 7, t('cart.crs.header'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(21)
     this.crsHint = this.add
       .text(px + 12, py + 20, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 24 }, lineSpacing: 2 })
       .setDepth(21)
   }
 
   private setupInput(): void {
-    label(this, GAME_W / 2, GAME_H - 74, 'Place infused CAR-T on a pad (they expand over waves)   ·   Space: hold fire   ·   T: tocilizumab   ·   Enter: next wave', 12, PAL.muted)
+    label(this, GAME_W / 2, GAME_H - 74, t('cart.controls'), 12, PAL.muted)
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => {
       if (this.phase === 'defense') this.toggleHoldFire()
     })
@@ -548,11 +548,11 @@ export default class CarTRoom extends Phaser.Scene {
     const cy = GAME_H / 2
     const panel = this.add.rectangle(cx, cy, 760, 400, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(51)
     this.modalObjs.push(panel)
-    this.modalObjs.push(this.add.text(cx, cy - 168, 'DESIGN THE CAR', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5).setDepth(52))
-    this.modalObjs.push(this.add.text(cx, cy - 142, 'Case 2 - B-ALL / B-cell Lymphoma', { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(52))
+    this.modalObjs.push(this.add.text(cx, cy - 168, t('cart.build.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5).setDepth(52))
+    this.modalObjs.push(this.add.text(cx, cy - 142, t('cart.build.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(52))
     this.modalObjs.push(
       this.add
-        .text(cx, cy - 116, 'scFv binder → CD19 (locked): your CAR only recognizes CD19. Cells that lose CD19 become invisible to it.', {
+        .text(cx, cy - 116, t('cart.build.binder'), {
           fontFamily: FONT,
           fontSize: '13px',
           color: css(PAL.muted),
@@ -562,15 +562,15 @@ export default class CarTRoom extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(52),
     )
-    this.modalObjs.push(this.add.text(cx, cy - 86, 'Choose the costimulatory domain - you’ll feel it in combat:', { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
+    this.modalObjs.push(this.add.text(cx, cy - 86, t('cart.build.choose'), { fontFamily: FONT, fontSize: '14px', color: css(PAL.warn) }).setOrigin(0.5).setDepth(52))
 
-    this.buildCard(cx - 180, cy + 22, '4-1BB (CD137)', 'PERSISTENCE', PAL.scrub, ['Slower kill', 'Gentle cytokine release', 'Easier CRS to manage'])
-    this.buildCard(cx + 180, cy + 22, 'CD28', 'SPEED', PAL.bad, ['Fast, hard-hitting kills', 'Spikes cytokines hard', 'CRS is a real problem'])
+    this.buildCard(cx - 180, cy + 22, '4-1BB (CD137)', t('cart.card.bb.tag'), PAL.scrub, [t('cart.card.bb.b1'), t('cart.card.bb.b2'), t('cart.card.bb.b3')])
+    this.buildCard(cx + 180, cy + 22, 'CD28', t('cart.card.cd28.tag'), PAL.bad, [t('cart.card.cd28.b1'), t('cart.card.cd28.b2'), t('cart.card.cd28.b3')])
 
-    const b1 = new Button(this, { x: cx - 180, y: cy + 150, w: 260, h: 46, label: 'Build with 4-1BB', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.chooseDomain(CFG_41BB) })
+    const b1 = new Button(this, { x: cx - 180, y: cy + 150, w: 260, h: 46, label: t('cart.build.btnBb'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.chooseDomain(CFG_41BB) })
     b1.setDepth(53)
     this.modalObjs.push(b1)
-    const b2 = new Button(this, { x: cx + 180, y: cy + 150, w: 260, h: 46, label: 'Build with CD28', color: PAL.bad, textColor: PAL.cream, onClick: () => this.chooseDomain(CFG_CD28) })
+    const b2 = new Button(this, { x: cx + 180, y: cy + 150, w: 260, h: 46, label: t('cart.build.btnCd28'), color: PAL.bad, textColor: PAL.cream, onClick: () => this.chooseDomain(CFG_CD28) })
     b2.setDepth(53)
     this.modalObjs.push(b2)
   }
@@ -592,8 +592,8 @@ export default class CarTRoom extends Phaser.Scene {
     this.phase = 'defense'
     this.betweenWaves = true
     this.budget = INIT_BUDGET
-    this.nextBtn.setDisabled(false).setLabel('Wave 1 ▶').setPulse(true) // pulse the start control so it isn't missed
-    this.banner(`CAR built: CD19 · ${cfg.label}. Infuse on the pads - the cells expand as they hit antigen.`, cfg.tint)
+    this.nextBtn.setDisabled(false).setLabel(t('cart.btn.wave', { n: 1 })).setPulse(true) // pulse the start control so it isn't missed
+    this.banner(t('cart.banner.built', { label: cfg.label }), cfg.tint)
     this.updateHud()
   }
 
@@ -609,7 +609,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.waveActive = true
     this.betweenWaves = false
     this.nextBtn.setDisabled(true)
-    this.banner(`Wave ${this.currentWave + 1} / ${WAVES.length} - ${w.label}`, PAL.scrub)
+    this.banner(t('cart.wave.banner', { n: this.currentWave + 1, total: WAVES.length, label: t(w.label) }), PAL.scrub)
     this.updateHud()
   }
 
@@ -635,7 +635,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.waveActive = false
     if (this.currentWave >= WAVES.length - 1) {
       // hold a beat on the resistance before the epilogue
-      this.banner(`Resistance: ${this.escThrough} CD19-negative clone${this.escThrough === 1 ? '' : 's'} escaped - the CAR never saw them.`, PAL.warn)
+      this.banner(this.escThrough === 1 ? t('cart.banner.resistance.one', { n: this.escThrough }) : t('cart.banner.resistance.many', { n: this.escThrough }), PAL.warn)
       this.time.delayedCall(2200, () => this.win())
       return
     }
@@ -644,8 +644,8 @@ export default class CarTRoom extends Phaser.Scene {
     this.toci += TOCI_RESUPPLY
     // the infused population expands after meeting antigen - pulse the deployed cells
     this.towers.forEach((tw) => this.tweens.add({ targets: tw.body, scale: { from: tw.body.scale * 1.3, to: tw.body.scale }, duration: 320, ease: 'Back.out' }))
-    this.nextBtn.setDisabled(false).setLabel(`Wave ${this.currentWave + 2} ▶`).setPulse(true)
-    this.banner(`Wave ${this.currentWave + 1} cleared - CAR-T expanded +${WAVE_BONUS}, +${TOCI_RESUPPLY} tocilizumab.`, PAL.good)
+    this.nextBtn.setDisabled(false).setLabel(t('cart.btn.wave', { n: this.currentWave + 2 })).setPulse(true)
+    this.banner(t('cart.banner.cleared', { n: this.currentWave + 1, bonus: WAVE_BONUS, toci: TOCI_RESUPPLY }), PAL.good)
     this.updateHud()
   }
 
@@ -670,8 +670,8 @@ export default class CarTRoom extends Phaser.Scene {
       hpFill = this.add.rectangle(-barW / 2, barY, barW, 5, PAL.bad).setOrigin(0, 0.5)
       cont.add(hpBg)
       cont.add(hpFill)
-      if (kind === 'bulky') cont.add(this.add.text(0, k.size / 2 + 4, 'high burden', { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(0.5))
-      if (kind === 'prolif') cont.add(this.add.text(0, k.size / 2 + 4, 'proliferating', { fontFamily: FONT, fontSize: '10px', color: css(PAL.warn) }).setOrigin(0.5))
+      if (kind === 'bulky') cont.add(this.add.text(0, k.size / 2 + 4, t('cart.enemy.bulky'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.bad) }).setOrigin(0.5))
+      if (kind === 'prolif') cont.add(this.add.text(0, k.size / 2 + 4, t('cart.enemy.prolif'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.warn) }).setOrigin(0.5))
     } else {
       body = this.add.image(0, 0, 'cart_escape').setDisplaySize(k.size, k.size).setTint(k.tint)
       cont.add(body)
@@ -714,7 +714,7 @@ export default class CarTRoom extends Phaser.Scene {
       if (!this.stormWarned) {
         this.stormWarned = true
         Audio.sfx('alarm')
-        this.banner('⚠ GRADE 4 CRS - give tocilizumab or hold fire!', PAL.bad)
+        this.banner(t('cart.banner.grade4'), PAL.bad)
       }
       this.stormT += dt
       if (this.stormT >= CRS_FATAL_DWELL) {
@@ -765,10 +765,10 @@ export default class CarTRoom extends Phaser.Scene {
         this.taughtKinds.add(e.kind)
         const msg =
           e.kind === 'escapee'
-            ? 'CD19– escapee - nothing for the CAR to grab'
+            ? t('cart.hint.escapee')
             : e.kind === 'bulky'
-              ? 'High-burden blast - heavy HP, and lysing it dumps cytokines'
-              : 'Proliferating blast - lyse it fast or it divides'
+              ? t('cart.hint.bulky')
+              : t('cart.hint.prolif')
         this.flashText(e.cont.x, e.cont.y - 46, msg, e.kind === 'bulky' ? PAL.bad : PAL.warn)
       }
     }
@@ -778,7 +778,7 @@ export default class CarTRoom extends Phaser.Scene {
   private splitProlif(e: Enemy): void {
     e.split = true
     this.spawnEnemy('blast', Math.max(8, e.dist - 24)) // a daughter just behind it
-    this.flashText(e.cont.x, e.cont.y - 30, 'divides →', PAL.warn)
+    this.flashText(e.cont.x, e.cont.y - 30, t('cart.fx.divides'), PAL.warn)
     const puff = this.add.particles(e.cont.x, e.cont.y, 'spark', { speed: { min: 30, max: 90 }, lifespan: 340, scale: { start: 0.6, end: 0 }, quantity: 8, tint: KIND.prolif.tint, blendMode: 'ADD', emitting: false })
     puff.explode(8)
     this.time.delayedCall(380, () => puff.destroy())
@@ -860,11 +860,11 @@ export default class CarTRoom extends Phaser.Scene {
     if (e.cd19) {
       this.integrity -= 12
       this.cd19Through++
-      this.flashText(GOAL.x + 30, GOAL.y - 44, 'CD19+ blast crowds the marrow!', PAL.bad)
+      this.flashText(GOAL.x + 30, GOAL.y - 44, t('cart.breach.blast'), PAL.bad)
     } else {
       this.integrity -= 6
       this.escThrough++
-      this.flashText(GOAL.x + 30, GOAL.y - 44, 'CD19– escapee slipped through', PAL.warn)
+      this.flashText(GOAL.x + 30, GOAL.y - 44, t('cart.breach.escapee'), PAL.warn)
     }
     this.tweens.add({ targets: this.marrow, fillAlpha: 0.5, duration: 90, yoyo: true })
     this.cameras.main.shake(140, 0.006)
@@ -883,14 +883,14 @@ export default class CarTRoom extends Phaser.Scene {
   private giveToci(): void {
     if (this.phase !== 'defense') return
     if (this.toci <= 0) {
-      this.flashText(636, GAME_H - 62, 'no tocilizumab left', PAL.warn)
+      this.flashText(636, GAME_H - 62, t('cart.toci.none'), PAL.warn)
       return
     }
     if (this.tociCd > 0) return
     this.toci--
     this.tociCd = TOCI_CD
     this.crs = Math.max(0, this.crs - TOCI_DROP)
-    this.flashText(636, GAME_H - 62, 'tocilizumab - cytokines cooling', PAL.antigen)
+    this.flashText(636, GAME_H - 62, t('cart.toci.given'), PAL.antigen)
     this.updateHud()
   }
 
@@ -904,8 +904,8 @@ export default class CarTRoom extends Phaser.Scene {
   private toggleHoldFire(): void {
     if (this.phase !== 'defense') return
     this.holdFire = !this.holdFire
-    this.holdBtn.setLabel(this.holdFire ? 'RESUME ▶' : 'HOLD ⏸')
-    this.flashText(772, GAME_H - 62, this.holdFire ? 'holding fire - cytokines cooling' : 'firing resumed', this.holdFire ? PAL.warn : PAL.good)
+    this.holdBtn.setLabel(this.holdFire ? t('cart.btn.resume') : t('cart.btn.hold'))
+    this.flashText(772, GAME_H - 62, this.holdFire ? t('cart.hold.on') : t('cart.hold.off'), this.holdFire ? PAL.warn : PAL.good)
   }
 
   private updateHud(): void {
@@ -913,21 +913,21 @@ export default class CarTRoom extends Phaser.Scene {
     this.crsFill.width = 150 * (c / 100)
     const grade = this.crsGrade()
     this.crsFill.setFillStyle(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : grade === 2 ? PAL.decoyA : PAL.good)
-    this.crsGradeTxt.setText(`G${grade}`).setColor(css(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : PAL.muted))
+    this.crsGradeTxt.setText(t('cart.hud.grade', { n: grade })).setColor(css(grade >= 4 ? PAL.bad : grade === 3 ? PAL.warn : PAL.muted))
 
     const ig = Math.max(this.integrity, 0)
     this.integFill.width = 150 * (ig / 100)
     this.integFill.setFillStyle(ig <= 30 ? PAL.bad : ig <= 60 ? PAL.warn : PAL.good)
 
     const waveTxt = this.currentWave < 0 ? `0/${WAVES.length}` : `${this.currentWave + 1}/${WAVES.length}`
-    this.infoTop.setText(`Wave ${waveTxt}     CAR: CD19 · ${this.cfg?.label ?? ' - '}${this.holdFire ? '   ⏸ HOLD' : ''}`)
-    this.infoBot.setText(`CAR-T ready ${this.budget}   ·   Tocilizumab ${this.toci}   ·   Lysed ${this.kills}   ·   Escaped ${this.escThrough}`)
-    this.tociBtn.setLabel(`Tocilizumab (${this.toci})`)
+    this.infoTop.setText(t('cart.info.top', { wave: waveTxt, label: this.cfg?.label ?? ' - ', hold: this.holdFire ? t('cart.info.holdTag') : '' }))
+    this.infoBot.setText(t('cart.info.bot', { ready: this.budget, toci: this.toci, lysed: this.kills, esc: this.escThrough }))
+    this.tociBtn.setLabel(t('cart.btn.toci', { n: this.toci }))
 
     // patient reflects CRS: fever climbs, chips light by grade
     const temp = 37 + (c / 100) * 3.4
     this.patient.setDistress(c / 100)
-    this.patient.setVital('Temp', `${temp.toFixed(1)}°C`, temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
+    this.patient.setVital(t('cart.vital.temp'), t('cart.vital.tempVal', { v: temp.toFixed(1) }), temp >= 39.5 ? 'bad' : temp >= 38 ? 'warn' : 'good')
     this.patient.setEffect('fever', grade >= 2, grade >= 4 ? 'bad' : 'warn')
     this.patient.setEffect('chills', grade >= 3, grade >= 4 ? 'bad' : 'warn')
 
@@ -963,18 +963,15 @@ export default class CarTRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 664, 340, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -148, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -120, 'Remission - the marrow recovered', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -148, t('cart.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -120, t('cart.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -86,
-        `Your ${this.cfg?.label} CAR-T lysed ${this.kills} CD19+ blasts across ${WAVES.length} waves and kept the cytokines survivable. ` +
-          `${this.escThrough} CD19-negative escapee${this.escThrough === 1 ? '' : 's'} slipped through - the CAR literally could not see them.\n\n` +
-          'Real-world grounding: CD19 CAR-T (e.g. tisagenlecleucel) is a living drug - a single infusion expands massively in ' +
-          'vivo (why one dose can cure) and drives deep remissions in B-ALL. Cytokine release syndrome is a signature toxicity - ' +
-          'graded by fever/hypotension/hypoxia and reined in with tocilizumab (anti–IL-6R), which cools the storm without ' +
-          'disabling the cells. Antigen-loss relapse from CD19-negative clones is why next-gen CARs add a second target (e.g. CD22).',
+        t('cart.win.body1', { label: this.cfg?.label ?? '', kills: this.kills, waves: WAVES.length }) +
+          (this.escThrough === 1 ? t('cart.win.body2.one', { n: this.escThrough }) : t('cart.win.body2.many', { n: this.escThrough })) +
+          t('cart.win.body3'),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 604 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -987,7 +984,7 @@ export default class CarTRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Milo’s in remission - the marrow recovered. Keep an eye on his counts.`),
+      onClick: () => leaveRoom(this, this.launch, t('cart.win.leave')),
     }).setDepth(62)
   }
 
@@ -1002,22 +999,18 @@ export default class CarTRoom extends Phaser.Scene {
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 604, 292, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
-      .text(0, -110, marrowFail ? 'Marrow failure - the leukemia won the race' : 'Fatal cytokine storm - grade 4 CRS', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
+      .text(0, -110, marrowFail ? t('cart.lose.marrow.title') : t('cart.lose.crs.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) })
       .setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -72,
-        marrowFail
-          ? 'Too many CD19+ blasts crowded out healthy hematopoiesis before the CAR-T could clear them. Deploy more CAR-T, ' +
-              'spread coverage down the vessel, and spend firepower on the CD19+ blasts you can actually kill - a few CD19-negative escapees getting through is expected.'
-          : 'Cytokines ran away to a grade-4 storm and the patient decompensated. Fire aggression drives CRS - hold fire to cool it, ' +
-              'and spend tocilizumab (anti–IL-6R) before it hits grade 4. CD28 spikes cytokines far harder than 4-1BB.',
+        marrowFail ? t('cart.lose.marrow.body') : t('cart.lose.crs.body'),
         { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 544 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: t('cart.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 108,
@@ -1026,7 +1019,7 @@ export default class CarTRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, marrowFail ? 'Case 2 - marrow failure. Regroup and redesign the CAR-T.' : 'Case 2 - fatal CRS. Manage the cytokines and try again.'),
+      onClick: () => leaveRoom(this, this.launch, marrowFail ? t('cart.lose.marrow.leave') : t('cart.lose.crs.leave')),
     }).setDepth(62)
   }
 

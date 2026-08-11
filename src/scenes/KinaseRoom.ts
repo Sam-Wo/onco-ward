@@ -31,6 +31,7 @@ import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/pr
 import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
 import { drawKinaseBody, drawPocket, drawKeyToken, keyFits, type Keyway } from '../systems/viz/KinaseFit'
+import { t, type I18nKey } from '../i18n'
 
 const TAU = Math.PI * 2
 
@@ -64,11 +65,11 @@ interface DrugDef {
   name: string
   color: number
   way: Keyway
-  fits: string // shown in the rack
+  fits: I18nKey // i18n key for the "fits" line shown in the rack
 }
 const DRUGS: Record<string, DrugDef> = {
-  imatinib: { name: 'Imatinib', color: PAL.antigen, way: 'wt', fits: 'fits the wild-type pocket' },
-  ponatinib: { name: 'Ponatinib', color: PAL.decoyA, way: 't315i', fits: 'reaches past T315I' },
+  imatinib: { name: 'Imatinib', color: PAL.antigen, way: 'wt', fits: 'kinase.rack.imatinibFits' },
+  ponatinib: { name: 'Ponatinib', color: PAL.decoyA, way: 't315i', fits: 'kinase.rack.ponatinibFits' },
 }
 
 interface Kinase {
@@ -162,14 +163,14 @@ export default class KinaseRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 20, 'PATIENT ROOM - TYROSINE KINASE INHIBITOR (CML)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 42, "Fit the TKI key into each kinase's ATP pocket to silence it - when T315I changes the lock, switch keys.", 10.5, PAL.muted)
+    label(this, GAME_W / 2, 20, t('kinase.roomTag'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 42, t('kinase.subtitle'), 10.5, PAL.muted)
 
     addExitHatch(this, this.launch)
 
     // field backdrop
     this.add.rectangle(FIELD.x, FIELD.y, FIELD.w, FIELD.h, PAL.panel, 0.16).setOrigin(0).setStrokeStyle(1, PAL.line, 0.5)
-    label(this, FIELD.x + 12, FIELD.y + 14, 'BONE MARROW - BCR-ABL+ clone', 10, PAL.muted, 0)
+    label(this, FIELD.x + 12, FIELD.y + 14, t('kinase.field.label'), 10, PAL.muted, 0)
 
     this.fieldG = this.add.graphics().setDepth(3)
     this.chargeG = this.add.graphics().setDepth(6)
@@ -187,17 +188,17 @@ export default class KinaseRoom extends Phaser.Scene {
     this.add.rectangle(COLX, FIELD.y, COLW, FIELD.h, PAL.panel, 0.3).setOrigin(0).setStrokeStyle(1, PAL.line)
 
     // therapy line
-    label(this, COLX + 12, FIELD.y + 16, 'THERAPY', 9, PAL.antigen, 0)
-    this.lineTxt = this.add.text(COLX + 12, FIELD.y + 30, 'Imatinib (1st-gen TKI)', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) })
+    label(this, COLX + 12, FIELD.y + 16, t('kinase.hud.therapy'), 9, PAL.antigen, 0)
+    this.lineTxt = this.add.text(COLX + 12, FIELD.y + 30, t('kinase.hud.line1'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) })
 
     // leukaemic burden meter (the win/lose clock)
     const my = FIELD.y + 64
-    label(this, COLX + 12, my, 'LEUKAEMIC BURDEN', 11, PAL.cream, 0)
+    label(this, COLX + 12, my, t('kinase.hud.burden'), 11, PAL.cream, 0)
     this.add.rectangle(COLX + 12, my + 16, COLW - 24, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.add.rectangle(COLX + COLW - 12 - 3, my + 16, 3, 14, PAL.bad).setOrigin(0) // blast-crisis edge
     this.burdenFill = this.add.rectangle(COLX + 12, my + 16, 0, 14, PAL.good).setOrigin(0)
     this.burdenTxt = this.add.text(COLX + 12, my + 34, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) })
-    label(this, COLX + 12, my + 52, 'Drive it to 0 for a deep molecular remission.', 9.5, PAL.muted, 0)
+    label(this, COLX + 12, my + 52, t('kinase.hud.burdenHint'), 9.5, PAL.muted, 0)
 
     // mutation readout (revealed at the T315I event)
     this.mutTxt = this.add
@@ -206,14 +207,14 @@ export default class KinaseRoom extends Phaser.Scene {
 
     // legend
     const ly = FIELD.y + 210
-    label(this, COLX + 12, ly, 'THE LOCKS', 10, PAL.antigen, 0)
+    label(this, COLX + 12, ly, t('kinase.legend.title'), 10, PAL.antigen, 0)
     const legG = this.add.graphics().setDepth(2)
     drawPocket(legG, COLX + 28, ly + 34, 13, 'wt', {})
-    label(this, COLX + 48, ly + 26, 'Wild-type pocket', 10.5, PAL.cream, 0)
-    label(this, COLX + 48, ly + 40, 'imatinib fits', 9.5, PAL.antigen, 0)
+    label(this, COLX + 48, ly + 26, t('kinase.legend.wt'), 10.5, PAL.cream, 0)
+    label(this, COLX + 48, ly + 40, t('kinase.legend.wtFits'), 9.5, PAL.antigen, 0)
     drawPocket(legG, COLX + 28, ly + 78, 13, 't315i', {})
-    label(this, COLX + 48, ly + 70, 'T315I gatekeeper', 10.5, PAL.cream, 0)
-    label(this, COLX + 48, ly + 84, 'needs ponatinib', 9.5, PAL.decoyA, 0)
+    label(this, COLX + 48, ly + 70, t('kinase.legend.t315i'), 10.5, PAL.cream, 0)
+    label(this, COLX + 48, ly + 84, t('kinase.legend.t315iNeeds'), 9.5, PAL.decoyA, 0)
 
     // running prompt
     this.promptTxt = this.add
@@ -224,7 +225,7 @@ export default class KinaseRoom extends Phaser.Scene {
   // ================================================================ drug rack (bottom)
   private buildRack(): void {
     this.add.rectangle(0, GAME_H - 66, GAME_W, 66, PAL.ink).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(15)
-    this.rackLabel = this.add.text(16, GAME_H - 63, 'YOUR TKI KEYS - drag onto a pocket (or tap a pocket)', { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setDepth(16)
+    this.rackLabel = this.add.text(16, GAME_H - 63, t('kinase.rack.label'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.scrub) }).setDepth(16)
     this.addCard('imatinib')
     this.styleCards()
   }
@@ -240,7 +241,7 @@ export default class KinaseRoom extends Phaser.Scene {
     const g = this.add.graphics()
     drawKeyToken(g, -w / 2 + 24, -2, 12, d.way, d.color)
     const nm = this.add.text(-w / 2 + 46, -12, d.name, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream) })
-    const fit = this.add.text(-w / 2 + 46, 5, d.fits, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+    const fit = this.add.text(-w / 2 + 46, 5, t(d.fits), { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
     const cont = this.add.container(x, y, [bg, g, nm, fit]).setDepth(16)
     this.cards.push({ key, x, y, w, h, bg, cont })
   }
@@ -335,7 +336,7 @@ export default class KinaseRoom extends Phaser.Scene {
     this.burden = Math.max(0, this.burden - (k.way === 't315i' ? 9 : 7))
     Audio.sfx('bind')
     this.spark(k.x, k.y, d.color)
-    this.flashText(k.x, k.y - 44, 'silenced', d.color)
+    this.flashText(k.x, k.y - 44, t('kinase.fx.silenced'), d.color)
     // linger briefly as a locked kinase, then the eliminated clone fades and frees the slot
     this.time.delayedCall(900, () => this.retireKinase(k))
     this.updateHud()
@@ -349,9 +350,9 @@ export default class KinaseRoom extends Phaser.Scene {
     drawKeyToken(g, 0, 0, 14, d.way, d.color)
     const tok = this.add.container(k.x, k.y - 40, [g]).setDepth(30)
     this.tweens.add({ targets: tok, y: k.y - 8, duration: 120, yoyo: true, ease: 'Quad.in', onComplete: () => tok.destroy() })
-    const why = k.way === 't315i' ? "doesn't fit - T315I gatekeeper" : "doesn't fit this pocket"
+    const why = k.way === 't315i' ? t('kinase.bounce.t315i') : t('kinase.bounce.nofit')
     this.flashText(k.x, k.y - 52, why, PAL.bad)
-    if (k.way === 't315i') this.flashText(k.x, k.y - 72, 'switch to ponatinib', PAL.warn)
+    if (k.way === 't315i') this.flashText(k.x, k.y - 72, t('kinase.bounce.switch'), PAL.warn)
   }
 
   private retireKinase(k: Kinase): void {
@@ -383,7 +384,7 @@ export default class KinaseRoom extends Phaser.Scene {
     const ring = this.add.circle(k.x, k.y, POCKET_R).setStrokeStyle(3, PAL.tumor, 0.9).setDepth(7)
     this.tweens.add({ targets: ring, radius: 70, alpha: 0, duration: 520, onComplete: () => ring.destroy() })
     this.cameras.main.flash(70, 181, 71, 155)
-    this.flashText(k.x, k.y - 44, 'fires - clone divides', PAL.tumor)
+    this.flashText(k.x, k.y - 44, t('kinase.fx.fires'), PAL.tumor)
   }
 
   // ================================================================ intro gate
@@ -400,16 +401,16 @@ export default class KinaseRoom extends Phaser.Scene {
 
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
     objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'TARGETED THERAPY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
+    objs.push(this.add.text(x0, top + pad, t('kinase.intro.tag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
     objs.push(
-      this.add.text(x0, top + pad + 20, 'Lock & Key - Silencing BCR-ABL', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } }).setDepth(502),
+      this.add.text(x0, top + pad + 20, t('kinase.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } }).setDepth(502),
     )
     objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
 
     const rows: [string, string][] = [
-      ['WHY', "Ravi's CML is driven by the BCR-ABL fusion kinase - stuck ON, burning ATP in its pocket to make the leukaemic clone divide. A TKI is a small molecule shaped to plug that ATP pocket and switch it off."],
-      ['DO', 'Kinases keep firing. Drag the imatinib KEY into a pocket to snap it shut (or tap a pocket). Each pocket has a SHAPE - the right-shaped key locks; the wrong one bounces.'],
-      ['SWITCH', 'When the T315I gatekeeper mutation changes a pocket, imatinib no longer fits - switch to the ponatinib key that reaches past it. Drive the burden to 0 for a molecular remission.'],
+      [t('kinase.intro.whyLabel'), t('kinase.intro.whyBody')],
+      [t('kinase.intro.doLabel'), t('kinase.intro.doBody')],
+      [t('kinase.intro.switchLabel'), t('kinase.intro.switchBody')],
     ]
     let ry = top + pad + 80
     for (const [lab, body] of rows) {
@@ -425,7 +426,7 @@ export default class KinaseRoom extends Phaser.Scene {
       this.startPlay()
     }
     objs.push(
-      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: 'Begin ▸', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.proceed?.() }).setDepth(503),
+      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: t('kinase.intro.begin'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.proceed?.() }).setDepth(503),
     )
   }
 
@@ -434,7 +435,7 @@ export default class KinaseRoom extends Phaser.Scene {
     this.playing = true
     this.spawnKinase('wt')
     this.spawnKinase('wt')
-    this.banner('Plug the ATP pockets - silence BCR-ABL', PAL.antigen)
+    this.banner(t('kinase.banner.start'), PAL.antigen)
   }
 
   // ================================================================ main loop
@@ -492,9 +493,9 @@ export default class KinaseRoom extends Phaser.Scene {
     this.spawnKinase('t315i')
     Audio.sfx('alarm')
     this.cameras.main.flash(200, 224, 103, 79)
-    this.mutTxt.setText('MUTATION ANALYSIS: T315I gatekeeper - the ATP pocket changed shape. Imatinib no longer fits.').setColor(css(PAL.bad))
-    this.lineTxt.setText('Resistance - re-sequence TKI')
-    this.banner('RESISTANCE - T315I gatekeeper mutation', PAL.bad)
+    this.mutTxt.setText(t('kinase.mut.analysis')).setColor(css(PAL.bad))
+    this.lineTxt.setText(t('kinase.hud.lineResist'))
+    this.banner(t('kinase.banner.resistance'), PAL.bad)
     this.updateHud()
   }
 
@@ -550,12 +551,12 @@ export default class KinaseRoom extends Phaser.Scene {
     const bt = Phaser.Math.Clamp(this.burden / 100, 0, 1)
     this.burdenFill.width = (COLW - 24) * bt
     this.burdenFill.setFillStyle(this.lerp(PAL.good, PAL.bad, bt))
-    const tag = this.burden > 60 ? 'high' : this.burden > 30 ? 'partial response' : this.burden > 4 ? 'major response' : 'deep remission'
-    this.burdenTxt.setText(`${Math.round(this.burden)}% - ${tag}`).setColor(css(bt > 0.7 ? PAL.bad : bt > 0.4 ? PAL.warn : PAL.good))
+    const tag = this.burden > 60 ? t('kinase.tag.high') : this.burden > 30 ? t('kinase.tag.partial') : this.burden > 4 ? t('kinase.tag.major') : t('kinase.tag.deep')
+    this.burdenTxt.setText(t('kinase.hud.burdenVal', { pct: Math.round(this.burden), tag })).setColor(css(bt > 0.7 ? PAL.bad : bt > 0.4 ? PAL.warn : PAL.good))
 
     if (this.playing && !this.done) {
-      if (this.resistanceTriggered) this.promptTxt.setText('Read each pocket: wild-type -> imatinib, red T315I -> ponatinib. Snap them shut before they fire.')
-      else this.promptTxt.setText('Drag imatinib into each open pocket before its charge ring completes and it fires.')
+      if (this.resistanceTriggered) this.promptTxt.setText(t('kinase.prompt.resist'))
+      else this.promptTxt.setText(t('kinase.prompt.base'))
     } else {
       this.promptTxt.setText('')
     }
@@ -610,25 +611,14 @@ export default class KinaseRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 700, 360, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -158, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -132, 'Deep molecular remission', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -158, t('kinase.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const title = this.add.text(0, -132, t('kinase.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
-      .text(
-        0,
-        -100,
-        'You silenced BCR-ABL by fitting a TKI into its ATP pocket - the same ATP-competitive mechanism imatinib uses to switch ' +
-          'the constitutively active fusion kinase OFF, so the leukaemic clone stops proliferating.\n\n' +
-          'When the T315I gatekeeper mutation reshaped the pocket, imatinib bounced - a single bulky residue is enough to abolish ' +
-          'the fit. Recognising that and switching to PONATINIB, a 3rd-generation TKI shaped to reach past the gatekeeper, ' +
-          'restored control and drove Ravi to a deep molecular response.\n\n' +
-          'The idea to keep: targeted therapy is structural complementarity. Resistance is often a shape change at the target, ' +
-          'and the answer is a differently-shaped drug - not just more of the same one.',
-        { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 636 }, lineSpacing: 5 },
-      )
+      .text(0, -100, t('kinase.win.body'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 636 }, lineSpacing: 5 })
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 150, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 150, w: 210, h: 46, label: t('kinase.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 150,
@@ -637,7 +627,7 @@ export default class KinaseRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Ravi S. - CML in deep molecular remission after re-sequencing past T315I to ponatinib. ✓'),
+      onClick: () => leaveRoom(this, this.launch, t('kinase.exit.win')),
     }).setDepth(62)
   }
 
@@ -650,19 +640,19 @@ export default class KinaseRoom extends Phaser.Scene {
     this.updateHud()
 
     const why = this.resistanceTriggered
-      ? 'The kinases fired faster than you could seat a key. Once T315I is on the field, read each pocket by shape - red gatekeeper pockets only take ponatinib - and snap them shut before their charge rings complete.'
-      : 'ATP kept docking the open pockets and the kinase fired unchecked. Drag imatinib into each open pocket the moment it appears, before its charge ring fills.'
+      ? t('kinase.lose.whyResist')
+      : t('kinase.lose.whyBase')
 
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -108, 'Progression to blast crisis', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
+    const title = this.add.text(0, -108, t('kinase.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const body = this.add
-      .text(0, -72, `Ravi's leukaemic burden hit 100% and the CML transformed to blast phase.\n\n${why}`, { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 })
+      .text(0, -72, t('kinase.lose.body', { why }), { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 })
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: t('kinase.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 104,
@@ -671,7 +661,7 @@ export default class KinaseRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'CML progressed to blast crisis - keep the ATP pockets plugged and switch TKIs when T315I changes the lock.'),
+      onClick: () => leaveRoom(this, this.launch, t('kinase.exit.lose')),
     }).setDepth(62)
   }
 

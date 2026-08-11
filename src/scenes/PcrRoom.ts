@@ -23,6 +23,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, leaveRoom, exitLabel, isPractice } from '../systems/practice'
 import { State } from '../state/GameState'
+import { t } from '../i18n'
 
 // ---- thermocycler wheel geometry ----
 const WX = 262
@@ -135,8 +136,8 @@ export default class PcrRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 20, 'PCR LAB - qPCR ASSAY (BCR-ABL1)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 42, 'Run the thermocycler to amplify the fusion transcript, then watch the curve cross threshold.', 11, PAL.muted)
+    label(this, GAME_W / 2, 20, t('pcr.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 42, t('pcr.subtitle'), 11, PAL.muted)
 
     this.buildLeft()
     this.buildGraph()
@@ -152,7 +153,7 @@ export default class PcrRoom extends Phaser.Scene {
   // ======================================================== left column: thermocycler + gauge + wheel
   private buildLeft(): void {
     this.add.rectangle(24, 64, 404, 408, PAL.panel, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)
-    label(this, 226, 80, 'THERMOCYCLER BLOCK', 11, PAL.muted)
+    label(this, 226, 80, t('pcr.thermoBlock'), 11, PAL.muted)
 
     // sample wells - retinted to the current phase's temperature colour (the block heats/cools)
     for (let i = 0; i < 8; i++) {
@@ -182,25 +183,25 @@ export default class PcrRoom extends Phaser.Scene {
       const ly = WY + Math.sin(p.center) * (WHEEL_R + 30)
       this.sectorLabels.push(
         this.add
-          .text(lx, ly, `${p.name}\n${p.temp}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), align: 'center' })
+          .text(lx, ly, `${this.phaseName(i)}\n${p.temp}`, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), align: 'center' })
           .setOrigin(0.5)
           .setDepth(12),
       )
     })
 
     // wheel centre: current target phase + temperature readout
-    label(this, WX, 218, 'TARGET', 9, PAL.muted).setDepth(12)
+    label(this, WX, 218, t('pcr.target'), 9, PAL.muted).setDepth(12)
     this.centerTempTxt = this.add.text(WX, 244, '', { fontFamily: FONT, fontSize: '26px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(12)
     this.centerPhaseTxt = this.add.text(WX, 270, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(12)
 
     // readouts below the wheel: copy count + amplification bar + cycle count
-    label(this, WX, 360, 'AMPLICON COPIES', 11, PAL.muted).setDepth(12)
+    label(this, WX, 360, t('pcr.ampliconCopies'), 11, PAL.muted).setDepth(12)
     this.copyTxt = this.add.text(WX, 384, '', { fontFamily: FONT, fontSize: '22px', color: css(PAL.antigen) }).setOrigin(0.5).setDepth(12)
-    label(this, AMPX, 400, 'amplification', 9, PAL.muted, 0).setDepth(12)
+    label(this, AMPX, 400, t('pcr.amplification'), 9, PAL.muted, 0).setDepth(12)
     this.add.rectangle(AMPX, AMPY, AMPW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.ampFill = this.add.rectangle(AMPX, AMPY, 0, 14, PAL.antigen).setOrigin(0)
     this.cycleCountTxt = this.add.text(WX, 436, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0.5).setDepth(12)
-    label(this, WX, 456, 'press CYCLE when the pointer is in the glowing phase zone', 9, PAL.muted).setDepth(12)
+    label(this, WX, 456, t('pcr.pressCycleHint'), 9, PAL.muted).setDepth(12)
   }
 
   private buildThermoStatic(): void {
@@ -226,7 +227,7 @@ export default class PcrRoom extends Phaser.Scene {
   // ======================================================== right column: the qPCR amplification plot
   private buildGraph(): void {
     this.add.rectangle(440, 64, 496, 408, PAL.panel, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)
-    label(this, 688, 80, 'qPCR AMPLIFICATION - fluorescence vs PCR cycle', 11, PAL.muted)
+    label(this, 688, 80, t('pcr.graphTitle'), 11, PAL.muted)
 
     const gS = this.add.graphics().setDepth(4)
     // axes
@@ -246,19 +247,19 @@ export default class PcrRoom extends Phaser.Scene {
       this.add.text(PX0 - 8, y, `${f.toFixed(1)}`, { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted) }).setOrigin(1, 0.5)
     }
     this.add.text(PX0 - 8, PY0 - 8, 'ΔRn', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0.5)
-    this.add.text(PX1, PY1 + 6, 'PCR cycle', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0)
+    this.add.text(PX1, PY1 + 6, t('pcr.axisCycle'), { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0)
 
     // dashed detection threshold
     const ty = this.yForF(THRESH)
     gS.lineStyle(1.5, PAL.warn, 0.9)
     for (let x = PX0; x < PX1; x += 10) gS.lineBetween(x, ty, Math.min(x + 6, PX1), ty)
-    this.add.text(PX1 - 2, ty - 10, 'threshold', { fontFamily: FONT, fontSize: '9px', color: css(PAL.warn) }).setOrigin(1, 1)
+    this.add.text(PX1 - 2, ty - 10, t('pcr.threshold'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.warn) }).setOrigin(1, 1)
 
     // legend
     this.add.rectangle(PX0 + 6, 388, 16, 4, PAL.antigen).setOrigin(0, 0.5)
-    this.add.text(PX0 + 28, 388, 'Patient - BCR-ABL1 primers', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0, 0.5)
+    this.add.text(PX0 + 28, 388, t('pcr.legendPatient'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0, 0.5)
     this.add.rectangle(PX0 + 6, 408, 16, 4, PAL.muted).setOrigin(0, 0.5)
-    this.add.text(PX0 + 28, 408, 'No-template control', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(0, 0.5)
+    this.add.text(PX0 + 28, 408, t('pcr.legendControl'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setOrigin(0, 0.5)
 
     // Ct callout (hidden until the crossing)
     this.ctLabel = this.add
@@ -269,7 +270,7 @@ export default class PcrRoom extends Phaser.Scene {
 
     // running status line
     this.statusTxt = this.add
-      .text(688, 436, 'Amplifying - waiting for the patient curve to cross threshold', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
+      .text(688, 436, t('pcr.statusAmplifying'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
       .setOrigin(0.5)
 
     this.graphG = this.add.graphics().setDepth(6)
@@ -291,13 +292,13 @@ export default class PcrRoom extends Phaser.Scene {
       y: GAME_H - 26,
       w: 240,
       h: 40,
-      label: '▶ CYCLE (E)',
+      label: t('pcr.btnCycle'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => this.onCycle(),
     }).setDepth(20)
-    label(this, 20, GAME_H - 26, 'Press when the pointer sits in\nthe glowing phase zone.', 10, PAL.muted, 0).setDepth(20)
-    label(this, GAME_W - 20, GAME_H - 26, 'Each full cycle DOUBLES the\namplicon. Cross threshold to call it.', 10, PAL.muted, 1).setDepth(20)
+    label(this, 20, GAME_H - 26, t('pcr.hintLeft'), 10, PAL.muted, 0).setDepth(20)
+    label(this, GAME_W - 20, GAME_H - 26, t('pcr.hintRight'), 10, PAL.muted, 1).setDepth(20)
   }
 
   private buildQuit(): void {
@@ -337,18 +338,18 @@ export default class PcrRoom extends Phaser.Scene {
 
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
     objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.antigen).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'MOLECULAR DIAGNOSTICS', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
+    objs.push(this.add.text(x0, top + pad, t('pcr.introTag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
     objs.push(
       this.add
-        .text(x0, top + pad + 20, 'qPCR - Detecting BCR-ABL1', { fontFamily: FONT, fontSize: '22px', color: css(PAL.antigen), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
+        .text(x0, top + pad + 20, t('pcr.introTitle'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.antigen), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
         .setDepth(502),
     )
     objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.antigen).setOrigin(0).setDepth(502))
 
     const rows: [string, string][] = [
-      ['WHY', 'This CML patient may carry the Philadelphia chromosome: the BCR-ABL1 fusion that builds a hyperactive tyrosine kinase. Fusion-specific primers amplify it only if it is present.'],
-      ['DO', 'Press CYCLE (E / click / the button) when the pointer sits in the glowing phase zone - Denature 95, Anneal 60, Extend 72. Each full cycle DOUBLES the DNA copies.'],
-      ['GOAL', 'Amplify until the fluorescence curve crosses the dashed threshold. The patient lane rises, the control stays flat. A crossing means BCR-ABL1 POSITIVE - read the Ct.'],
+      [t('pcr.introWhyLabel'), t('pcr.introWhyBody')],
+      [t('pcr.introDoLabel'), t('pcr.introDoBody')],
+      [t('pcr.introGoalLabel'), t('pcr.introGoalBody')],
     ]
     let ry = top + pad + 80
     for (const [lab, body] of rows) {
@@ -363,14 +364,14 @@ export default class PcrRoom extends Phaser.Scene {
       this.start()
     }
     objs.push(
-      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: 'Begin ▸', color: PAL.antigen, textColor: PAL.ink, onClick: begin }).setDepth(503),
+      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: t('pcr.begin'), color: PAL.antigen, textColor: PAL.ink, onClick: begin }).setDepth(503),
     )
   }
 
   private start(): void {
     this.playing = true
     this.refreshPhase()
-    this.banner('LOAD SAMPLE - amplify the fusion transcript', PAL.antigen)
+    this.banner(t('pcr.bannerLoad'), PAL.antigen)
   }
 
   // ======================================================== main loop
@@ -399,7 +400,7 @@ export default class PcrRoom extends Phaser.Scene {
     if (hit) {
       Audio.sfx('confirm')
       this.pingPointer(target.color)
-      this.floatText(WX, 140, `${target.name} locked`, target.color)
+      this.floatText(WX, 140, t('pcr.locked', { phase: this.phaseName(this.phaseIndex) }), target.color)
       this.phaseIndex++
       if (this.phaseIndex >= PHASES.length) {
         this.phaseIndex = 0
@@ -409,7 +410,7 @@ export default class PcrRoom extends Phaser.Scene {
     } else {
       Audio.sfx('back')
       this.cooldown = STALL
-      this.floatText(WX, 140, `hold - wait for ${target.name}`, PAL.muted)
+      this.floatText(WX, 140, t('pcr.holdWait', { phase: this.phaseName(this.phaseIndex) }), PAL.muted)
     }
   }
 
@@ -422,7 +423,7 @@ export default class PcrRoom extends Phaser.Scene {
     this.copies = Math.pow(2, this.cyclesDone)
     this.pcrRun = Math.min(PCR_MAX, this.cyclesDone * BLOCK)
     Audio.sfx('bind')
-    this.floatText(WX, 384, `×2   ${before} → ${this.copies}`, PAL.antigen)
+    this.floatText(WX, 384, t('pcr.doubled', { before, copies: this.copies }), PAL.antigen)
     this.updateReadout()
   }
 
@@ -436,9 +437,9 @@ export default class PcrRoom extends Phaser.Scene {
     Audio.sfx('win')
     const xc = this.xForPcr(CROSS_PCR)
     const yc = this.yForF(THRESH)
-    this.ctLabel.setText(`Ct = ${CT}`).setPosition(xc + 6, yc - 6).setVisible(true)
-    this.statusTxt.setText(`THRESHOLD CROSSED - POSITIVE (Ph+) - Ct = ${CT}`).setColor(css(PAL.antigen))
-    this.banner(`Patient lane crossed threshold - POSITIVE (Ct = ${CT})`, PAL.antigen)
+    this.ctLabel.setText(t('pcr.ctLabel', { ct: CT })).setPosition(xc + 6, yc - 6).setVisible(true)
+    this.statusTxt.setText(t('pcr.statusCrossed', { ct: CT })).setColor(css(PAL.antigen))
+    this.banner(t('pcr.bannerCrossed', { ct: CT }), PAL.antigen)
     this.time.delayedCall(900, () => {
       if (!this.done) this.showReadResult()
     })
@@ -451,7 +452,7 @@ export default class PcrRoom extends Phaser.Scene {
       y: GAME_H - 26,
       w: 280,
       h: 40,
-      label: 'Read the result ▸',
+      label: t('pcr.readResult'),
       color: PAL.antigen,
       textColor: PAL.ink,
       onClick: () => this.win(),
@@ -521,9 +522,14 @@ export default class PcrRoom extends Phaser.Scene {
   }
 
   // ======================================================== small state refreshers
+  // localized display name for a thermal phase (logic still keys off PHASES[i], not this string)
+  private phaseName(i: number): string {
+    return i === 0 ? t('pcr.phase.denature') : i === 1 ? t('pcr.phase.anneal') : t('pcr.phase.extend')
+  }
+
   private refreshPhase(): void {
     const p = PHASES[this.phaseIndex]
-    this.centerPhaseTxt.setText(p.name).setColor(css(p.color))
+    this.centerPhaseTxt.setText(this.phaseName(this.phaseIndex)).setColor(css(p.color))
     this.centerTempTxt.setText(p.temp).setColor(css(p.color))
     this.sectorLabels.forEach((t, i) => t.setColor(css(i === this.phaseIndex && this.playing && !this.crossed ? PHASES[i].color : PAL.muted)))
     this.wells.forEach((w) => w.setFillStyle(p.color, 0.85))
@@ -541,9 +547,9 @@ export default class PcrRoom extends Phaser.Scene {
   }
 
   private updateReadout(): void {
-    this.copyTxt.setText(`${this.copies.toLocaleString()} ${this.copies === 1 ? 'copy' : 'copies'}`)
+    this.copyTxt.setText(t(this.copies === 1 ? 'pcr.copyOne' : 'pcr.copyMany', { n: this.copies.toLocaleString() }))
     this.ampFill.width = Math.min(1, this.cyclesDone / CROSS_CYCLE) * AMPW
-    this.cycleCountTxt.setText(`Cycle ${this.cyclesDone} / ${CROSS_CYCLE}`)
+    this.cycleCountTxt.setText(t('pcr.cycleCount', { n: this.cyclesDone, total: CROSS_CYCLE }))
   }
 
   // ======================================================== fx helpers
@@ -595,23 +601,19 @@ export default class PcrRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(600).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(601)
     const bg = this.add.rectangle(0, 0, 700, 360, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -158, 'MOLECULAR DIAGNOSTICS', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -132, 'BCR-ABL1 detected - Ph positive', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -158, t('pcr.introTag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -132, t('pcr.winTitle'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -100,
-        `BCR-ABL1 fusion detected (Ph+). Ct = ${ct}. Chronic myeloid leukemia confirmed - a tyrosine-kinase inhibitor plugs this fusion kinase's ATP pocket, ` +
-          `starving it of ATP so the constitutive proliferation signal switches off.\n\n` +
-          `The no-template control stayed flat, so the signal is specific to the fusion transcript, not contamination. ` +
-          `And qPCR does more than detect it: the same assay quantifies BCR-ABL1 over time, so treatment response is tracked ` +
-          `as a log reduction toward a major molecular response (MR3).`,
+        t('pcr.winBody', { ct }),
         { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 636 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 150, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 150, w: 210, h: 46, label: t('pcr.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 150,
@@ -620,7 +622,7 @@ export default class PcrRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `qPCR: BCR-ABL1 POSITIVE (Ph+), Ct ${ct}. CML confirmed. ✓`),
+      onClick: () => leaveRoom(this, this.launch, t('pcr.flashWin', { ct })),
     }).setDepth(602)
   }
 

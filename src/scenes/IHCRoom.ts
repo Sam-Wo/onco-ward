@@ -29,6 +29,7 @@ import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
+import { t, type I18nKey } from '../i18n'
 
 const CASE_ID = 'her2_breast' // Dana - the IHC confirms HER2 before her mAb treatment (campaign gate)
 
@@ -155,8 +156,8 @@ export default class IHCRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
     // header
-    label(this, GAME_W / 2, 22, 'IMMUNOHISTOCHEMISTRY - HER2 STAIN & SCORE', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Pick the antibody, develop the DAB stain, then score the membrane: 0 / 1+ / 2+ / 3+.', 12, PAL.muted)
+    label(this, GAME_W / 2, 22, t('ihc.header.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('ihc.header.sub'), 12, PAL.muted)
 
     // standard leave hatch (corner "Leave" button + Esc); nothing is saved on exit
     addExitHatch(this, this.launch)
@@ -192,18 +193,18 @@ export default class IHCRoom extends Phaser.Scene {
 
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
     objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'HISTOPATHOLOGY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
+    objs.push(this.add.text(x0, top + pad, t('ihc.intro.kicker'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
     objs.push(
       this.add
-        .text(x0, top + pad + 20, 'Immunohistochemistry - HER2 Scoring', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
+        .text(x0, top + pad + 20, t('ihc.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
         .setDepth(502),
     )
     objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
 
     const rows: [string, string][] = [
-      ['WHY', "Dana's breast tumour may over-express HER2. Only a HER2-directed antibody answers that - the stain you choose IS the question you ask."],
-      ['DO', 'Pick the primary antibody, develop the DAB stain (stop the brown in the green window), then read the field against your controls: pattern, intensity, and percent.'],
-      ['GOAL', 'Land the score. Complete strong membrane in >10% of tumour cells is 3+ (positive); 2+ is equivocal and reflexes to ISH / FISH.'],
+      [t('ihc.intro.why.label'), t('ihc.intro.why.body')],
+      [t('ihc.intro.do.label'), t('ihc.intro.do.body')],
+      [t('ihc.intro.goal.label'), t('ihc.intro.goal.body')],
     ]
     let ry = top + pad + 80
     for (const [lab, body] of rows) {
@@ -218,7 +219,7 @@ export default class IHCRoom extends Phaser.Scene {
       y: cy + ch / 2 - 34,
       w: 152,
       h: 40,
-      label: 'Begin ▸',
+      label: t('ihc.intro.begin'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => {
@@ -243,9 +244,9 @@ export default class IHCRoom extends Phaser.Scene {
       img.setScale(sc)
       this.add.rectangle(x + 34, y + h / 2, 56, 66, PAL.ink, 0.28).setStrokeStyle(1, PAL.line).setDepth(2)
     }
-    this.add.text(x + 68, y + 12, 'SPECIMEN', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(3)
-    this.add.text(x + 68, y + 26, 'Dana R., 42', { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(3)
-    this.add.text(x + 68, y + 46, 'Breast core biopsy - block A1', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(3)
+    this.add.text(x + 68, y + 12, t('ihc.specimen.label'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setDepth(3)
+    this.add.text(x + 68, y + 26, t('ihc.specimen.name'), { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(3)
+    this.add.text(x + 68, y + 46, t('ihc.specimen.sub'), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(3)
   }
 
   // ================================================================ the scope field
@@ -369,8 +370,8 @@ export default class IHCRoom extends Phaser.Scene {
     this.negCells = neg.cells
 
     this.controlLabels = [
-      label(this, 476, 288, 'POS CONTROL', 10, PAL.muted).setDepth(7),
-      label(this, 476, 412, 'NEG CONTROL', 10, PAL.muted).setDepth(7),
+      label(this, 476, 288, t('ihc.control.pos'), 10, PAL.muted).setDepth(7),
+      label(this, 476, 412, t('ihc.control.neg'), 10, PAL.muted).setDepth(7),
     ]
     this.drawControls()
     this.setControlsVisible(false)
@@ -444,11 +445,11 @@ export default class IHCRoom extends Phaser.Scene {
     this.phase = 'antibody'
     this.clearPhaseUi()
     this.setControlsVisible(false)
-    this.slideCaption.setText('Unstained section - choose a primary antibody')
-    this.panelBg('BEAT 1  -  PICK THE ANTIBODY')
+    this.slideCaption.setText(t('ihc.caption.antibody'))
+    this.panelBg(t('ihc.beat1.title'))
     this.keep(
       this.add
-        .text(PX, PN.y + 36, 'The stain you choose is the question you ask. Which primary antibody answers "is this HER2-positive?"', {
+        .text(PX, PN.y + 36, t('ihc.beat1.instr'), {
           fontFamily: FONT,
           fontSize: '13px',
           color: css(PAL.cream),
@@ -461,9 +462,9 @@ export default class IHCRoom extends Phaser.Scene {
     let y = PN.y + 96
     for (const ab of ANTIBODIES) {
       const card = this.keep(this.add.rectangle(PN.x + 14, y, PN.w - 28, 58, PAL.panelHi, 1).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(2).setInteractive({ useHandCursor: true }))
-      this.keep(this.add.text(PN.x + 26, y + 10, ab.name, { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(3))
-      this.keep(this.add.text(PN.x + 26, y + 32, ab.target, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(3))
-      this.keep(this.add.text(PN.x + PN.w - 26, y + 20, 'stain ▸', { fontFamily: FONT, fontSize: '12px', color: css(PAL.scrub) }).setOrigin(1, 0.5).setDepth(3))
+      this.keep(this.add.text(PN.x + 26, y + 10, t(`ihc.ab.${ab.id}.name` as I18nKey), { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream) }).setDepth(3))
+      this.keep(this.add.text(PN.x + 26, y + 32, t(`ihc.ab.${ab.id}.target` as I18nKey), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) }).setDepth(3))
+      this.keep(this.add.text(PN.x + PN.w - 26, y + 20, t('ihc.beat1.stainBtn'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.scrub) }).setOrigin(1, 0.5).setDepth(3))
       card.on('pointerover', () => card.setFillStyle(PAL.line))
       card.on('pointerout', () => card.setFillStyle(PAL.panelHi))
       card.on('pointerdown', () => {
@@ -472,7 +473,7 @@ export default class IHCRoom extends Phaser.Scene {
       })
       y += 68
     }
-    this.setFeedback('Only one antibody asks the HER2 question. The others stain a different target.', PAL.muted)
+    this.setFeedback(t('ihc.beat1.feedback'), PAL.muted)
   }
 
   private chooseAntibody(ab: Antibody): void {
@@ -482,11 +483,11 @@ export default class IHCRoom extends Phaser.Scene {
       Audio.sfx('back')
       this.cameras.main.shake(120, 0.003)
       this.flashWrongStain(ab)
-      this.setFeedback(`${ab.name}: ${ab.lesson}`, PAL.bad)
+      this.setFeedback(`${t(`ihc.ab.${ab.id}.name` as I18nKey)}: ${t(`ihc.ab.${ab.id}.lesson` as I18nKey)}`, PAL.bad)
       return
     }
     Audio.sfx('confirm')
-    this.setFeedback('anti-HER2 selected. Now develop the stain.', PAL.good)
+    this.setFeedback(t('ihc.beat1.selected'), PAL.good)
     this.enterDevelop()
   }
 
@@ -500,7 +501,7 @@ export default class IHCRoom extends Phaser.Scene {
     if (nuclear) {
       for (const c of this.cells) if (c.tumor) g.fillStyle(HIST.membrane, 0.85).fillEllipse(c.x + c.nx, c.y + c.ny, c.nr * 1.2, c.nr * 1.45)
     } else {
-      this.keep(label(this, CX, CY, 'no target', 13, PAL.muted).setDepth(9))
+      this.keep(label(this, CX, CY, t('ihc.flash.noTarget'), 13, PAL.muted).setDepth(9))
     }
     this.tweens.add({ targets: g, alpha: { from: 1, to: 0 }, duration: 900, delay: 500, onComplete: () => g.destroy() })
   }
@@ -513,13 +514,13 @@ export default class IHCRoom extends Phaser.Scene {
     this.developing = false
     this.drawField()
     this.meterGfx.setVisible(false)
-    this.slideCaption.setText('Apply reagents, then develop')
-    this.panelBg('BEAT 2  -  DEVELOP THE DAB STAIN')
+    this.slideCaption.setText(t('ihc.caption.develop'))
+    this.panelBg(t('ihc.beat2.title'))
 
     const steps: [string, string][] = [
-      ['1 · Apply primary (anti-HER2)', 'Primary antibody bound to HER2.'],
-      ['2 · Apply secondary (HRP)', 'HRP-polymer secondary attached.'],
-      ['3 · Add DAB chromogen', 'DAB added - the brown starts to develop.'],
+      [t('ihc.beat2.step1.label'), t('ihc.beat2.step1.ok')],
+      [t('ihc.beat2.step2.label'), t('ihc.beat2.step2.ok')],
+      [t('ihc.beat2.step3.label'), t('ihc.beat2.step3.ok')],
     ]
     let applied = 0
     const btns: Button[] = []
@@ -545,19 +546,19 @@ export default class IHCRoom extends Phaser.Scene {
       this.keep(b)
       btns.push(b)
     })
-    this.setFeedback('Add the reagents in order: primary, then secondary, then DAB.', PAL.muted)
+    this.setFeedback(t('ihc.beat2.feedback'), PAL.muted)
   }
 
   private beginDevelopRun(): void {
     this.developing = true
     this.meterGfx.setVisible(true)
-    this.slideCaption.setText('Watch the brown bloom - STOP in the green window')
+    this.slideCaption.setText(t('ihc.caption.developRun'))
     // swap the reagent buttons for a single STOP control
     this.clearPhaseUi()
-    this.panelBg('BEAT 2  -  DEVELOP THE DAB STAIN')
+    this.panelBg(t('ihc.beat2.title'))
     this.keep(
       this.add
-        .text(PX, PN.y + 44, 'The DAB signal is developing. Stop it in the green window: too little and the true stain is too faint to score; too much and non-specific background creeps in - a false positive.', {
+        .text(PX, PN.y + 44, t('ihc.beat2.developInstr'), {
           fontFamily: FONT,
           fontSize: '13px',
           color: css(PAL.cream),
@@ -571,7 +572,7 @@ export default class IHCRoom extends Phaser.Scene {
       y: PN.y + 200,
       w: 220,
       h: 52,
-      label: '■ STOP (space)',
+      label: t('ihc.beat2.stopBtn'),
       color: PAL.bad,
       textColor: PAL.ink,
       onClick: () => this.stopDevelop(),
@@ -579,7 +580,7 @@ export default class IHCRoom extends Phaser.Scene {
     stop.setDepth(3)
     this.keep(stop)
     this.input.keyboard?.once('keydown-SPACE', () => this.stopDevelop())
-    this.setFeedback('Stop the development in the green band.', PAL.muted)
+    this.setFeedback(t('ihc.beat2.stopFeedback'), PAL.muted)
   }
 
   private stopDevelop(): void {
@@ -587,21 +588,21 @@ export default class IHCRoom extends Phaser.Scene {
     this.developing = false
     if (this.devLevel < DEV.lo) {
       Audio.sfx('back')
-      this.setFeedback('Under-developed - the signal is too faint to score reliably. Re-develop and let it come up.', PAL.warn)
+      this.setFeedback(t('ihc.develop.under'), PAL.warn)
       this.time.delayedCall(700, () => this.enterDevelop())
       return
     }
     if (this.devLevel > DEV.hi) {
       Audio.sfx('lose')
       this.cameras.main.shake(140, 0.004)
-      this.setFeedback('Over-developed - non-specific brown background will masquerade as a positive. Re-develop and stop sooner.', PAL.bad)
+      this.setFeedback(t('ihc.develop.over'), PAL.bad)
       this.time.delayedCall(800, () => this.enterDevelop())
       return
     }
     // clean stain in the window
     Audio.sfx('bind')
     this.meterGfx.setVisible(false)
-    this.setFeedback('Crisp stain - clean brown over blue. Now read it under the scope.', PAL.good)
+    this.setFeedback(t('ihc.develop.clean'), PAL.good)
     this.enterScore()
   }
 
@@ -613,8 +614,8 @@ export default class IHCRoom extends Phaser.Scene {
     this.devLevel = Phaser.Math.Clamp(this.devLevel < DEV.lo ? 0.72 : this.devLevel, DEV.lo, DEV.hi) // fully developed, clean
     this.drawField()
     this.setControlsVisible(true)
-    this.slideCaption.setText('Score the field against your controls')
-    this.panelBg('BEAT 3  -  SCORE THE HER2 STAIN')
+    this.slideCaption.setText(t('ihc.caption.score'))
+    this.panelBg(t('ihc.beat3.title'))
 
     // STEP 1 - controls
     const ctrlBtn = new Button(this, {
@@ -622,7 +623,7 @@ export default class IHCRoom extends Phaser.Scene {
       y: PN.y + 52,
       w: PN.w - 40,
       h: 36,
-      label: '1 · Verify controls',
+      label: t('ihc.beat3.verifyBtn'),
       color: PAL.scrub,
       textColor: PAL.ink,
       onClick: () => this.verifyControls(ctrlBtn),
@@ -631,19 +632,19 @@ export default class IHCRoom extends Phaser.Scene {
     this.keep(ctrlBtn)
 
     // STEP 2 - pattern / STEP 3 - intensity / STEP 4 - extent (worksheet chips)
-    this.buildAxis(PN.y + 96, '2 · Pattern (where is the signal?)', [
-      ['Complete membrane', 'membrane'],
-      ['Cytoplasmic', 'cytoplasmic'],
-      ['None', 'none'],
+    this.buildAxis(PN.y + 96, t('ihc.axis.pattern.title'), [
+      [t('ihc.axis.pattern.membrane'), 'membrane'],
+      [t('ihc.axis.pattern.cytoplasmic'), 'cytoplasmic'],
+      [t('ihc.axis.pattern.none'), 'none'],
     ], (v) => this.selectPattern(v as Pattern))
-    this.buildAxis(PN.y + 156, '3 · Intensity', [
-      ['Weak', 'weak'],
-      ['Moderate', 'moderate'],
-      ['Strong', 'strong'],
+    this.buildAxis(PN.y + 156, t('ihc.axis.intensity.title'), [
+      [t('ihc.axis.intensity.weak'), 'weak'],
+      [t('ihc.axis.intensity.moderate'), 'moderate'],
+      [t('ihc.axis.intensity.strong'), 'strong'],
     ], (v) => this.selectIntensity(v as Intensity))
-    this.buildAxis(PN.y + 216, '4 · Extent (% tumour cells)', [
-      ['≤ 10%', 'lo'],
-      ['> 10%', 'hi'],
+    this.buildAxis(PN.y + 216, t('ihc.axis.extent.title'), [
+      [t('ihc.axis.extent.lo'), 'lo'],
+      [t('ihc.axis.extent.hi'), 'hi'],
     ], (v) => this.selectExtent(v as Extent))
 
     this.buildLadder(PN.y + 288)
@@ -653,7 +654,7 @@ export default class IHCRoom extends Phaser.Scene {
       y: PN.y + 380,
       w: PN.w - 40,
       h: 40,
-      label: 'Confirm call ▸',
+      label: t('ihc.beat3.confirm'),
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.commit(),
@@ -661,7 +662,7 @@ export default class IHCRoom extends Phaser.Scene {
     commit.setDepth(3)
     this.keep(commit)
 
-    this.setFeedback('Verify the controls first, then read pattern, intensity, and extent. Ignore the crushed rim.', PAL.muted)
+    this.setFeedback(t('ihc.beat3.feedback'), PAL.muted)
     this.updateLadder()
   }
 
@@ -669,10 +670,10 @@ export default class IHCRoom extends Phaser.Scene {
     if (this.controlsVerified) return
     this.controlsVerified = true
     Audio.sfx('confirm')
-    btn.setLabel('✓ Controls valid').setDisabled(true)
+    btn.setLabel(t('ihc.beat3.controlsValid')).setDisabled(true)
     for (const l of this.controlLabels) l.setColor(css(PAL.good))
     this.tweens.add({ targets: [this.posGfx, this.negGfx], alpha: { from: 0.4, to: 1 }, duration: 300 })
-    this.setFeedback('Controls valid: the positive stains strong membrane, the negative is clean. Now read the case.', PAL.good)
+    this.setFeedback(t('ihc.beat3.controlsValidFeedback'), PAL.good)
   }
 
   // a labelled row of mutually-exclusive option chips
@@ -705,9 +706,9 @@ export default class IHCRoom extends Phaser.Scene {
 
   private selectPattern(v: Pattern): void {
     this.read.pattern = v
-    if (v === 'cytoplasmic') this.setFeedback('Careful: the faint cell FILL is cytoplasmic blush. HER2 is scored on the membrane RING, not the cytoplasm.', PAL.warn)
-    else if (v === 'none') this.setFeedback('Look again - each tumour cell is outlined by a brown ring.', PAL.warn)
-    else this.setFeedback('Complete membrane: a crisp brown ring encircling each tumour cell.', PAL.muted)
+    if (v === 'cytoplasmic') this.setFeedback(t('ihc.pattern.cytoplasmic'), PAL.warn)
+    else if (v === 'none') this.setFeedback(t('ihc.pattern.none'), PAL.warn)
+    else this.setFeedback(t('ihc.pattern.membrane'), PAL.muted)
     this.updateLadder()
   }
 
@@ -723,7 +724,7 @@ export default class IHCRoom extends Phaser.Scene {
 
   // the 0 / 1+ / 2+ / 3+ ladder - the live derived score from the current read (2+ = the equivocal band)
   private buildLadder(y: number): void {
-    this.keep(this.add.text(PX, y, 'SCORE', { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.antigen) }).setDepth(2))
+    this.keep(this.add.text(PX, y, t('ihc.ladder.title'), { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.antigen) }).setDepth(2))
     this.ladderCells = []
     this.ladderTags = []
     const labels = ['0', '1+', '2+', '3+']
@@ -737,7 +738,7 @@ export default class IHCRoom extends Phaser.Scene {
       this.ladderTags.push(this.add.text(cx + w / 2, y + 27, lb, { fontFamily: FONT, fontSize: '15px', color: css(PAL.muted) }).setOrigin(0.5).setDepth(3))
       this.keep(this.ladderTags[i])
     })
-    this.keep(this.add.text(PX, y + 54, '2+ is equivocal - it reflexes to ISH / FISH.', { fontFamily: FONT, fontSize: '10.5px', color: css(PAL.warn) }).setDepth(2))
+    this.keep(this.add.text(PX, y + 54, t('ihc.ladder.note'), { fontFamily: FONT, fontSize: '10.5px', color: css(PAL.warn) }).setDepth(2))
   }
 
   // CAP-style mapping, simplified for teaching: complete membrane + strong + >10% = 3+; moderate>10%
@@ -768,12 +769,12 @@ export default class IHCRoom extends Phaser.Scene {
     if (!this.controlsVerified) {
       Audio.sfx('back')
       this.cameras.main.shake(120, 0.003)
-      this.setFeedback('Never score a HER2 stain without controls. Verify the positive and negative controls first.', PAL.warn)
+      this.setFeedback(t('ihc.commit.noControls'), PAL.warn)
       return
     }
     if (!this.read.pattern || !this.read.intensity || !this.read.extent) {
       Audio.sfx('back')
-      this.setFeedback('Complete the read: pattern, intensity, and extent.', PAL.warn)
+      this.setFeedback(t('ihc.commit.incomplete'), PAL.warn)
       return
     }
     const s = this.deriveScore(this.read.pattern, this.read.intensity, this.read.extent)!
@@ -784,10 +785,10 @@ export default class IHCRoom extends Phaser.Scene {
     // wrong call: coach on the axis that is off, and teach the equivocal band when they land on 2+
     Audio.sfx('lose')
     this.cameras.main.shake(120, 0.003)
-    if (this.read.pattern === 'cytoplasmic') this.setFeedback('You weighted cytoplasmic blush. HER2 is scored on the crisp membrane RING - and it is strong and complete here. Re-read the pattern.', PAL.bad)
-    else if (this.read.pattern === 'none') this.setFeedback('There IS signal - every tumour cell is ringed with brown. That is complete membrane. Re-read the pattern.', PAL.bad)
-    else if (s === 2) this.setFeedback('2+ is the equivocal band that reflexes to ISH / FISH. But look again against the positive control: this membrane is STRONG and COMPLETE in >10% of cells - that is 3+.', PAL.warn)
-    else this.setFeedback('You are under-reading. The controls confirm the stain worked; the tumour shows strong, complete membrane in the majority of cells. Re-check intensity and extent.', PAL.bad)
+    if (this.read.pattern === 'cytoplasmic') this.setFeedback(t('ihc.commit.wrongCyto'), PAL.bad)
+    else if (this.read.pattern === 'none') this.setFeedback(t('ihc.commit.wrongNone'), PAL.bad)
+    else if (s === 2) this.setFeedback(t('ihc.commit.equivocal'), PAL.warn)
+    else this.setFeedback(t('ihc.commit.underReading'), PAL.bad)
   }
 
   // ================================================================ main loop
@@ -808,7 +809,7 @@ export default class IHCRoom extends Phaser.Scene {
   private stopDevelopOvershoot(): void {
     Audio.sfx('lose')
     this.cameras.main.shake(160, 0.005)
-    this.setFeedback('Over-developed - the whole field browned out into non-specific background. Re-develop and stop in the window.', PAL.bad)
+    this.setFeedback(t('ihc.develop.overshoot'), PAL.bad)
     this.time.delayedCall(900, () => this.enterDevelop())
   }
 
@@ -830,24 +831,19 @@ export default class IHCRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(600).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(601)
     const bg = this.add.rectangle(0, 0, 700, 348, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -150, 'HISTOPATHOLOGY RESULT', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -124, 'HER2 IHC 3+ - positive', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -150, t('ihc.win.kicker'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -124, t('ihc.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -92,
-        'Strong, complete circumferential membrane staining in >10% of tumour cells - that is a 3+, and 3+ is HER2-positive. ' +
-          'No reflex ISH is needed (2+ would have reflexed to FISH). Dana R.\'s breast cancer is HER2-positive.\n\n' +
-          'You asked the right question by choosing anti-HER2, developed a clean stain against a valid positive and negative control, ' +
-          'and read the pattern (membrane, not cytoplasmic blush) plus the quantity - not just "is it brown".\n\n' +
-          'Real-world grounding: HER2 IHC 3+ opens HER2-directed therapy - trastuzumab, and antibody-drug conjugates such as T-DXd - ' +
-          'because the tumour over-expresses the receptor these drugs home to.',
+        t('ihc.win.body'),
         { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), align: 'center', wordWrap: { width: 636 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, tag, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 146, w: 210, h: 44, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 146, w: 210, h: 44, label: t('ihc.win.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(602)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 146,
@@ -856,7 +852,7 @@ export default class IHCRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'IHC: HER2 3+ (positive). Dana R. is HER2-positive - HER2-directed therapy is on the table. ✓'),
+      onClick: () => leaveRoom(this, this.launch, t('ihc.leave.summary')),
     }).setDepth(602)
   }
 

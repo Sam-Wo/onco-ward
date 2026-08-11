@@ -16,6 +16,7 @@ import { PatientVitals } from '../systems/PatientVitals'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
+import { t, type I18nKey } from '../i18n'
 
 // Melanoma checkpoint case id - State.case() creates it lazily, so no data file is required here.
 const CASE_ID = 'melanoma_checkpoint'
@@ -33,18 +34,18 @@ const MARGIN_R = 158 // radius at which excluded (cold) T-cells sit
 // concept - hot (brisk TILs) tumors respond fast; cold/immune-excluded ones need more herding.
 type SiteTemp = 'hot' | 'warm' | 'cold'
 interface SiteSpec {
-  name: string
-  descr: string
+  nameKey: I18nKey
+  descrKey: I18nKey
   temp: SiteTemp
   visible: number // MHC-I+ tumor cells (killable)
   resist: number // MHC-I / B2M-loss cells (invisible to T-cells → resistance) - grows over sites
   tcells: number
 }
 const SITES: SiteSpec[] = [
-  { name: 'Primary skin lesion', descr: 'cutaneous melanoma - brisk TILs', temp: 'hot', visible: 4, resist: 0, tcells: 8 },
-  { name: 'Regional lymph node', descr: 'nodal metastasis - partial infiltrate', temp: 'warm', visible: 5, resist: 1, tcells: 9 },
-  { name: 'Visceral met - lung', descr: 'immune-excluded parenchyma', temp: 'cold', visible: 6, resist: 1, tcells: 11 },
-  { name: 'Visceral met - liver', descr: 'bulky immune-excluded deposit', temp: 'cold', visible: 7, resist: 2, tcells: 12 },
+  { nameKey: 'checkpoint.site.skin.name', descrKey: 'checkpoint.site.skin.descr', temp: 'hot', visible: 4, resist: 0, tcells: 8 },
+  { nameKey: 'checkpoint.site.node.name', descrKey: 'checkpoint.site.node.descr', temp: 'warm', visible: 5, resist: 1, tcells: 9 },
+  { nameKey: 'checkpoint.site.lung.name', descrKey: 'checkpoint.site.lung.descr', temp: 'cold', visible: 6, resist: 1, tcells: 11 },
+  { nameKey: 'checkpoint.site.liver.name', descrKey: 'checkpoint.site.liver.descr', temp: 'cold', visible: 7, resist: 2, tcells: 12 },
 ]
 
 // ---- Tumor tuning ----
@@ -234,9 +235,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 24, 'PATIENT ROOM 3 - CHECKPOINT INHIBITOR (MELANOMA)', 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, 'Cut the PD-1 / CTLA-4 brakes to free T-cells; herd the swarm with chemokines.', 12, PAL.muted)
-    label(this, GAME_W / 2, 62, 'Multiple metastatic sites - pace releases; immune toxicity accumulates across them.', 11, PAL.muted)
+    label(this, GAME_W / 2, 24, t('checkpoint.room.title'), 18, PAL.scrub)
+    label(this, GAME_W / 2, 44, t('checkpoint.room.subtitle'), 12, PAL.muted)
+    label(this, GAME_W / 2, 62, t('checkpoint.room.subtitle2'), 11, PAL.muted)
 
     this.buildBackdrop()
     this.linkGfx = this.add.graphics().setDepth(3)
@@ -320,14 +321,14 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.circle(CX, CY, CORE_R + 20).setStrokeStyle(1.5, PAL.line, 0.5).setDepth(1)
     const ring = this.add.circle(CX, CY, MARGIN_R).setStrokeStyle(1.5, PAL.scrub, 0.35).setDepth(1)
     ring.setData('margin', true)
-    this.bedLabel = label(this, CX, CY - CORE_R - 30, 'lesion bed', 11, PAL.muted)
-    this.marginLabel = label(this, CX, CY + MARGIN_R + 4, 'cold: T-cells excluded at the margin', 11, PAL.muted)
+    this.bedLabel = label(this, CX, CY - CORE_R - 30, t('checkpoint.bed.initial'), 11, PAL.muted)
+    this.marginLabel = label(this, CX, CY + MARGIN_R + 4, t('checkpoint.margin.cold'), 11, PAL.muted)
   }
 
   // ============================================================= patient
   private buildPatient(): void {
-    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, 'Sofia L.', ['rash', 'nausea', 'fatigue'], 'portrait_sofia')
-    this.patient.setVital('irAE', 'Gr 0', 'good')
+    this.patient = new PatientVitals(this, GAME_W - 232, 30, 216, t('checkpoint.patient.name'), ['rash', 'nausea', 'fatigue'], 'portrait_sofia')
+    this.patient.setVital(t('checkpoint.vital.irae'), t('checkpoint.vital.grade', { n: 0 }), 'good')
   }
 
   // ============================================================= per-site (round) setup
@@ -364,14 +365,19 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private updateSiteLabels(): void {
-    this.bedLabel.setText(`${this.spec.name} - ${this.spec.descr}`)
+    this.bedLabel.setText(`${t(this.spec.nameKey)} - ${t(this.spec.descrKey)}`)
     const marginText =
       this.spec.temp === 'hot'
-        ? 'hot: T-cells poised at the margin'
+        ? t('checkpoint.margin.hot')
         : this.spec.temp === 'warm'
-          ? 'warm: partial T-cell infiltrate at the margin'
-          : 'cold: T-cells excluded at the margin'
+          ? t('checkpoint.margin.warm')
+          : t('checkpoint.margin.cold')
     this.marginLabel.setText(marginText)
+  }
+
+  // localized 'hot' / 'warm' / 'cold' word for a site's immune temperature
+  private tempWord(temp: SiteTemp): string {
+    return temp === 'hot' ? t('checkpoint.temp.hot') : temp === 'warm' ? t('checkpoint.temp.warm') : t('checkpoint.temp.cold')
   }
 
   private clearSite(): void {
@@ -502,18 +508,18 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, top, GAME_W, 2, PAL.line).setOrigin(0).setDepth(30)
 
     // transient irAE flare risk (per-cut spike; cools when you wait)
-    label(this, 16, top + 8, 'irAE flare risk', 11, PAL.muted, 0)
+    label(this, 16, top + 8, t('checkpoint.hud.flarerisk'), 11, PAL.muted, 0)
     this.add.rectangle(16, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.iraeFill = this.add.rectangle(16, top + 28, 0, 12, PAL.warn).setOrigin(0).setDepth(32)
 
     // cumulative irAE toxicity - the run-long lose clock (never resets between sites)
-    label(this, 182, top + 8, 'cumulative toxicity', 11, PAL.muted, 0)
+    label(this, 182, top + 8, t('checkpoint.hud.toxicity'), 11, PAL.muted, 0)
     this.add.rectangle(182, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(182, top + 28, 0, 12, PAL.bad).setOrigin(0).setDepth(32)
 
     // tumor temperature gauge (cold → hot)
     this.tempLabel = this.add
-      .text(348, top + 8, 'Tumor: COLD', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
+      .text(348, top + 8, t('checkpoint.tempgauge.label', { word: t('checkpoint.tempgauge.cold') }), { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
       .setOrigin(0, 0)
       .setDepth(32)
     this.add.rectangle(348, top + 28, 110, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
@@ -604,7 +610,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.dropAttractant(x, y)
     if (!this.taughtDirect) {
       this.taughtDirect = true
-      this.flashText(x, y - 16, 'chemokine - the swarm drifts toward it', PAL.scrub)
+      this.flashText(x, y - 16, t('checkpoint.flash.chemodrift'), PAL.scrub)
     }
   }
 
@@ -622,19 +628,19 @@ export default class CheckpointRoom extends Phaser.Scene {
     if (link.cut || this.cutLocked || this.done || this.transitioning) return
     link.cut = true
 
-    const t = link.t
-    if (!t.freed) {
-      t.freed = true
-      t.link = null
+    const tc = link.t
+    if (!tc.freed) {
+      tc.freed = true
+      tc.link = null
       this.freedCount++
       Audio.sfx('bind')
-      t.sprite.setTint(PAL.nk).setDisplaySize(24, 24)
-      this.tweens.add({ targets: t.glow, alpha: 0.6, duration: 200 })
-      this.tweens.add({ targets: t.glow, scale: { from: 1.4, to: 1 }, duration: 260, ease: 'Back.out' })
+      tc.sprite.setTint(PAL.nk).setDisplaySize(24, 24)
+      this.tweens.add({ targets: tc.glow, alpha: 0.6, duration: 200 })
+      this.tweens.add({ targets: tc.glow, scale: { from: 1.4, to: 1 }, duration: 260, ease: 'Back.out' })
       // give it an initial shove toward the tumor bed (it rushes in)
-      const a = Phaser.Math.Angle.Between(t.x, t.y, CX, CY)
-      t.vx = Math.cos(a) * B_MAXV * 0.7
-      t.vy = Math.sin(a) * B_MAXV * 0.7
+      const a = Phaser.Math.Angle.Between(tc.x, tc.y, CX, CY)
+      tc.vx = Math.cos(a) * B_MAXV * 0.7
+      tc.vy = Math.sin(a) * B_MAXV * 0.7
     }
 
     // snap spark at the brake midpoint
@@ -651,7 +657,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     })
     burst.explode(8)
     this.time.delayedCall(360, () => burst.destroy())
-    this.flashText(mx, my - 8, link.kind === 'ctla4' ? 'CTLA-4 released' : 'PD-1 released', PAL.good)
+    this.flashText(mx, my - 8, link.kind === 'ctla4' ? t('checkpoint.flash.ctla4released') : t('checkpoint.flash.pd1released'), PAL.good)
 
     // transient irAE risk of releasing a brake (scaled up at later sites)
     this.irae = Math.min(120, this.irae + this.cutCost)
@@ -671,7 +677,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     this.cameras.main.flash(180, 224, 103, 79) // PAL.bad-ish
     const banner = this.add
-      .text(GAME_W / 2, 150, 'IMMUNE-RELATED ADVERSE EVENT - pace the release', {
+      .text(GAME_W / 2, 150, t('checkpoint.banner.irae'), {
         fontFamily: FONT,
         fontSize: '17px',
         color: css(PAL.bad),
@@ -689,7 +695,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       const victim = boids[boids.length - 1]
       victim.alive = false
       this.freedCount = Math.max(0, this.freedCount - 1)
-      this.flashText(victim.x, victim.y - 16, 'T-cell exhausted', PAL.bad)
+      this.flashText(victim.x, victim.y - 16, t('checkpoint.flash.exhausted'), PAL.bad)
       this.tweens.add({
         targets: [victim.sprite, victim.glow],
         alpha: 0,
@@ -730,7 +736,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     if (!this.taughtChemo) {
       this.taughtChemo = true
-      this.flashText(x, y - 60, 'Indirect: the swarm CHOOSES to follow (not CAR-T direct control)', PAL.scrub)
+      this.flashText(x, y - 60, t('checkpoint.flash.indirect'), PAL.scrub)
     }
   }
 
@@ -740,7 +746,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.proceed = () => {
       this.proceed = undefined
       this.playing = true
-      this.banner(`SITE 1/${SITES.length} - ${SITES[0].name}`, PAL.scrub)
+      this.banner(t('checkpoint.banner.site', { n: 1, total: SITES.length, name: t(SITES[0].nameKey) }), PAL.scrub)
     }
     howToCard(this, 'checkpoint', () => this.proceed?.())
   }
@@ -955,6 +961,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   }
 
   private tryAttack(b: TCell): void {
+    const nomhcMsg = t('checkpoint.flash.nomhc') // resolved here: the loop var below shadows the i18n t()
     for (const t of this.tumors) {
       if (!t.alive) continue
       const d = Phaser.Math.Distance.Between(b.x, b.y, t.x, t.y)
@@ -965,7 +972,7 @@ export default class CheckpointRoom extends Phaser.Scene {
         if (!t.taught && !this.taughtInvisible) {
           this.taughtInvisible = true
           t.taught = true
-          this.flashText(t.x, t.y - TUM_R - 18, 'no MHC-I - invisible to T-cells', PAL.muted)
+          this.flashText(t.x, t.y - TUM_R - 18, nomhcMsg, PAL.muted)
         }
         continue
       }
@@ -1038,7 +1045,7 @@ export default class CheckpointRoom extends Phaser.Scene {
 
     // systemic-response beat: clearing one site tracks with regression elsewhere
     this.cameras.main.flash(240, 111, 207, 127) // PAL.good-ish
-    this.flashText(GAME_W - 124, 176, 'systemic response - distant lesions regressing', PAL.good)
+    this.flashText(GAME_W - 124, 176, t('checkpoint.flash.systemic'), PAL.good)
 
     if (this.siteIdx >= SITES.length - 1) this.time.delayedCall(750, () => this.win())
     else this.time.delayedCall(750, () => this.showIntermission())
@@ -1051,15 +1058,13 @@ export default class CheckpointRoom extends Phaser.Scene {
     const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 640, 300, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -118, 'SITE CLEARED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -90, `${this.spec.name} - response`, { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
+    const tag = this.add.text(0, -118, t('checkpoint.inter.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const title = this.add.text(0, -90, t('checkpoint.inter.title', { name: t(this.spec.nameKey) }), { fontFamily: FONT, fontSize: '21px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -56,
-        `Checkpoint blockade is SYSTEMIC: as the swarm cleared this site, Sofia's other deposits began regressing too.\n\n` +
-          `But the immune system stays revved - cumulative irAE toxicity is now ${Math.round(this.burden)}% and carries ` +
-          `into the next site, where releases cost more and cool slower. More clones there have lost MHC-I. Pace it.`,
+        t('checkpoint.inter.body', { pct: Math.round(this.burden) }),
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
@@ -1070,7 +1075,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       y: GAME_H / 2 + 118,
       w: 360,
       h: 46,
-      label: `Next: ${next.name} (${next.temp}) ▶`,
+      label: t('checkpoint.inter.next', { name: t(next.nameKey), temp: this.tempWord(next.temp) }),
       color: PAL.good,
       textColor: PAL.ink,
       onClick: () => this.proceed?.(),
@@ -1084,7 +1089,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       btn.destroy()
       this.startSite(nextIdx)
       this.playing = true
-      this.banner(`SITE ${nextIdx + 1}/${SITES.length} - ${next.name}`, PAL.scrub)
+      this.banner(t('checkpoint.banner.site', { n: nextIdx + 1, total: SITES.length, name: t(next.nameKey) }), PAL.scrub)
     }
   }
 
@@ -1120,7 +1125,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     const iraeT = Phaser.Math.Clamp(this.irae / 100, 0, 1)
     this.iraeFill.width = 150 * iraeT
     this.iraeFill.setFillStyle(this.lerp(PAL.warn, PAL.bad, iraeT))
-    if (this.lockBadge) this.lockBadge.setText(this.cutLocked ? 'BRAKES LOCKED - immune system cooling' : '').setVisible(this.cutLocked)
+    if (this.lockBadge) this.lockBadge.setText(this.cutLocked ? t('checkpoint.hud.brakeslocked') : '').setVisible(this.cutLocked)
 
     // cumulative toxicity - the lose clock
     const burdenT = Phaser.Math.Clamp(this.burden / BURDEN_MAX, 0, 1)
@@ -1136,13 +1141,21 @@ export default class CheckpointRoom extends Phaser.Scene {
     const temp = Phaser.Math.Clamp(inside / 6, 0, 1)
     this.tempFill.width = 110 * temp
     this.tempFill.setFillStyle(temp < 0.5 ? this.lerp(PAL.scrub, PAL.warn, temp * 2) : this.lerp(PAL.warn, PAL.bad, (temp - 0.5) * 2))
-    const word = temp < 0.33 ? 'COLD' : temp < 0.7 ? 'WARMING' : 'HOT'
-    this.tempLabel.setText(`Tumor: ${word}`)
+    const word = temp < 0.33 ? t('checkpoint.tempgauge.cold') : temp < 0.7 ? t('checkpoint.tempgauge.warming') : t('checkpoint.tempgauge.hot')
+    this.tempLabel.setText(t('checkpoint.tempgauge.label', { word }))
 
     if (this.counter) {
       this.counter.setText(
-        `SITE ${this.siteIdx + 1}/${SITES.length} - ${this.spec.name}\n` +
-          `Cleared ${this.cleared}/${this.visibleTotal}   ·   T-cells freed ${this.freedCount}/${this.tcells.length}   ·   MHC-loss escape here: ${this.spec.resist}`,
+        t('checkpoint.hud.counter', {
+          n: this.siteIdx + 1,
+          total: SITES.length,
+          name: t(this.spec.nameKey),
+          cleared: this.cleared,
+          visible: this.visibleTotal,
+          freed: this.freedCount,
+          tcells: this.tcells.length,
+          resist: this.spec.resist,
+        }),
       )
     }
 
@@ -1151,7 +1164,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       const tox = this.burden / BURDEN_MAX
       this.patient.setDistress(Math.min(1, Math.max(tox, iraeT * 0.7)))
       const grade = tox < 0.2 ? 0 : tox < 0.45 ? 1 : tox < 0.7 ? 2 : tox < 0.9 ? 3 : 4
-      this.patient.setVital('irAE', `Gr ${grade}`, grade >= 3 ? 'bad' : grade >= 2 ? 'warn' : 'good')
+      this.patient.setVital(t('checkpoint.vital.irae'), t('checkpoint.vital.grade', { n: grade }), grade >= 3 ? 'bad' : grade >= 2 ? 'warn' : 'good')
       this.patient.setEffect('rash', tox >= 0.25, tox >= 0.7 ? 'bad' : 'warn') // dermatitis
       this.patient.setEffect('nausea', tox >= 0.45, tox >= 0.8 ? 'bad' : 'warn') // colitis / diarrhoea
       this.patient.setEffect('fatigue', tox >= 0.6, tox >= 0.9 ? 'bad' : 'warn') // endocrinopathy
@@ -1198,21 +1211,23 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.76).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 690, 388, PAL.panel).setStrokeStyle(2, PAL.good)
-    const tag = this.add.text(0, -174, 'TUMOR BOARD NOTES', { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
-    const title = this.add.text(0, -148, 'Checkpoint blockade - systemic response', { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
+    const flareWord = t(this.iraeEvents === 1 ? 'checkpoint.word.flare_one' : 'checkpoint.word.flare_other')
+    const cloneWord = t(this.resistTotal === 1 ? 'checkpoint.word.clone_one' : 'checkpoint.word.clone_other')
+    const tag = this.add.text(0, -174, t('checkpoint.win.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub) }).setOrigin(0.5)
+    const title = this.add.text(0, -148, t('checkpoint.win.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.good) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -116,
-        `You worked all ${SITES.length} metastatic sites - cutting the PD-1/PD-L1 and CTLA-4 brakes so freed T-cells ` +
-          `warmed each lesion and swarmed it: ${this.totalKilled} deposits cleared over ${this.iraeEvents} irAE flare${this.iraeEvents === 1 ? '' : 's'}, ` +
-          `Sofia's cumulative toxicity ending at ${Math.round(this.burden)}%. ${this.resistTotal} clone${this.resistTotal === 1 ? '' : 's'} that lost MHC-I/B2M stayed invisible and survived - mostly at the later sites.\n\n` +
-          `Key ideas: a checkpoint inhibitor RELEASES the immune brakes rather than attacking; blockade acts SYSTEMICALLY ` +
-          `across every metastatic site at once; you steer the swarm only INDIRECTLY (chemokine), unlike CAR-T; and ` +
-          `immune toxicity ACCUMULATES the longer you treat, so pacing matters more with each site.\n\n` +
-          `Real-world grounding: anti-PD-1 (pembrolizumab/nivolumab) and anti-CTLA-4 (ipilimumab) transformed metastatic ` +
-          `melanoma survival. irAEs - colitis, pneumonitis, hepatitis, endocrinopathies - are the dose-limiting toxicity ` +
-          `and build up over a course. 'Cold' immune-excluded lesions and MHC-I/B2M loss remain major routes of resistance.`,
+        t('checkpoint.win.body', {
+          sites: SITES.length,
+          killed: this.totalKilled,
+          flares: this.iraeEvents,
+          flareword: flareWord,
+          pct: Math.round(this.burden),
+          clones: this.resistTotal,
+          cloneword: cloneWord,
+        }),
         { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), align: 'center', wordWrap: { width: 628 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
@@ -1226,7 +1241,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, `Checkpoint blockade cleared ${SITES.length} melanoma sites - ${this.resistTotal} MHC-I-loss clone${this.resistTotal === 1 ? '' : 's'} escaped. ✓`),
+      onClick: () => leaveRoom(this, this.launch, t('checkpoint.win.leave', { sites: SITES.length, clones: this.resistTotal, cloneword: cloneWord })),
     }).setDepth(62)
   }
 
@@ -1242,22 +1257,18 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
-    const title = this.add.text(0, -116, 'Dose-limiting immune toxicity', { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
+    const title = this.add.text(0, -116, t('checkpoint.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const body = this.add
       .text(
         0,
         -78,
-        `Sofia's cumulative irAEs - colitis, pneumonitis, hepatitis - crossed the ceiling on site ${this.siteIdx + 1} of ${SITES.length}, ` +
-          `and checkpoint blockade had to be stopped.\n\n` +
-          `Immune toxicity ACCUMULATES the more and longer you treat: the immune system stays revved across sites, so ` +
-          `each release costs more and cools slower. Pace the cuts - free a few brakes, let the flare risk cool, herd ` +
-          `the swarm, and only then release more. CTLA-4 blockade in particular drives irAEs harder.`,
+        t('checkpoint.lose.body', { site: this.siteIdx + 1, total: SITES.length }),
         { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 112, w: 210, h: 46, label: '↻ Retry', color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
+    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 112, w: 210, h: 46, label: t('checkpoint.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
     new Button(this, {
       x: GAME_W / 2 + 130,
       y: GAME_H / 2 + 112,
@@ -1266,7 +1277,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       label: exitLabel(this.launch),
       color: PAL.scrub,
       textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, 'Case 3 - dose-limiting irAEs stopped therapy. Pace the releases and try again.'),
+      onClick: () => leaveRoom(this, this.launch, t('checkpoint.lose.leave')),
     }).setDepth(62)
   }
 
