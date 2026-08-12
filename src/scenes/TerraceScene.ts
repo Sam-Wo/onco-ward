@@ -62,10 +62,12 @@ export default class TerraceScene extends Phaser.Scene {
 
     this.addTwinkles() // stars inside the image's own sky band
 
-    // The doctor, out on the floor catching her breath. Built from the walk sheet (frame 0 = idle) so the
-    // railed exit can play the walk cycle; a faint breathing squash while she is still.
-    const animated = this.anims.exists('player_walk')
-    const doc = this.add.sprite(DOC_X, DOC_Y, animated ? 'player_walk' : 'player', 0).setOrigin(0.5, 1).setDepth(5)
+    // The doctor, out on the floor catching her breath. Prefer the 128px 4-direction sheet (the current
+    // cast) at its legs-together idle frame (DIR_IDLE.down = 1); fall back to the legacy walk sheet / static
+    // frame. A faint breathing squash while she is still.
+    const hasDir = this.textures.exists('player_dir')
+    const tex = hasDir ? 'player_dir' : this.anims.exists('player_walk') ? 'player_walk' : 'player'
+    const doc = this.add.sprite(DOC_X, DOC_Y, tex, hasDir ? 1 : 0).setOrigin(0.5, 1).setDepth(5)
     doc.setScale(CHAR_H / doc.height)
     this.doc = doc
     this.docScale = doc.scaleX

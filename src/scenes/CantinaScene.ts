@@ -19,6 +19,8 @@ interface CantinaLaunch {
 
 const CHAR_H = 120
 const OKAFOR = 'Dr. Okafor'
+// 4-direction sprite (matches the Hub cast): idle = the legs-together PASS frame of each row.
+const DIR_IDLE = { down: 1, left: 5, right: 9, up: 13 } as const
 const WALK_SPEED = 165 // px/s - an unhurried break-room stroll, not a sprint
 
 // The open floor the doctor may roam - the light-tiled clearing in front of the counter, clear of the
@@ -34,6 +36,7 @@ export default class CantinaScene extends Phaser.Scene {
 
   private doctor!: Phaser.GameObjects.Image
   private doctorScale = 1
+  private docDir = false // true when the 128px 4-direction sheet is loaded (use frames, not flipX)
   private bobT = 0
   private canWalk = false
   private brewed = false
@@ -78,10 +81,15 @@ export default class CantinaScene extends Phaser.Scene {
     this.time.delayedCall(700, () => this.introChat())
   }
 
-  // A static character with a faint breathing bob, scaled to the shared on-screen height.
+  // A static character with a faint breathing bob, scaled to the shared on-screen height. Prefers the
+  // 128px 4-direction sheet (the current cast) at its facing idle frame; left/right are their own rows,
+  // so no flip. Falls back to the legacy single-facing sprite (flipped for facing).
   private placeStatic(key: string, x: number, y: number, faceLeft: boolean): void {
-    const img = this.add.image(x, y, this.textures.exists(key) ? key : '__DEFAULT').setOrigin(0.5, 1).setDepth(5)
-    img.setScale(CHAR_H / img.height).setFlipX(faceLeft)
+    const hasDir = this.textures.exists(`${key}_dir`)
+    const tex = hasDir ? `${key}_dir` : this.textures.exists(key) ? key : '__DEFAULT'
+    const frame = hasDir ? (faceLeft ? DIR_IDLE.left : DIR_IDLE.right) : 0
+    const img = this.add.image(x, y, tex, frame).setOrigin(0.5, 1).setDepth(5)
+    img.setScale(CHAR_H / img.height).setFlipX(hasDir ? false : faceLeft)
     this.tweens.add({
       targets: img,
       scaleY: { from: img.scaleY, to: img.scaleY * 1.012 },
@@ -96,9 +104,11 @@ export default class CantinaScene extends Phaser.Scene {
   // collision, only bounds and a distance check, so it skips the physics body). Feet-origin, so scaling
   // for the step-bob keeps her planted.
   private spawnDoctor(x: number, y: number): void {
-    this.doctor = this.add.image(x, y, this.textures.exists('player') ? 'player' : '__DEFAULT').setOrigin(0.5, 1).setDepth(10)
+    this.docDir = this.textures.exists('player_dir')
+    const tex = this.docDir ? 'player_dir' : this.textures.exists('player') ? 'player' : '__DEFAULT'
+    this.doctor = this.add.image(x, y, tex, this.docDir ? DIR_IDLE.right : 0).setOrigin(0.5, 1).setDepth(10)
     this.doctorScale = CHAR_H / this.doctor.height
-    this.doctor.setScale(this.doctorScale).setFlipX(false) // face right, toward Okafor
+    this.doctor.setScale(this.doctorScale).setFlipX(false) // faces right (toward Okafor); dir sheet uses frames, not flip
   }
 
   // A glowing amber floor pad + name plate in front of the coffee machine, mirroring the hub's station
@@ -177,8 +187,15 @@ export default class CantinaScene extends Phaser.Scene {
       }
       this.doctor.x = Phaser.Math.Clamp(this.doctor.x + dx * step, FLOOR.minX, FLOOR.maxX)
       this.doctor.y = Phaser.Math.Clamp(this.doctor.y + dy * step, FLOOR.minY, FLOOR.maxY)
-      if (dx > 0) this.doctor.setFlipX(false)
-      else if (dx < 0) this.doctor.setFlipX(true)
+      if (this.docDir) {
+        if (dx > 0) this.doctor.setFrame(DIR_IDLE.right)
+        else if (dx < 0) this.doctor.setFrame(DIR_IDLE.left)
+        else if (dy > 0) this.doctor.setFrame(DIR_IDLE.down)
+        else if (dy < 0) this.doctor.setFrame(DIR_IDLE.up)
+      } else {
+        if (dx > 0) this.doctor.setFlipX(false)
+        else if (dx < 0) this.doctor.setFlipX(true)
+      }
       // A subtle vertical step-bob (feet stay planted thanks to the bottom origin).
       this.bobT += delta
       const s = Math.abs(Math.sin(this.bobT * 0.017))
@@ -207,7 +224,9 @@ export default class CantinaScene extends Phaser.Scene {
     this.canWalk = false
     this.prompt.setVisible(false)
     this.tweens.add({ targets: this.hint, alpha: 0, duration: 200, onComplete: () => this.hint.setVisible(false) })
-    this.doctor.setScale(this.doctorScale).setFlipX(true) // settle her, turned to the machine
+    // settle her, turned to the machine (to her left)
+    if (this.docDir) this.doctor.setScale(this.doctorScale).setFrame(DIR_IDLE.left)
+    else this.doctor.setScale(this.doctorScale).setFlipX(true)
     Audio.sfx('pulse') // the machine thunks on
 
     const cx = COFFEE.x

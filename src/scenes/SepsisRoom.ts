@@ -61,6 +61,9 @@ const WIN_HOLD = 1.5 // hold him steady a beat to prove you have control
 const CHAR_H = 150
 const SPEED = 235
 const REACH = 84
+// 4-direction sprite (matches the Hub cast): idle = the legs-together PASS frame of each row.
+type Facing = 'down' | 'left' | 'right' | 'up'
+const DIR_IDLE: Record<Facing, number> = { down: 1, left: 5, right: 9, up: 13 }
 // HOLD E for a few seconds to perform most actions (releasing early cancels) - it commits you and freezes
 // the doctor while the vitals slide. Oxygen is a quick tap (0 = instant) since you step it up repeatedly.
 const CAST: Record<Kind, number> = { cultures: 2.0, lactate: 2.0, abx: 2.2, fluids: 1.3, oxygen: 0, pressors: 2.0 }
@@ -133,6 +136,7 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private doc!: Phaser.Physics.Arcade.Sprite
   private docScale = 1
+  private facing: Facing = 'down' // current heading, drives which _dir row plays
   private arunHead!: Phaser.GameObjects.Arc
   private arunSprite?: Phaser.GameObjects.Image
   private arun!: Phaser.GameObjects.Container
@@ -303,13 +307,19 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private buildDoctor(): void {
-    const animated = this.anims.exists('player_walk')
-    this.doc = this.physics.add.sprite(430, 452, animated ? 'player_walk' : 'player', 0).setDepth(10)
+    // Prefer the 128px 4-direction sheet (the current cast); fall back to the legacy single-facing walk
+    // sheet, then a static frame - so the doctor matches the Hub/ward everywhere.
+    const hasDir = this.textures.exists('player_dir')
+    const animated = !hasDir && this.anims.exists('player_walk')
+    const tex = hasDir ? 'player_dir' : animated ? 'player_walk' : 'player'
+    this.doc = this.physics.add.sprite(430, 452, tex, hasDir ? DIR_IDLE.down : 0).setDepth(10)
+    this.facing = 'down'
     this.docScale = CHAR_H / this.doc.height
     this.doc.setScale(this.docScale)
     this.doc.setCollideWorldBounds(true)
     const body = this.doc.body as Phaser.Physics.Arcade.Body
-    if (animated) body.setSize(22, 16).setOffset(21, 44)
+    if (hasDir) body.setSize(44, 32).setOffset(42, 88)
+    else if (animated) body.setSize(22, 16).setOffset(21, 44)
     else body.setSize(16, 12).setOffset(16, 42)
     this.physics.world.setBounds(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h)
     this.castG = this.add.graphics().setDepth(25)
@@ -489,9 +499,9 @@ export default class SepsisRoom extends Phaser.Scene {
     const b = this.doc.body as Phaser.Physics.Arcade.Body
     b.setVelocity(0)
     if (this.cast) {
-      if (this.anims.exists('player_walk') && this.doc.anims.isPlaying) {
+      if (this.doc.anims.isPlaying) {
         this.doc.anims.stop()
-        this.doc.setFrame(0)
+        this.doc.setFrame(this.textures.exists('player_dir') ? DIR_IDLE[this.facing] : 0)
       }
       return
     }
@@ -504,10 +514,25 @@ export default class SepsisRoom extends Phaser.Scene {
     if (up) b.setVelocityY(-SPEED)
     else if (down) b.setVelocityY(SPEED)
     b.velocity.normalize().scale(SPEED)
-    if (right) this.doc.setFlipX(false)
-    if (left) this.doc.setFlipX(true)
     const moving = left || right || up || down
-    if (this.anims.exists('player_walk')) {
+    // heading - horizontal wins on a diagonal (reads better while strafing), mirrors the Hub
+    if (left) this.facing = 'left'
+    else if (right) this.facing = 'right'
+    else if (up) this.facing = 'up'
+    else if (down) this.facing = 'down'
+
+    if (this.textures.exists('player_dir')) {
+      // 4-direction sheet: play the heading's row; hold its idle frame when stopped. No flipX.
+      this.doc.setFlipX(false)
+      if (moving) this.doc.anims.play(`player_walk_${this.facing}`, true)
+      else {
+        if (this.doc.anims.isPlaying) this.doc.anims.stop()
+        this.doc.setFrame(DIR_IDLE[this.facing])
+      }
+    } else if (this.anims.exists('player_walk')) {
+      // legacy single-facing sheet
+      if (right) this.doc.setFlipX(false)
+      if (left) this.doc.setFlipX(true)
       if (moving) this.doc.anims.play('player_walk', true)
       else if (this.doc.anims.isPlaying) {
         this.doc.anims.stop()
