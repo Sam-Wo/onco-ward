@@ -15,6 +15,8 @@ export const en = {
   'common.musicOff': 'Music: off',
   'common.sfxOn': 'SFX: on',
   'common.sfxOff': 'SFX: off',
+  'common.save': 'Save',
+  'common.saved': 'Progress saved - the game also saves automatically.',
 
   // title / load screen
   'intro.title': 'ONCO-WARD',

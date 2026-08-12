@@ -192,6 +192,7 @@ export default class Hub extends Phaser.Scene {
   private newGameBtn!: Button
   private muteBtn!: Button // music toggle
   private sfxBtn!: Button // SFX toggle (music + SFX mute independently)
+  private saveBtn!: Button // explicit "Save" - the game auto-saves, but a button + cue reassures players
   private resetArmed = false
   private bobT = 0
   private facing: Facing = 'down' // current heading, drives which _dir row plays
@@ -896,6 +897,24 @@ export default class Hub extends Phaser.Scene {
       onClick: () => this.sfxBtn.setLabel(Audio.toggleSfx() ? t('common.sfxOff') : t('common.sfxOn')),
     })
     this.sfxBtn.setDepth(17)
+
+    // Explicit Save. The game already auto-saves on every case/progress change, but non-gamers who play
+    // in short sittings wanted the reassurance of a Save button + a clear "saved" cue that nothing is lost.
+    this.saveBtn = new Button(this, {
+      x: GAME_W - 420,
+      y: GAME_H - 17,
+      w: 104,
+      h: 26,
+      label: t('common.save'),
+      color: PAL.panel,
+      textColor: PAL.good,
+      onClick: () => {
+        State.save()
+        Audio.sfx('confirm')
+        this.toast(t('common.saved'), 2800)
+      },
+    })
+    this.saveBtn.setDepth(17)
 
     // Build version - small + muted, top-right corner, so playtesters can quote what they played.
     this.add

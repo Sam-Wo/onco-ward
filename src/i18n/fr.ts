@@ -10,6 +10,8 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'common.musicOff': 'Musique : coupée',
   'common.sfxOn': 'Effets : activés',
   'common.sfxOff': 'Effets : coupés',
+  'common.save': 'Sauvegarder',
+  'common.saved': 'Progression sauvegardée - le jeu sauvegarde aussi automatiquement.',
 
   // title / load screen
   // 'intro.title' intentionally omitted - brand name, falls back to English.
