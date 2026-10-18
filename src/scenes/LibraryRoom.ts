@@ -336,7 +336,10 @@ const RETRIEVAL: Record<string, Retrieval> = {
   },
 }
 
-// ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. ----
+// ---- Simulator station: every minigame, launchable in practice mode. Unlocks with its case. Two tabs:
+// the treatment minigames and the diagnostic lab benches (each unlocks with the case its lab method
+// animation is tied to; PD-L1 rides with the checkpoint case, RECIST with the bowel-cancer liver mets). ----
+type SimGroup = 'therapy' | 'diagnostic'
 interface Sim {
   id: string
   scene: string
@@ -344,6 +347,7 @@ interface Sim {
   title: string
   sub: string
   accent: number
+  group?: SimGroup // default 'therapy'
 }
 const SIMS: Sim[] = [
   { id: 'mab', scene: 'MabRoom', case: 'her2_breast', title: 'Monoclonal antibody', sub: 'ADCC - flag & lyse', accent: PAL.nk },
@@ -356,6 +360,13 @@ const SIMS: Sim[] = [
   { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },
   { id: 'radiation', scene: 'RadiationRoom', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'Cross-fire on the target', accent: PAL.warn },
   { id: 'tki', scene: 'KinaseRoom', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'Plug the ATP pocket, switch at T315I', accent: PAL.good },
+  { id: 'flow', group: 'diagnostic', scene: 'FlowRoom', case: 'bcell_all', title: 'Flow cytometry', sub: 'Gate the CD19+ blasts', accent: PAL.scrub },
+  { id: 'pcr', group: 'diagnostic', scene: 'PcrRoom', case: 'cml_tki', title: 'qPCR (BCR-ABL1)', sub: 'Amplify, read the Ct', accent: PAL.antigen },
+  { id: 'ihc', group: 'diagnostic', scene: 'IHCRoom', case: 'her2_breast', title: 'IHC (HER2)', sub: 'Stain & score the membrane', accent: PAL.antibody },
+  { id: 'fish', group: 'diagnostic', scene: 'FishRoom', case: 'her2_breast', title: 'FISH (HER2)', sub: 'Count signals, take the ratio', accent: PAL.tumor },
+  { id: 'pdl1', group: 'diagnostic', scene: 'PdlRoom', case: 'melanoma_checkpoint', title: 'PD-L1 (TPS)', sub: 'Estimate the proportion', accent: PAL.nk },
+  { id: 'ngs', group: 'diagnostic', scene: 'NgsRoom', case: 'melanoma_checkpoint', title: 'NGS panel', sub: 'Match each driver to its drug', accent: PAL.good },
+  { id: 'recist', group: 'diagnostic', scene: 'RecistRoom', case: 'crc_hcc', title: 'RECIST response', sub: 'Measure, sum, call it', accent: PAL.warn },
 ]
 
 // ---- Imaging station: the real histology + radiology we generate, plus a schematic theranostic PET. ----
@@ -516,6 +527,8 @@ export default class LibraryRoom extends Phaser.Scene {
   private animPage = 0
   private animGroup: AnimGroup = 'therapy'
   private animTiles: Phaser.GameObjects.GameObject[] = []
+  private simGroup: SimGroup = 'therapy'
+  private simTiles: Phaser.GameObjects.GameObject[] = []
   private station?: Station
   private activePanel?: MechPanel
   private panelViewObjs: Phaser.GameObjects.GameObject[] = []
@@ -692,6 +705,8 @@ export default class LibraryRoom extends Phaser.Scene {
     this.glossaryTiles = []
     this.animTiles.forEach((o) => o.destroy())
     this.animTiles = []
+    this.simTiles.forEach((o) => o.destroy())
+    this.simTiles = []
     this.quizObjs.forEach((o) => o.destroy())
     this.quizObjs = []
     this.stationObjs.forEach((o) => o.destroy())
@@ -1248,8 +1263,50 @@ export default class LibraryRoom extends Phaser.Scene {
 
   // ---- Simulator station: launch any minigame in practice ----
   private buildSimGrid(objs: Phaser.GameObjects.GameObject[]): void {
+    this.simTiles = []
+    // Two-segment tab toggle under the header (same look as the Animations station's tabs).
+    const tabs: { g: SimGroup; label: string; accent: number }[] = [
+      { g: 'therapy', label: 'Treatments', accent: PAL.good },
+      { g: 'diagnostic', label: 'Diagnostics lab', accent: PAL.antigen },
+    ]
+    const tw = 200
+    const gap = 8
+    const totalW = tabs.length * tw + (tabs.length - 1) * gap
+    const x0 = GAME_W / 2 - totalW / 2
+    objs.push(this.add.rectangle(GAME_W / 2, 62, totalW + 8, 32, PAL.ink).setDepth(19))
+    const restyle: (() => void)[] = []
+    tabs.forEach((tab, i) => {
+      const tx = x0 + i * (tw + gap)
+      const rect = this.add.rectangle(tx, 62, tw, 28, PAL.panelHi).setOrigin(0, 0.5).setDepth(20).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
+      const txt = this.add.text(tx + tw / 2, 62, tab.label, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(21)
+      const style = (): void => {
+        const on = this.simGroup === tab.g
+        rect.setFillStyle(on ? tab.accent : PAL.panelHi, on ? 0.22 : 1).setStrokeStyle(2, on ? tab.accent : PAL.line)
+        txt.setColor(css(on ? tab.accent : PAL.muted))
+      }
+      restyle.push(style)
+      rect.on('pointerover', () => this.simGroup !== tab.g && rect.setStrokeStyle(2, tab.accent))
+      rect.on('pointerout', () => this.simGroup !== tab.g && rect.setStrokeStyle(2, PAL.line))
+      rect.on('pointerdown', () => {
+        if (this.simGroup === tab.g) return
+        Audio.sfx('click')
+        this.simGroup = tab.g
+        restyle.forEach((s) => s())
+        this.renderSimTiles()
+      })
+      objs.push(rect, txt)
+    })
+    restyle.forEach((s) => s())
+    this.renderSimTiles()
+  }
+
+  private renderSimTiles(): void {
+    this.simTiles.forEach((o) => o.destroy())
+    this.simTiles = []
+    const objs = this.simTiles
+    const list = SIMS.filter((s) => (s.group ?? 'therapy') === this.simGroup)
     const cols = 4
-    const rows = Math.ceil(SIMS.length / cols)
+    const rows = Math.ceil(list.length / cols)
     const marginX = 34
     const gapX = 16
     const gapY = 16
@@ -1258,7 +1315,7 @@ export default class LibraryRoom extends Phaser.Scene {
     const tileW = (GAME_W - 2 * marginX - (cols - 1) * gapX) / cols
     const tileH = (bottom - top - (rows - 1) * gapY) / rows
 
-    SIMS.forEach((sim, i) => {
+    list.forEach((sim, i) => {
       const col = i % cols
       const row = Math.floor(i / cols)
       const x = marginX + col * (tileW + gapX)
