@@ -365,7 +365,7 @@ const SIMS: Sim[] = [
   { id: 'ihc', group: 'diagnostic', scene: 'IHCRoom', case: 'her2_breast', title: 'IHC (HER2)', sub: 'Stain & score the membrane', accent: PAL.antibody },
   { id: 'fish', group: 'diagnostic', scene: 'FishRoom', case: 'her2_breast', title: 'FISH (HER2)', sub: 'Count signals, take the ratio', accent: PAL.tumor },
   { id: 'pdl1', group: 'diagnostic', scene: 'PdlRoom', case: 'melanoma_checkpoint', title: 'PD-L1 (TPS)', sub: 'Estimate the proportion', accent: PAL.nk },
-  { id: 'ngs', group: 'diagnostic', scene: 'NgsRoom', case: 'melanoma_checkpoint', title: 'NGS panel', sub: 'Match each driver to its drug', accent: PAL.good },
+  { id: 'ngs', group: 'diagnostic', scene: 'NgsRoom', case: 'melanoma_checkpoint', title: 'NGS', sub: 'Read, align, call the variant', accent: PAL.good },
   { id: 'recist', group: 'diagnostic', scene: 'RecistRoom', case: 'crc_hcc', title: 'RECIST response', sub: 'Measure, sum, call it', accent: PAL.warn },
 ]
 
