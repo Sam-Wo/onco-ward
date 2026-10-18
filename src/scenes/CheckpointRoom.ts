@@ -519,12 +519,12 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, top, GAME_W, 2, PAL.line).setOrigin(0).setDepth(30)
 
     // transient irAE flare risk (per-cut spike; cools when you wait)
-    label(this, 16, top + 8, t('checkpoint.hud.flarerisk'), 11, PAL.muted, 0)
+    label(this, 16, top + 8, t('checkpoint.hud.flarerisk'), 11, PAL.muted, 0).setDepth(32)
     this.add.rectangle(16, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.iraeFill = this.add.rectangle(16, top + 28, 0, 12, PAL.warn).setOrigin(0).setDepth(32)
 
     // cumulative irAE toxicity - the run-long lose clock (never resets between sites)
-    label(this, 182, top + 8, t('checkpoint.hud.toxicity'), 11, PAL.muted, 0)
+    label(this, 182, top + 8, t('checkpoint.hud.toxicity'), 11, PAL.muted, 0).setDepth(32)
     this.add.rectangle(182, top + 28, 150, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(31)
     this.burdenFill = this.add.rectangle(182, top + 28, 0, 12, PAL.bad).setOrigin(0).setDepth(32)
 
