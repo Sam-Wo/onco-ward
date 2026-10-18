@@ -14,6 +14,10 @@ import { t } from '../i18n'
 // prototype) or 'shoot' (fly + fire antibody projectiles - the original). Flip to revert.
 const PILOT_MODE: 'shoot' | 'dock' = 'dock'
 
+// Touch: a dragged token is lifted this far above the finger so it isn't hidden under it.
+const TOUCH_LIFT = 40
+const isTouch = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+
 // Treatment Room 1 - the mAb minigame (design doc §6 Beat 2). Mechanism = mechanic:
 //   • Each HER2+ cell displays THREE surface receptors - one true HER2 (cyan) + two decoys.
 //     Drag trastuzumab onto the HER2 receptor. Drop it on a decoy and it won't bind: that IS
@@ -67,7 +71,8 @@ export default class MabRoom extends Phaser.Scene {
   private started = false // held false behind the How-to-play card
 
   // Asteroids-style keyboard pilot: fly + fire antibodies. Mouse drag still works in parallel.
-  private pilot!: AsteroidsPilot
+  // Not created on touch devices (no keyboard): drag is the whole control scheme there.
+  private pilot?: AsteroidsPilot
   private keyAdcc!: Phaser.Input.Keyboard.Key
   private launch: LaunchData = {}
 
@@ -108,6 +113,9 @@ export default class MabRoom extends Phaser.Scene {
 
   // ---- Asteroids-style keyboard pilot (coexists with the mouse) ----
   private setupKeyboard(): void {
+    this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
+    this.pilot = undefined
+    if (isTouch()) return // keyboard-only ship: skip it (and its key legend) on touch; drag-to-bind wins the room
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
     this.pilot = new AsteroidsPilot(
       this,
@@ -119,7 +127,6 @@ export default class MabRoom extends Phaser.Scene {
       undefined,
       PILOT_MODE,
     )
-    this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
     const controls =
       PILOT_MODE === 'dock'
         ? t('mab.controls.dock')
@@ -128,9 +135,11 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   update(_t: number, delta: number): void {
-    if (!this.pilot || !this.started) return
-    this.pilot.enabled = !this.done
-    this.pilot.update(delta / 1000)
+    if (!this.started) return
+    if (this.pilot) {
+      this.pilot.enabled = !this.done
+      this.pilot.update(delta / 1000)
+    }
     if (Phaser.Input.Keyboard.JustDown(this.keyAdcc) && this.flaggedCount > 0 && !this.ending) this.triggerAdcc()
   }
 
@@ -226,11 +235,13 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   private setupDragging(): void {
-    this.input.on('dragstart', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => {
+    this.input.on('dragstart', (p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => {
       o.setDepth(40).setScale(o.scale * 1.15)
+      if (p.wasTouch) o.setPosition(p.x, p.y - TOUCH_LIFT) // lift it out from under the finger
     })
-    this.input.on('drag', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image, dx: number, dy: number) => {
-      o.setPosition(dx, dy)
+    this.input.on('drag', (p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image, dx: number, dy: number) => {
+      if (p.wasTouch) o.setPosition(p.x, p.y - TOUCH_LIFT)
+      else o.setPosition(dx, dy)
     })
     this.input.on('dragend', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => {
       this.resolveDrop(o)

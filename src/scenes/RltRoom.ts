@@ -135,6 +135,7 @@ export default class RltRoom extends Phaser.Scene {
 
   private aim = -Math.PI / 2
   private fireCd = 0
+  private aimHeld = false // pointer pressed over the field: drag aims, release fires
   private playing = false
   private done = false
   private outcome: '' | 'win' | 'renal' | 'progression' = ''
@@ -179,6 +180,7 @@ export default class RltRoom extends Phaser.Scene {
     this.budTimer = WAVES[0].budInterval
     this.aim = -Math.PI / 2
     this.fireCd = 0
+    this.aimHeld = false
     this.playing = false
     this.done = false
     this.outcome = ''
@@ -302,11 +304,20 @@ export default class RltRoom extends Phaser.Scene {
     this.keyFire = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
     this.keyL = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT)
     this.keyR = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT)
+    // pointer: press (or drag) to aim, release to fire. A tap aims at the tap point first, so touch never
+    // fires at a stale angle; a mouse also aims on plain hover.
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (p.y < LY - 4) this.aimAtPoint(p.x, p.y)
+      if ((this.aimHeld || !p.isDown) && p.y < LY - 4) this.aimAtPoint(p.x, p.y)
     })
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.y < GAME_H - 60) this.fire()
+      if (!this.playing || this.done || p.y >= GAME_H - 60) return
+      this.aimHeld = true
+      if (p.y < LY - 4) this.aimAtPoint(p.x, p.y)
+    })
+    this.input.on('pointerup', () => {
+      if (!this.aimHeld) return
+      this.aimHeld = false
+      this.fire()
     })
   }
 

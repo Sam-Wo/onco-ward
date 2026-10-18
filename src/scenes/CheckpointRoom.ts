@@ -73,6 +73,9 @@ const BURDEN_MAX = 100 // colitis / pneumonitis / hepatitis reach dose-limiting 
 // ---- Chemokine attractant (the primary, active handle on the swarm) ----
 const ATTRACT_LIFE = 3.4
 const ATTRACT_CD = 0.45 // drop chemokines often - right-drag paints a trail to herd the swarm
+// On-screen brush toggle (the single-pointer / touch twin of right-drag).
+// TODO(i18n): move to keys 'checkpoint.btn.brushOff' / 'checkpoint.btn.brushOn'.
+const BRUSH_LABEL = { off: 'Chemokine brush: OFF', on: '● Chemokine brush: ON' }
 
 // ---- Boids ----
 // Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
@@ -176,6 +179,11 @@ export default class CheckpointRoom extends Phaser.Scene {
   private lastPt: Vec = { x: 0, y: 0 }
   private moved = 0
 
+  // chemokine brush: an on-screen toggle so a single pointer (touch) can paint the trail that right-drag paints
+  private brushOn = false
+  private brushPtr?: Phaser.Input.Pointer // the pointer currently painting (held down on the field)
+  private brushBtn!: Button
+
   // HUD
   private iraeFill!: Phaser.GameObjects.Rectangle
   private burdenFill!: Phaser.GameObjects.Rectangle
@@ -228,6 +236,9 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.taughtInvisible = false
     this.taughtChemo = false
     this.taughtDirect = false
+    this.slashing = false
+    this.brushOn = false
+    this.brushPtr = undefined
 
     this.makeTextures()
 
@@ -543,10 +554,17 @@ export default class CheckpointRoom extends Phaser.Scene {
   private setupInput(): void {
     this.input.mouse?.disableContextMenu()
 
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (!this.playing || this.done || this.transitioning) return
       if (p.y >= GAME_H - 60) return // don't slash over the HUD
+      if (over.length) return // pressed a button (brush toggle, Help, Begin...) - not the field
       if (p.rightButtonDown()) {
+        this.dropAttractant(p.x, p.y)
+        return
+      }
+      if (this.brushOn) {
+        // brush mode: press + drag paints a chemokine trail (the single-pointer twin of right-drag)
+        this.brushPtr = p
         this.dropAttractant(p.x, p.y)
         return
       }
@@ -571,10 +589,31 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (this.slashing && this.moved < 8) this.handleClick(p.x, p.y) // a tap = precision cut
       this.slashing = false
       this.slashTrail = []
+      if (this.brushPtr === p) this.brushPtr = undefined
     })
 
     this.keyCut = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
     this.keyChemo = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A)
+
+    // on-screen chemokine-brush toggle (bottom-left of the field, clear of the tumor ring)
+    this.brushBtn = new Button(this, {
+      x: FIELD.x + 92,
+      y: GAME_H - 88,
+      w: 172,
+      h: 40,
+      label: BRUSH_LABEL.off,
+      fontSize: 13,
+      color: PAL.panelHi,
+      textColor: PAL.scrub,
+      onClick: () => this.setBrush(!this.brushOn),
+    })
+    this.brushBtn.setDepth(35)
+  }
+
+  private setBrush(on: boolean): void {
+    this.brushOn = on
+    this.brushPtr = undefined
+    this.brushBtn.setLabel(on ? BRUSH_LABEL.on : BRUSH_LABEL.off)
   }
 
   // Cut any brake whose segment the slash crossed.
@@ -768,9 +807,11 @@ export default class CheckpointRoom extends Phaser.Scene {
       if (this.irae >= BURDEN_TRICKLE_AT) this.addBurden(BURDEN_TRICKLE * dt)
       if (Phaser.Input.Keyboard.JustDown(this.keyCut)) this.keyboardCut()
       if (Phaser.Input.Keyboard.JustDown(this.keyChemo)) this.dropAttractant(this.input.activePointer.x, this.input.activePointer.y)
-      // hold right-mouse to paint a chemokine trail and herd the swarm
+      // hold right-mouse (or press with the on-screen brush on) to paint a chemokine trail and herd the swarm
       const ptr = this.input.activePointer
       if (ptr.rightButtonDown() && ptr.y < GAME_H - 60) this.dropAttractant(ptr.x, ptr.y)
+      const bp = this.brushPtr
+      if (bp && bp.isDown && bp.y < GAME_H - 60) this.dropAttractant(bp.x, bp.y)
       this.stepAttractants(dt)
       this.stepBoids(dt)
       this.stepTumors(dt)

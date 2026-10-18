@@ -58,6 +58,9 @@ interface Cell {
 
 const PIP_COLOR: Record<PipType, number> = { her2: PAL.antigen, decoyA: PAL.decoyA, decoyB: PAL.decoyB }
 const BYSTANDER_R = 155
+// Touch: a dragged ADC is lifted this far above the finger so it isn't hidden under it.
+const TOUCH_LIFT = 40
+const isTouch = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 
 export default class AdcRoom extends Phaser.Scene {
   private cells: Cell[] = []
@@ -73,7 +76,8 @@ export default class AdcRoom extends Phaser.Scene {
   private releaseBtn!: Button
 
   // Asteroids-style keyboard pilot: fly + fire the ADC. Mouse drag still works.
-  private pilot!: AsteroidsPilot
+  // Not created on touch devices (no keyboard): drag is the whole control scheme there.
+  private pilot?: AsteroidsPilot
   private keyRelease!: Phaser.Input.Keyboard.Key
   private tokenHome: { x: number; y: number }[] = []
   private launch: LaunchData = {}
@@ -212,12 +216,21 @@ export default class AdcRoom extends Phaser.Scene {
   }
 
   private setupDragging(): void {
-    this.input.on('dragstart', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => o.setDepth(40).setScale(o.scale * 1.15))
-    this.input.on('drag', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image, dx: number, dy: number) => {
-      o.setPosition(dx, dy)
+    // touch: the dragged ADC rides TOUCH_LIFT above the finger so it isn't hidden under it
+    const place = (p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image, x: number, y: number) => {
+      if (p.wasTouch) {
+        x = p.x
+        y = p.y - TOUCH_LIFT
+      }
+      o.setPosition(x, y)
       const dot = o.getData('payload') as Phaser.GameObjects.Arc
-      if (dot) dot.setPosition(dx + 9, dy + 9)
+      if (dot) dot.setPosition(x + 9, y + 9)
+    }
+    this.input.on('dragstart', (p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => {
+      o.setDepth(40).setScale(o.scale * 1.15)
+      if (p.wasTouch) place(p, o, o.x, o.y)
     })
+    this.input.on('drag', (p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image, dx: number, dy: number) => place(p, o, dx, dy))
     this.input.on('dragend', (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.Image) => this.resolveDrop(o))
 
     this.releaseBtn = new Button(this, {
@@ -235,6 +248,9 @@ export default class AdcRoom extends Phaser.Scene {
   }
 
   private setupKeyboard(): void {
+    this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
+    this.pilot = undefined
+    if (isTouch()) return // keyboard-only ship: skip it (and its key legend) on touch; drag-to-bind wins the room
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
     this.pilot = new AsteroidsPilot(
       this,
@@ -246,14 +262,15 @@ export default class AdcRoom extends Phaser.Scene {
       undefined,
       'dock',
     )
-    this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
     label(this, GAME_W / 2, GAME_H - 12, t('adc.controls'), 12, PAL.muted)
   }
 
   update(_t: number, delta: number): void {
-    if (!this.pilot) return
-    this.pilot.enabled = this.playing && !this.done
-    this.pilot.update(delta / 1000)
+    if (!this.keyRelease) return
+    if (this.pilot) {
+      this.pilot.enabled = this.playing && !this.done
+      this.pilot.update(delta / 1000)
+    }
     if (Phaser.Input.Keyboard.JustDown(this.keyRelease) && this.boundCount > 0) this.releasePayload()
   }
 

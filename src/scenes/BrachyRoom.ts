@@ -45,6 +45,15 @@ const PN = { x: 648, y: 64, w: 288, h: 440 } // readout panel
 const PX = PN.x + 16
 const PW = PN.w - 32
 
+// Touch: grow a small Button's hit area (the visual stays) so a fingertip lands it. dy shifts the pad
+// vertically (e.g. away from a neighbouring control).
+const isTouch = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+function padHitArea(btn: Button, w: number, h: number, dy = 0): void {
+  const bg = btn.list[0] as Phaser.GameObjects.Rectangle
+  if (!bg?.input) return
+  bg.input.hitArea = new Phaser.Geom.Rectangle((bg.width - w) / 2, (bg.height - h) / 2 + dy, w, h)
+}
+
 // tumour bed ellipse (the shaded target region)
 const BX = 330
 const BY = 298
@@ -341,6 +350,11 @@ export default class BrachyRoom extends Phaser.Scene {
     this.strTxt = this.add.text(PX + 120, PN.y + 328, '1.0x', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(3)
     this.strPlus = new Button(this, { x: PX + 216, y: PN.y + 328, w: 34, h: 30, label: '+', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.stepStrength(1) })
     this.strPlus.setDepth(3)
+    if (isTouch()) {
+      // 34x30 is too small for a finger: pad each to 68x54 (nudged up so it stops short of Remove seed below)
+      padHitArea(this.strMinus, 68, 54, -5)
+      padHitArea(this.strPlus, 68, 54, -5)
+    }
     this.removeBtn = new Button(this, { x: PX + PW / 2, y: PN.y + 366, w: 180, h: 30, label: t('brachy.btn.removeSeed'), color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.removeSelected() })
     this.removeBtn.setDepth(3)
 

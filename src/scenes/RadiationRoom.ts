@@ -131,6 +131,7 @@ export default class RadiationRoom extends Phaser.Scene {
   private skinMax = 0
   private beamsFired = 0
   private fireCd = 0
+  private aimHeld = false // pointer pressed on the body: drag aims, release fires
   private coreLingered = false
   private overdoseAlarmed = false
   private playing = false
@@ -194,6 +195,7 @@ export default class RadiationRoom extends Phaser.Scene {
     this.skinMax = 0
     this.beamsFired = 0
     this.fireCd = 0
+    this.aimHeld = false
     this.coreLingered = false
     this.overdoseAlarmed = false
     this.playing = false
@@ -391,15 +393,27 @@ export default class RadiationRoom extends Phaser.Scene {
     this.keyR = kb.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT)
     this.keyA = kb.addKey(Phaser.Input.Keyboard.KeyCodes.A)
     this.keyD = kb.addKey(Phaser.Input.Keyboard.KeyCodes.D)
-    // mouse: hover the body to aim the gantry, click to fire
+    // pointer: press (or drag) on the body to aim the gantry, release to fire. A tap aims at the tap point
+    // first, so touch never fires at a stale angle; a mouse also aims on plain hover.
+    const aimAt = (p: Phaser.Input.Pointer) => {
+      const d = Phaser.Math.Distance.Between(TX, TY, p.x, p.y)
+      if (p.y < GAME_H - 60 && d > TR + 8 && (this.aimHeld || d < GR + 70)) this.gantryAngle = Phaser.Math.Angle.Between(TX, TY, p.x, p.y)
+    }
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.playing || this.done) return
-      const d = Phaser.Math.Distance.Between(TX, TY, p.x, p.y)
-      if (p.y < GAME_H - 60 && d > TR + 8 && d < GR + 70) this.gantryAngle = Phaser.Math.Angle.Between(TX, TY, p.x, p.y)
+      if (this.aimHeld || !p.isDown) aimAt(p)
     })
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!this.playing || this.done) return
-      if (Phaser.Math.Distance.Between(TX, TY, p.x, p.y) < GR + 60 && p.y < GAME_H - 60) this.fire()
+      if (Phaser.Math.Distance.Between(TX, TY, p.x, p.y) < GR + 60 && p.y < GAME_H - 60) {
+        this.aimHeld = true
+        aimAt(p)
+      }
+    })
+    this.input.on('pointerup', () => {
+      if (!this.aimHeld) return
+      this.aimHeld = false
+      this.fire()
     })
   }
 

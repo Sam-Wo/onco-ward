@@ -28,6 +28,7 @@ import { t, type I18nKey } from '../i18n'
 
 const CASE_ID = 'sarcoma_surgery'
 const TAU = Math.PI * 2
+const TOUCH_LIFT = 40 // touch: the instrument glyph floats this far above the finger so it stays visible
 
 // ---- operative field geometry ----
 const FX = 24
@@ -1232,8 +1233,15 @@ export default class SurgeryRoom extends Phaser.Scene {
     g.clear()
     if (!this.playing || this.done || this.phase === 'intro') return
     const x = this.px
-    const y = this.py
+    let y = this.py
     if (x > FX + FW + 4 || y > GAME_H - 56) return
+    if (this.input.activePointer.wasTouch) {
+      // touch: the finger hides a tool drawn at the contact point, so float the instrument TOUCH_LIFT above
+      // it with a thin leader down to a ring marking where it actually acts (the action stays under the finger)
+      g.lineStyle(1, PAL.cream, 0.5).strokeCircle(x, y, 6)
+      g.lineStyle(1, PAL.cream, 0.35).lineBetween(x, y - 7, x, y - TOUCH_LIFT + 2)
+      y -= TOUCH_LIFT
+    }
     switch (this.phase) {
       case 'incise':
         // scalpel: handle + blade, tip at pointer

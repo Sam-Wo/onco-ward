@@ -54,6 +54,7 @@ const HIGH_MIN = 50 // >= 50% = high-positive
 const PN = { x: 548, y: 66, w: 396, h: 408 }
 const PX = PN.x + 16
 const PW = PN.w - 32
+const isTouch = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 
 const MAX_SAMPLES = 4
 const RETICLE_R = 34
@@ -476,9 +477,11 @@ export default class PdlRoom extends Phaser.Scene {
     this.keep(this.add.text(this.sx + this.sw * (HIGH_MIN / 100) * 0.5, this.sy - 34, 'LOW  1-49%', { fontFamily: FONT, fontSize: '10px', color: css(BAND_INFO.low.color) }).setOrigin(0.5, 0).setDepth(3))
     this.keep(this.add.text(this.sx + this.sw * (HIGH_MIN / 100 + (1 - HIGH_MIN / 100) / 2), this.sy - 34, 'HIGH  >= 50%', { fontFamily: FONT, fontSize: '10px', color: css(BAND_INFO.high.color) }).setOrigin(0.5, 0).setDepth(3))
 
-    // draggable handle
+    // draggable handle (on touch the 14x30 handle gets a 60x60 grab pad; the visual stays slim)
+    const touch = isTouch()
+    const handleHit = touch ? { hitArea: new Phaser.Geom.Rectangle(-23, -15, 60, 60), hitAreaCallback: Phaser.Geom.Rectangle.Contains } : {}
     this.estHandle = this.keep(
-      this.add.rectangle(this.sx + (this.estValue / 100) * this.sw, this.sy + 6, 14, 30, PAL.cream).setStrokeStyle(2, PAL.ink).setDepth(5).setInteractive({ useHandCursor: true, draggable: true }),
+      this.add.rectangle(this.sx + (this.estValue / 100) * this.sw, this.sy + 6, 14, 30, PAL.cream).setStrokeStyle(2, PAL.ink).setDepth(5).setInteractive({ ...handleHit, useHandCursor: true, draggable: true }),
     )
     this.input.setDraggable(this.estHandle)
     this.estHandle.on('drag', (_p: Phaser.Input.Pointer, dragX: number) => {
@@ -487,7 +490,7 @@ export default class PdlRoom extends Phaser.Scene {
     })
 
     // click-the-track to jump
-    const track = this.keep(this.add.rectangle(this.sx, this.sy, this.sw, 28, 0xffffff, 0.001).setOrigin(0, 0.5).setDepth(4).setInteractive({ useHandCursor: true }))
+    const track = this.keep(this.add.rectangle(this.sx, this.sy, this.sw, touch ? 60 : 28, 0xffffff, 0.001).setOrigin(0, 0.5).setDepth(4).setInteractive({ useHandCursor: true }))
     track.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.estValue = Math.round(Phaser.Math.Clamp(((p.worldX - this.sx) / this.sw) * 100, 0, 100))
       this.drawEstimate()
