@@ -44,8 +44,8 @@ const COLS = REF.length
 const RL = 10 // read length
 const VAR_COL = 13 // c.1799T>A - the middle base of codon 600 (GTG -> GAG)
 const VAR_ALT = 'A'
-const GERM_COL = 4 // an inherited heterozygous SNP
-const GERM_ALT = 'C'
+const GERM_COL = 5 // an inherited heterozygous SNP - synonymous (L597 CTA -> CTG, still leucine)
+const GERM_ALT = 'G'
 const ERR_COL = 19 // a one-read sequencing artefact
 const ERR_ALT = 'G'
 const MINE_OFF = 8 // the player's own cluster reads REF[8..17]
@@ -795,7 +795,7 @@ export default class NgsRoom extends Phaser.Scene {
     const why: Record<FlagKind, string> = {
       germline:
         'Right - a germline SNP. About half the reads in tumour AND blood alike: heterozygous, inherited, in every cell of the body. ' +
-        'Comparing with the matched normal filters it out - it is not a tumour target.',
+        'It is also silent: codon 597 CTA -> CTG still codes leucine. Comparing with the matched normal filters it out - not a tumour target.',
       error:
         'Right - a sequencing artefact. One low-quality read, on one strand, seen nowhere else. Depth protects you: one read can lie, twenty rarely do.',
       somatic:
