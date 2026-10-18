@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
+import { isTouch } from '../ui/touch'
 import { Audio } from '../systems/audio'
 import { t, cycleLocale, getLocale, LOCALE_NAMES } from '../i18n'
 
@@ -81,7 +82,7 @@ export default class Intro extends Phaser.Scene {
       new Button(this, { x: tx, y: by, w: 260, h: 54, label: t('intro.start'), color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
     }
 
-    label(this, tx, GAME_H - 40, t('intro.controls'), 12, PAL.muted).setDepth(2)
+    label(this, tx, GAME_H - 40, t(isTouch() ? 'touch.introControls' : 'intro.controls'), 12, PAL.muted).setDepth(2)
     this.add
       .text(GAME_W - 12, GAME_H - 14, t('intro.credit', { version: VERSION }), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
       .setOrigin(1, 1)

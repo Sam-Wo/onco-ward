@@ -3,6 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button } from './widgets'
 import { leaveRoom, isPractice, type LaunchData } from '../systems/practice'
 import { t } from '../i18n'
+import { isTouch } from './touch'
 
 // A universal "leave this minigame early" hatch, wired into every room's create(). A small unobtrusive
 // corner button (and the Esc key) pops a confirm; on confirm it exits WITHOUT completing - back to the
@@ -42,6 +43,8 @@ export function addExitHatch(scene: Phaser.Scene, launch: LaunchData): void {
     }
   }
 
-  new Button(scene, { x: 52, y: 20, w: 88, h: 28, label: t('exit.button'), color: PAL.panel, textColor: PAL.muted, onClick: openConfirm }).setDepth(D)
+  // On touch the corner hatch grows to a thumb-sized target (>= 120x44); desktop keeps the small chip.
+  const hatch = isTouch() ? { x: 68, y: 26, w: 120, h: 44 } : { x: 52, y: 20, w: 88, h: 28 }
+  new Button(scene, { ...hatch, label: t('exit.button'), color: PAL.panel, textColor: PAL.muted, onClick: openConfirm }).setDepth(D)
   scene.input.keyboard?.on('keydown-ESC', openConfirm)
 }

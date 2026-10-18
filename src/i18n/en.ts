@@ -43,6 +43,7 @@ export const en = {
   'howto.mab.title': 'HER2+ Breast - Trastuzumab (ADCC)',
   'howto.mab.why': 'Trastuzumab is an antibody that flags HER2 receptors so NK immune cells destroy the tumor cell.',
   'howto.mab.action': 'Move the antibody - drag it with the mouse, or fly it with the arrow keys - and dock onto each HER2 receptor.',
+  'howto.mab.actionTouch': 'Drag the antibody onto each HER2 receptor to dock it.',
   'howto.mab.goal': 'Coat the receptors to bring in the immune kill.',
 
   'howto.adc.title': 'HER2+ Breast - T-DXd (antibody-drug conjugate)',
@@ -159,6 +160,20 @@ export const en = {
   'exit.practice': 'Leave the simulator and head back?',
   'exit.leave': 'Leave',
   'exit.stay': 'Stay',
+
+  // Touch-device copy (phones/tablets). Shown INSTEAD of the keyboard wording only when the device's
+  // primary pointer is coarse (src/ui/touch.ts isTouch()); desktop text is untouched.
+  'touch.tap': 'Tap', // prompt prefix: "Tap - Tumor Board" (desktop: "Press E - ...")
+  'touch.dialogHint': 'tap',
+  'touch.hubHint': 'tap the floor to walk · tap a door to go in',
+  'touch.introControls': 'Tap to walk  ·  tap a door or a person to interact  ·  a single-player oncology ward',
+  'touch.day1Controls': 'And since it’s your first day here - tap the floor and you’ll walk there, and tap a door, a bed or a person to step up and use it. You’ll have it in no time.',
+  'touch.act': 'ACT',
+  'touch.sepsisAct': 'tap ACT  ·  {item}',
+  'touch.sepsisHold': 'hold ACT  ·  {item}',
+  'touch.sepsisMove': 'Thumb on the left to move - walk to a station',
+  'touch.cantinaHint': 'Take five - tap the coffee machine to walk over',
+  'touch.cantinaPrompt': 'Tap - brew a coffee',
 
   // Story arc - fire-once interludes that frame the campaign as three days on the ward, narrated by
   // the charge nurse. Triggered on completed-case COUNT (order-independent), so the copy never names a
@@ -785,6 +800,8 @@ export const en = {
   'checkpoint.temp.warm': 'warm',
   'checkpoint.temp.cold': 'cold',
   'checkpoint.hud.flarerisk': 'irAE flare risk',
+  'checkpoint.btn.brushOff': 'Chemokine brush: OFF',
+  'checkpoint.btn.brushOn': '● Chemokine brush: ON',
   'checkpoint.hud.toxicity': 'cumulative toxicity',
   'checkpoint.tempgauge.label': 'Tumor: {word}',
   'checkpoint.tempgauge.cold': 'COLD',

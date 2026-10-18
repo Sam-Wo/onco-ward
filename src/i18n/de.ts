@@ -38,6 +38,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'howto.mab.title': 'HER2+ Mammakarzinom - Trastuzumab (ADCC)',
   'howto.mab.why': 'Trastuzumab ist ein Antikörper, der die HER2-Rezeptoren markiert, sodass NK-Immunzellen die Tumorzelle zerstören.',
   'howto.mab.action': 'Bewege den Antikörper - zieh ihn mit der Maus oder steuere ihn mit den Pfeiltasten - und dock an jedem HER2-Rezeptor an.',
+  'howto.mab.actionTouch': 'Zieh den Antikörper auf jeden HER2-Rezeptor, um ihn anzudocken.',
   'howto.mab.goal': 'Besetze die Rezeptoren, um die Immunzellen zum Angriff zu bringen.',
 
   'howto.adc.title': 'HER2+ Mammakarzinom - T-DXd (Antikörper-Wirkstoff-Konjugat)',
@@ -153,6 +154,18 @@ export const de: Partial<Record<I18nKey, string>> = {
   'exit.practice': 'Den Simulator verlassen und zurückgehen?',
   'exit.leave': 'Verlassen',
   'exit.stay': 'Bleiben',
+
+  'touch.tap': 'Tippen',
+  'touch.dialogHint': 'tippen',
+  'touch.hubHint': 'auf den Boden tippen zum Gehen · auf eine Tür tippen zum Eintreten',
+  'touch.introControls': 'Tippen zum Gehen  ·  auf eine Tür oder Person tippen zum Interagieren  ·  ein Onkologie-Spiel für einen Spieler',
+  'touch.day1Controls': 'Und weil heute Ihr erster Tag ist: Tippen Sie auf den Boden, dann gehen Sie dorthin, und tippen Sie auf eine Tür, ein Bett oder eine Person, um hinzugehen. Das haben Sie im Nu raus.',
+  'touch.act': 'LOS',
+  'touch.sepsisAct': 'LOS tippen  ·  {item}',
+  'touch.sepsisHold': 'LOS halten  ·  {item}',
+  'touch.sepsisMove': 'Daumen links zum Bewegen - geh zu einer Station',
+  'touch.cantinaHint': 'Kurz durchatmen - tipp auf die Kaffeemaschine, um hinzugehen',
+  'touch.cantinaPrompt': 'Tippen - Kaffee machen',
 
   // Story arc
   'story.nurse': 'Schwester Bea',
@@ -756,6 +769,8 @@ export const de: Partial<Record<I18nKey, string>> = {
   'checkpoint.temp.warm': 'warm',
   'checkpoint.temp.cold': 'kalt',
   'checkpoint.hud.flarerisk': 'irAE-Schubrisiko',
+  'checkpoint.btn.brushOff': 'Chemokin-Pinsel: AUS',
+  'checkpoint.btn.brushOn': '● Chemokin-Pinsel: AN',
   'checkpoint.hud.toxicity': 'kumulative Toxizität',
   'checkpoint.tempgauge.label': 'Tumor: {word}',
   'checkpoint.tempgauge.cold': 'KALT',

@@ -9,6 +9,7 @@ import { runDayTransition } from '../systems/dayTransition'
 import { syncCodexUnlocks, researchAvailable } from './LibraryRoom'
 import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
+import { isTouch, onTap } from '../ui/touch'
 import { Audio } from '../systems/audio'
 import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 
@@ -199,6 +200,13 @@ export default class Hub extends Phaser.Scene {
   private entering = false // brief scripted "walking in" beat in the lobby
   private wasEntering = false // edge tracker: freeze the player once when a beat begins (see update)
   private beaGreeted = false // lobby: has the doctor checked in with the charge nurse yet this visit?
+  // Touch (tap-to-walk). `touch` swaps layout + copy; walkTo is the live tap destination the doctor is
+  // heading for (a door/bed/NPC tap carries the interaction to fire on arrival, exactly as if E were
+  // pressed there). Taps are ignored whenever `entering` (a dialog / cutscene) owns the screen.
+  private touch = false
+  private walkTo: { x: number; y: number; door?: Door; npc?: boolean; bestD: number; stallMs: number } | null = null
+  private tapArrived: { door?: Door; npc?: boolean } | null = null
+  private promptIsNpc = false // what the visible prompt points at (for tapping the prompt itself)
 
   constructor() {
     super('Hub')
@@ -210,6 +218,9 @@ export default class Hub extends Phaser.Scene {
     this.doors = []
     this.entering = false
     this.beaGreeted = false
+    this.touch = isTouch()
+    this.walkTo = null
+    this.tapArrived = null
     this.cameras.main.fadeIn(160, 0, 0, 0)
     const cfg = this.mode === 'lobby' ? LOBBY : this.mode === 'wardA' ? WARD_A : this.mode === 'wardB' ? WARD_B : this.mode === 'lab' ? LAB : CORRIDOR
     this.buildWorld(cfg)
@@ -669,7 +680,7 @@ export default class Hub extends Phaser.Scene {
         [
           { name: t('story.nurse'), text: t('story.day1.l1') },
           { name: t('story.nurse'), text: t('story.day1.l2') },
-          { name: t('story.nurse'), text: t('story.day1.controls') },
+          { name: t('story.nurse'), text: t(this.touch ? 'touch.day1Controls' : 'story.day1.controls') },
         ],
         () => resolve(),
         'portrait_bea',
@@ -846,27 +857,148 @@ export default class Hub extends Phaser.Scene {
     this.keyInteract.on('down', () => this.tryInteract())
 
     this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
-    const bg = this.add.rectangle(0, 0, 170, 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
+    // Touch: a taller, tappable prompt chip (tapping it = pressing E), plus tap-to-walk on the floor.
+    const bg = this.add.rectangle(0, 0, this.touch ? 210 : 170, this.touch ? 38 : 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
     this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
     this.prompt.add([bg, this.promptLabel])
+    if (this.touch) {
+      bg.setInteractive()
+      // pointerUP, not down: a dialog opened on the down would swallow the same press as its first advance.
+      bg.on('pointerup', () => {
+        if (this.entering || !this.prompt.visible || this.cameras.main.fadeEffect.isRunning) return
+        if (this.promptIsNpc) this.talkToNpc()
+        else this.tryInteract()
+      })
+    }
+    onTap(this, (x, y) => this.onFloorTap(x, y), { canTap: () => !this.entering })
+  }
+
+  // ---- touch: tap-to-walk ----
+  // A tap on a person, a door/bed (its pad, plate or the painted door above it) or bare floor. People and
+  // doors walk the doctor over and then interact on arrival (the same call E makes); a tap on one she's
+  // already standing at interacts at once. Bare floor just walks her there (straight line - the Hub has
+  // only its world bounds, no obstacles).
+  private onFloorTap(x: number, y: number): void {
+    if (this.entering || !this.player || this.cameras.main.fadeEffect.isRunning) return
+    if (y >= GAME_H - 60) return // the HUD band
+    const npc = this.npc
+    if (npc && Math.abs(x - npc.x) < 40 && y > npc.y - 84 && y < npc.y + 60) {
+      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.x, npc.y) < 46) {
+        this.talkToNpc()
+        return
+      }
+      // Stop at her/his shoulder on the side we came from, ~40px off (inside the 46px talk range). When
+      // the floor bound keeps the doctor's y off the NPC's, close in sideways to stay within range.
+      const dyc = Math.abs(this.reach(npc.x, npc.y).y - npc.y)
+      const side = (this.player.x < npc.x ? -1 : 1) * (dyc < 40 ? Math.sqrt(40 * 40 - dyc * dyc) : 0)
+      this.setWalk(npc.x + side, npc.y, { npc: true })
+      return
+    }
+    let door: Door | null = null
+    let bestDx = 54
+    for (const d of this.doors) {
+      const dx = Math.abs(x - d.x)
+      if (dx < bestDx && y > d.y - 150 && y < d.y + 40) {
+        bestDx = dx
+        door = d
+      }
+    }
+    if (door) {
+      if (this.activeDoor === door) {
+        this.tryInteract()
+        return
+      }
+      this.setWalk(door.x, door.y, { door })
+      return
+    }
+    // Bare floor: aim so her FEET land on the tapped spot (the sprite's origin is mid-body).
+    const b = this.player.body as Phaser.Physics.Arcade.Body
+    this.setWalk(x, y - (b.bottom - this.player.y) + 6, {})
+    this.tapMarker(x, y)
+  }
+
+  // Start a tap-walk, clamping the goal to where the feet box can actually reach inside the world bounds
+  // (so she never grinds against an edge trying to reach an unreachable point).
+  private setWalk(x: number, y: number, act: { door?: Door; npc?: boolean }): void {
+    const r = this.reach(x, y)
+    this.walkTo = { x: r.x, y: r.y, ...act, bestD: Number.POSITIVE_INFINITY, stallMs: 0 }
+    this.tapArrived = null
+  }
+
+  // The nearest sprite position to (x, y) that keeps her feet box inside the world bounds.
+  private reach(x: number, y: number): { x: number; y: number } {
+    const b = this.player.body as Phaser.Physics.Arcade.Body
+    const wb = this.physics.world.bounds
+    const px = this.player.x
+    const py = this.player.y
+    return {
+      x: Phaser.Math.Clamp(x, wb.x + (px - b.left), wb.right - (b.right - px)),
+      y: Phaser.Math.Clamp(y, wb.y + (py - b.top), wb.bottom - (b.bottom - py)),
+    }
+  }
+
+  // A small fading ring where a floor tap landed - confirms the order was heard.
+  private tapMarker(x: number, y: number): void {
+    const ring = this.add.ellipse(x, y, 30, 14).setStrokeStyle(2, PAL.cream, 0.8).setDepth(7)
+    this.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 480, ease: 'Sine.out', onComplete: () => ring.destroy() })
+  }
+
+  // One frame of a tap-walk: steer straight at the goal at the normal walk speed, facing the dominant axis
+  // of travel. Arrives within a few px (or when she stops closing in, e.g. pinned on a bound), then hands
+  // any door/NPC action to the end of update(). Returns whether she is still walking this frame.
+  private steerWalk(b: Phaser.Physics.Arcade.Body, speed: number, delta: number): boolean {
+    const w = this.walkTo!
+    const dx = w.x - this.player.x
+    const dy = w.y - this.player.y
+    const dist = Math.hypot(dx, dy)
+    if (dist < w.bestD - 0.5) {
+      w.bestD = dist
+      w.stallMs = 0
+    } else {
+      w.stallMs += delta
+    }
+    if (dist <= 5 || w.stallMs > 260) {
+      this.walkTo = null
+      b.setVelocity(0)
+      if (w.door || w.npc) this.tapArrived = { door: w.door, npc: w.npc }
+      return false
+    }
+    const v = Math.min(speed, (dist / Math.max(delta, 1)) * 1000) // ease into the final step, no overshoot
+    b.setVelocity((dx / dist) * v, (dy / dist) * v)
+    this.facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'
+    return true
   }
 
   private buildHud(): void {
     this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setDepth(15)
     this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
-    this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
     const dm = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
     const where = this.mode === 'wardA' ? 'Patient Wing · Beds 1–4' : this.mode === 'wardB' ? 'Patient Wing · Beds 5–8' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
-    this.add
-      .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
-      .setOrigin(1, 0)
-      .setDepth(16)
+    // Touch: the four buttons grow to a thumb-sized 40px, so the strip re-packs - the objective wraps in
+    // the left half, the small status line rides the top edge of the strip above the buttons.
+    const bh = this.touch ? 40 : 26
+    const by = this.touch ? GAME_H - 22 : GAME_H - 17
+    if (this.touch) {
+      this.objective = this.add
+        .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: GAME_W - 420 - 52 - 30 }, lineSpacing: 2 })
+        .setDepth(16)
+      this.add
+        .text(GAME_W - 16, GAME_H - 58, `${where}   ·   ${dm}   ·   ${t('touch.hubHint')}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+        .setOrigin(1, 0)
+        .setDepth(16)
+    } else {
+      this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
+      this.add
+        .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
+        .setOrigin(1, 0)
+        .setDepth(16)
+    }
 
     this.newGameBtn = new Button(this, {
       x: GAME_W - 82,
-      y: GAME_H - 17,
+      y: by,
       w: 132,
-      h: 26,
+      h: bh,
       label: 'New Game',
       color: PAL.panel,
       textColor: PAL.cream,
@@ -876,9 +1008,9 @@ export default class Hub extends Phaser.Scene {
 
     this.muteBtn = new Button(this, {
       x: GAME_W - 300,
-      y: GAME_H - 17,
+      y: by,
       w: 100,
-      h: 26,
+      h: bh,
       label: Audio.musicMuted ? t('common.musicOff') : t('common.musicOn'),
       color: PAL.panel,
       textColor: PAL.cream,
@@ -888,9 +1020,9 @@ export default class Hub extends Phaser.Scene {
 
     this.sfxBtn = new Button(this, {
       x: GAME_W - 196,
-      y: GAME_H - 17,
+      y: by,
       w: 84,
-      h: 26,
+      h: bh,
       label: Audio.sfxMuted ? t('common.sfxOff') : t('common.sfxOn'),
       color: PAL.panel,
       textColor: PAL.cream,
@@ -902,9 +1034,9 @@ export default class Hub extends Phaser.Scene {
     // in short sittings wanted the reassurance of a Save button + a clear "saved" cue that nothing is lost.
     this.saveBtn = new Button(this, {
       x: GAME_W - 420,
-      y: GAME_H - 17,
+      y: by,
       w: 104,
-      h: 26,
+      h: bh,
       label: t('common.save'),
       color: PAL.panel,
       textColor: PAL.good,
@@ -1025,6 +1157,8 @@ export default class Hub extends Phaser.Scene {
       // free to play their own walk anim afterwards.
       if (!this.wasEntering) {
         this.wasEntering = true
+        this.walkTo = null // the game is driving now; drop any tap-walk in progress
+        this.tapArrived = null
         b.setVelocity(0)
         if (this.player.anims.isPlaying) {
           this.player.anims.stop()
@@ -1047,7 +1181,10 @@ export default class Hub extends Phaser.Scene {
     if (up) b.setVelocityY(-speed)
     else if (down) b.setVelocityY(speed)
     b.velocity.normalize().scale(speed)
-    const moving = left || right || up || down
+    const keyMoving = left || right || up || down
+    if (keyMoving) this.walkTo = null // any key takes over from a tap-walk
+    const tapMoving = !keyMoving && this.walkTo !== null && this.steerWalk(b, speed, delta) // sets facing itself
+    const moving = keyMoving || tapMoving
     // Update heading. Horizontal wins on a diagonal (reads better than up/down while strafing).
     if (left) this.facing = 'left'
     else if (right) this.facing = 'right'
@@ -1065,8 +1202,8 @@ export default class Hub extends Phaser.Scene {
       }
     } else if (this.anims.exists('player_walk')) {
       // Legacy single-facing sheet: flip for left/right, one walk cycle.
-      if (right) this.player.setFlipX(false)
-      if (left) this.player.setFlipX(true)
+      if (right || (tapMoving && this.facing === 'right')) this.player.setFlipX(false)
+      if (left || (tapMoving && this.facing === 'left')) this.player.setFlipX(true)
       if (moving) this.player.anims.play('player_walk', true)
       else if (this.player.anims.isPlaying) {
         this.player.anims.stop()
@@ -1095,6 +1232,8 @@ export default class Hub extends Phaser.Scene {
     }
     this.activeDoor = near
     const npcNear = !!this.npc && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y) < 46
+    const press = this.touch ? t('touch.tap') : 'Press E' // touch: "Tap - ..." (the chip itself is tappable)
+    this.promptIsNpc = !near && npcNear
     if (near) {
       const meta = DOOR_META[near.type]
       const st = near.state
@@ -1109,29 +1248,35 @@ export default class Hub extends Phaser.Scene {
         text = `${near.name} · review at the Tumor Board first`
         ok = false
       } else if (st === 'complete') {
-        text = `Press E - ↻ Replay ${near.name}`
+        text = `${press} - ↻ Replay ${near.name}`
         ok = true
       } else if (st === 'act2') {
-        text = `Press E - ⚠ see ${who}`
+        text = `${press} - ⚠ see ${who}`
         ok = true
       } else if (st === 'pending') {
-        text = `Press E - look in on ${who}`
+        text = `${press} - look in on ${who}`
         ok = true
       } else {
         ok = this.doorUnlocked(near) // act1 bed, or a non-case door
-        text = ok ? `Press E - ${near.name}` : `${near.name} · review at the board first`
+        text = ok ? `${press} - ${near.name}` : `${near.name} · review at the board first`
       }
       this.promptLabel.setText(text)
       this.promptLabel.setColor(css(ok ? PAL.cream : PAL.muted))
       this.prompt.setPosition(Phaser.Math.Clamp(near.x, 90, GAME_W - 90), near.y + 34).setVisible(true)
     } else if (npcNear && this.npc) {
-      this.promptLabel.setText(`Press E - speak to ${this.npc.name}`).setColor(css(PAL.cream))
+      this.promptLabel.setText(`${press} - speak to ${this.npc.name}`).setColor(css(PAL.cream))
       this.prompt.setPosition(Phaser.Math.Clamp(this.npc.x, 90, GAME_W - 90), this.npc.y + 24).setVisible(true)
     } else {
       this.prompt.setVisible(false)
     }
 
     if (npcNear && Phaser.Input.Keyboard.JustDown(this.keyInteract)) this.talkToNpc()
+
+    // A tap-walk to a door / person just arrived: fire what E would have, if she really is there.
+    const arrived = this.tapArrived
+    this.tapArrived = null
+    if (arrived?.door && this.activeDoor === arrived.door) this.tryInteract()
+    else if (arrived?.npc && npcNear) this.talkToNpc()
   }
 
   private doorUnlocked(d: Door): boolean {
@@ -1424,6 +1569,8 @@ export default class Hub extends Phaser.Scene {
   private enter(scene: string, data?: object): void {
     // Remember the door we're stepping through (a room/bed, not a ward switch) so we spawn back at it.
     if (scene !== 'Hub' && this.activeDoor) this.registry.set('hubReturnDoor', this.activeDoor.type)
+    this.walkTo = null
+    this.tapArrived = null
     this.cameras.main.fadeOut(160, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, data))
   }

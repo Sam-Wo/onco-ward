@@ -16,6 +16,7 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button } from './widgets'
+import { isTouch } from './touch'
 import { t, type I18nKey } from '../i18n'
 
 // Depths: the OPENING card stays at 500 so the Leave hatch (600) remains reachable over it, as before.
@@ -37,11 +38,10 @@ export function howToCard(scene: Phaser.Scene, id: string, onBegin: () => void, 
 // A persistent top-left "? Help" button (beside the Leave hatch) that re-opens the card READ-ONLY, so a
 // stuck player who dismissed it and forgot what to press can always re-read the instructions.
 function addHelpButton(scene: Phaser.Scene, id: string, accent: number): void {
+  // On touch it grows to a thumb target and steps right to clear the larger touch Leave hatch (8..128).
+  const g = isTouch() ? { x: 186, y: 26, w: 96, h: 44 } : { x: 140, y: 20, w: 66, h: 28 }
   const help = new Button(scene, {
-    x: 140,
-    y: 20,
-    w: 66,
-    h: 28,
+    ...g,
     label: t('howto.help'),
     color: PAL.panel,
     textColor: PAL.muted,
@@ -91,9 +91,12 @@ function showCard(scene: Phaser.Scene, id: string, accent: number, buttonLabel: 
   keep(scene.add.rectangle(x0, top + pad + 58, 120, 2, accent).setOrigin(0))
 
   // Why / Do / Goal - accent label column + wrapped body, stacked by measured height
+  // A touch-specific 'Do' line where the desktop one names keys or the mouse (howto.<id>.actionTouch).
+  const touchKey = `${k('action')}Touch` as I18nKey
+  const touchAction = isTouch() && t(touchKey) !== touchKey ? touchKey : undefined
   const rows: Array<[I18nKey, I18nKey]> = [
     ['howto.labelWhy', k('why')],
-    ['howto.labelDo', k('action')],
+    ['howto.labelDo', touchAction ?? k('action')],
     ['howto.labelGoal', k('goal')],
   ]
   let ry = top + pad + 80

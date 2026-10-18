@@ -11,6 +11,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Dialog, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
+import { isTouch, onTap } from '../ui/touch'
 
 interface CantinaLaunch {
   returnScene?: string // where to go back to when the beat ends (default DevMenu; the ward once wired)
@@ -44,6 +45,10 @@ export default class CantinaScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private wasd!: Record<string, Phaser.Input.Keyboard.Key>
   private keyE!: Phaser.Input.Keyboard.Key
+  // Touch: tap-to-walk like the Hub - tap the floor to stroll there, tap the machine (or the prompt) to
+  // walk over and brew. walkTo is the live tap destination (feet coords, inside FLOOR).
+  private touch = false
+  private walkTo: { x: number; y: number } | null = null
 
   private padCont!: Phaser.GameObjects.Container
   private prompt!: Phaser.GameObjects.Container
@@ -60,6 +65,8 @@ export default class CantinaScene extends Phaser.Scene {
     this.canWalk = false
     this.brewed = false
     this.bobT = 0
+    this.touch = isTouch()
+    this.walkTo = null
     this.cameras.main.fadeIn(600, 0, 0, 0)
     Audio.music('calm') // daytime, low-key: the day set down for a minute
 
@@ -127,11 +134,15 @@ export default class CantinaScene extends Phaser.Scene {
   // The near-pad "Press E" prompt and the one-line steer, both hidden until the break begins.
   private buildOverlays(): void {
     this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
-    const pbg = this.add.rectangle(0, 0, 176, 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
+    const pbg = this.add.rectangle(0, 0, this.touch ? 200 : 176, this.touch ? 38 : 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
     this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
     this.prompt.add([pbg, this.promptLabel])
+    if (this.touch) {
+      pbg.setInteractive()
+      pbg.on('pointerup', () => this.canWalk && this.prompt.visible && this.brew())
+    }
 
-    const msg = 'Take five - walk to the coffee machine (WASD) and press E' // TODO i18n
+    const msg = this.touch ? t('touch.cantinaHint') : 'Take five - walk to the coffee machine (WASD) and press E' // TODO i18n (desktop line)
     this.hint = this.add.container(GAME_W / 2, 52).setDepth(30).setVisible(false)
     const hbg = this.add.rectangle(0, 0, msg.length * 7 + 30, 30, PAL.ink, 0.9).setStrokeStyle(1, PAL.warn)
     const htx = this.add.text(0, 0, msg, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
@@ -142,6 +153,21 @@ export default class CantinaScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys()
     this.wasd = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
     this.keyE = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+    onTap(this, (x, y) => this.onFloorTap(x, y), { canTap: () => this.canWalk })
+  }
+
+  // A tap on the coffee machine (its pad, plate or the painted machine above) walks her to it - and
+  // reaching the pad brews, exactly as walking onto it does. Anywhere else walks her to that spot.
+  private onFloorTap(x: number, y: number): void {
+    if (!this.canWalk) return
+    const atMachine = Math.abs(x - COFFEE.x) < 64 && y > COFFEE.y - 130 && y < COFFEE.y + 40
+    const tx = atMachine ? COFFEE.x : x
+    const ty = atMachine ? COFFEE.y : y
+    this.walkTo = { x: Phaser.Math.Clamp(tx, FLOOR.minX, FLOOR.maxX), y: Phaser.Math.Clamp(ty, FLOOR.minY, FLOOR.maxY) }
+    if (!atMachine) {
+      const ring = this.add.ellipse(this.walkTo.x, this.walkTo.y, 30, 14).setStrokeStyle(2, PAL.cream, 0.8).setDepth(7)
+      this.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 480, ease: 'Sine.out', onComplete: () => ring.destroy() })
+    }
   }
 
   // Opening half: the scene-setting narration, Okafor sitting her down, and a nudge toward the machine.
@@ -179,15 +205,33 @@ export default class CantinaScene extends Phaser.Scene {
     if (this.cursors.right.isDown || this.wasd.D.isDown) dx += 1
     if (this.cursors.up.isDown || this.wasd.W.isDown) dy -= 1
     if (this.cursors.down.isDown || this.wasd.S.isDown) dy += 1
+    // Tap-walk heading (dominant axis of travel), when a tap rather than a key is steering.
+    let tapFace: keyof typeof DIR_IDLE | null = null
+    if (dx !== 0 || dy !== 0) this.walkTo = null // a key takes over from a tap-walk
+    else if (this.walkTo) {
+      // A heading straight at the goal; the last step is shortened so she lands on it, not past it.
+      const ex = this.walkTo.x - this.doctor.x
+      const ey = this.walkTo.y - this.doctor.y
+      const dist = Math.hypot(ex, ey)
+      if (dist <= 2) this.walkTo = null
+      else {
+        const k = Math.min(1, dist / Math.max(step, 0.001)) / dist
+        dx = ex * k
+        dy = ey * k
+        tapFace = Math.abs(ex) >= Math.abs(ey) ? (ex > 0 ? 'right' : 'left') : ey > 0 ? 'down' : 'up'
+      }
+    }
 
     if (dx !== 0 || dy !== 0) {
-      if (dx !== 0 && dy !== 0) {
+      if (dx !== 0 && dy !== 0 && !tapFace) {
         dx *= Math.SQRT1_2
         dy *= Math.SQRT1_2
       }
       this.doctor.x = Phaser.Math.Clamp(this.doctor.x + dx * step, FLOOR.minX, FLOOR.maxX)
       this.doctor.y = Phaser.Math.Clamp(this.doctor.y + dy * step, FLOOR.minY, FLOOR.maxY)
-      if (this.docDir) {
+      if (this.docDir && tapFace) {
+        this.doctor.setFrame(DIR_IDLE[tapFace])
+      } else if (this.docDir) {
         if (dx > 0) this.doctor.setFrame(DIR_IDLE.right)
         else if (dx < 0) this.doctor.setFrame(DIR_IDLE.left)
         else if (dy > 0) this.doctor.setFrame(DIR_IDLE.down)
@@ -208,7 +252,7 @@ export default class CantinaScene extends Phaser.Scene {
     // Nearest-station prompt + trigger: walking onto the pad brews; so does pressing E while near it.
     const d = Phaser.Math.Distance.Between(this.doctor.x, this.doctor.y, COFFEE.x, COFFEE.y)
     if (d < 46) {
-      this.promptLabel.setText('Press E - brew a coffee') // TODO i18n
+      this.promptLabel.setText(this.touch ? t('touch.cantinaPrompt') : 'Press E - brew a coffee') // TODO i18n (desktop line)
       this.prompt.setPosition(Phaser.Math.Clamp(COFFEE.x, 90, GAME_W - 90), COFFEE.y + 34).setVisible(true)
       if (d < 18 || Phaser.Input.Keyboard.JustDown(this.keyE)) this.brew()
     } else {

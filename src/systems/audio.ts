@@ -70,6 +70,7 @@ class AudioEngine {
   private reverbGain!: GainNode
   private themeTimer: number | null = null
   private themeToken = 0
+  private pageHidden = false // tab/app backgrounded: the context is suspended and nothing new is scheduled
 
   constructor() {
     try {
@@ -81,6 +82,38 @@ class AudioEngine {
     } catch {
       /* private mode */
     }
+    if (typeof document !== 'undefined') this.hookPage()
+  }
+
+  // Page-level hooks. (1) Older iOS Safari only unlocks Web Audio inside a touchend/click handler AND
+  // only once a sound has actually started there, so the first such gesture anywhere on the page creates
+  // the context and plays one silent sample; the listeners drop off once it's running. (2) Backgrounding
+  // the tab/app suspends the context (no music bleeding from a pocketed phone) and resumes it on return.
+  private hookPage(): void {
+    const kick = (): void => {
+      const c = this.ensure()
+      if (!c) return
+      try {
+        const src = c.createBufferSource()
+        src.buffer = c.createBuffer(1, 1, 22050)
+        src.connect(c.destination)
+        src.start(0)
+      } catch {
+        /* ignore */
+      }
+      if (c.state === 'running') {
+        document.removeEventListener('touchend', kick)
+        document.removeEventListener('click', kick)
+      }
+    }
+    document.addEventListener('touchend', kick, { passive: true })
+    document.addEventListener('click', kick)
+    document.addEventListener('visibilitychange', () => {
+      this.pageHidden = document.hidden
+      if (!this.ctx) return
+      if (this.pageHidden) void this.ctx.suspend()
+      else void this.ctx.resume()
+    })
   }
 
   get musicMuted(): boolean {
@@ -94,7 +127,7 @@ class AudioEngine {
   // Lazily create/resume the context. Must follow a user gesture the first time.
   private ensure(): AudioContext | null {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      if (this.ctx.state === 'suspended' && !this.pageHidden) void this.ctx.resume()
       return this.ctx
     }
     try {
@@ -273,6 +306,7 @@ class AudioEngine {
     this.ensure()
     const { root, chords, beat, bellEvery, pulse } = MUSIC[mood]
     const play = () => {
+      if (this.pageHidden) return // backgrounded: don't pile notes up against a frozen clock
       const chord = chords[this.step % chords.length]
       // urgent pads are short, tense stabs (fast attack, no long swell); the rest keep the slow swell
       for (const semi of chord) this.pad(root * Math.pow(2, semi / 12), beat / 1000 + 0.6, pulse)
@@ -463,7 +497,7 @@ class AudioEngine {
       const totalMs = (32 * beat + 2.4) * 1000
       const rearm = (): void => {
         if (tok !== this.themeToken || !this.ctx) return
-        this.scheduleTheme(this.ctx.currentTime + 0.05, beat)
+        if (!this.pageHidden) this.scheduleTheme(this.ctx.currentTime + 0.05, beat)
         this.themeTimer = window.setTimeout(rearm, totalMs)
       }
       this.themeTimer = window.setTimeout(rearm, totalMs)

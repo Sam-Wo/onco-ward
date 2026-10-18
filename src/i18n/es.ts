@@ -37,6 +37,7 @@ export const es: Partial<Record<I18nKey, string>> = {
   'howto.mab.title': 'Cáncer de mama HER2+ - Trastuzumab (ADCC)',
   'howto.mab.why': 'El trastuzumab es un anticuerpo que marca los receptores HER2 para que las células NK del sistema inmunitario destruyan la célula tumoral.',
   'howto.mab.action': 'Mueve el anticuerpo - arrástralo con el ratón o guíalo con las flechas - y acóplalo a cada receptor HER2.',
+  'howto.mab.actionTouch': 'Arrastra el anticuerpo a cada receptor HER2 para acoplarlo.',
   'howto.mab.goal': 'Recubre los receptores para provocar el ataque del sistema inmunitario.',
 
   'howto.adc.title': 'Cáncer de mama HER2+ - T-DXd (conjugado anticuerpo-fármaco)',
@@ -147,6 +148,18 @@ export const es: Partial<Record<I18nKey, string>> = {
   'exit.practice': '¿Salir del simulador y volver?',
   'exit.leave': 'Salir',
   'exit.stay': 'Quedarse',
+
+  'touch.tap': 'Toca',
+  'touch.dialogHint': 'toca',
+  'touch.hubHint': 'toca el suelo para caminar · toca una puerta para entrar',
+  'touch.introControls': 'Toca para caminar  ·  toca una puerta o a alguien para interactuar  ·  un juego de oncología para un jugador',
+  'touch.day1Controls': 'Y como es tu primer día: toca el suelo y caminarás hasta allí, y toca una puerta, una cama o a una persona para acercarte y usarla. Lo dominarás enseguida.',
+  'touch.act': 'ACTUAR',
+  'touch.sepsisAct': 'toca ACTUAR  ·  {item}',
+  'touch.sepsisHold': 'mantén ACTUAR  ·  {item}',
+  'touch.sepsisMove': 'Pulgar a la izquierda para moverte - ve a una estación',
+  'touch.cantinaHint': 'Tómate cinco minutos - toca la cafetera para acercarte',
+  'touch.cantinaPrompt': 'Toca - prepara un café',
 
   // Story arc
   'story.nurse': 'Enfermera Bea',
@@ -755,6 +768,8 @@ export const es: Partial<Record<I18nKey, string>> = {
   'checkpoint.temp.warm': 'templado',
   'checkpoint.temp.cold': 'frío',
   'checkpoint.hud.flarerisk': 'riesgo de brote irAE',
+  'checkpoint.btn.brushOff': 'Pincel quimiocina: NO',
+  'checkpoint.btn.brushOn': '● Pincel quimiocina: SÍ',
   'checkpoint.hud.toxicity': 'toxicidad acumulada',
   'checkpoint.tempgauge.label': 'Tumor: {word}',
   'checkpoint.tempgauge.cold': 'FRÍO',

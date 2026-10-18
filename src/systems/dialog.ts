@@ -6,6 +6,8 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Audio } from './audio'
+import { isTouch } from '../ui/touch'
+import { t } from '../i18n'
 
 export interface DialogLine {
   /** Optional speaker label above the text; omit for plain narration. */
@@ -122,7 +124,7 @@ export class Dialog {
       .setVisible(false)
     s.tweens.add({ targets: this.cont, alpha: { from: 1, to: 0.25 }, duration: 620, yoyo: true, repeat: -1 })
     const hint = s.add
-      .text(BOX_R - 30, TOP + 15, 'space · click', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+      .text(BOX_R - 30, TOP + 15, isTouch() ? t('touch.dialogHint') : 'space · click', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
       .setOrigin(1, 0)
       .setDepth(DEPTH + 2)
 

@@ -52,6 +52,8 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
+  // Touch: room for a thumbstick + an action button held at once (mouse + 2 touches); harmless on desktop.
+  input: { activePointers: 3 },
   physics: {
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },

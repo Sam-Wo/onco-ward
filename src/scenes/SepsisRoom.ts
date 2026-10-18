@@ -13,6 +13,7 @@ import { Button, label } from '../ui/widgets'
 import { howToCard } from '../ui/howto'
 import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { isTouch, VirtualStick, HoldButton } from '../ui/touch'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
 
@@ -145,6 +146,10 @@ export default class SepsisRoom extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private keyWASD!: Record<string, Phaser.Input.Keyboard.Key>
   private keyE!: Phaser.Input.Keyboard.Key
+  // Touch: a floating left-thumb stick to walk and a round ACT button (held = holding E). Desktop: unset.
+  private touch = false
+  private stick?: VirtualStick
+  private actBtn?: HoldButton
 
   private clockTxt!: Phaser.GameObjects.Text
   private ghFill!: Phaser.GameObjects.Rectangle
@@ -347,6 +352,22 @@ export default class SepsisRoom extends Phaser.Scene {
     this.keyWASD = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
     this.keyE = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
     this.keyE.on('down', () => this.onEDown())
+
+    this.touch = isTouch()
+    this.stick = undefined
+    this.actBtn = undefined
+    if (this.touch) {
+      // Depth 50: over the room's own UI (<= 47), under the end cards (60) and the exit hatch (600).
+      // The ACT button sits bottom-right, just left of the vitals monitor, under the right thumb.
+      const live = (): boolean => this.playing && !this.done
+      this.stick = new VirtualStick(this, { zone: 0.4, depth: 50, enabled: live, ghost: { x: 96, y: GAME_H - 96 } })
+      this.actBtn = new HoldButton(this, { x: MON.x - 62, y: GAME_H - 62, r: 46, label: t('touch.act'), color: PAL.good, depth: 50, onPress: () => this.onEDown() })
+    }
+  }
+
+  // Held = the E key or (touch) the ACT button.
+  private actHeld(): boolean {
+    return this.keyE.isDown || !!this.actBtn?.isDown
   }
 
   // ---- interaction ----
@@ -482,7 +503,7 @@ export default class SepsisRoom extends Phaser.Scene {
   private updateCast(dt: number): void {
     const c = this.cast
     if (!c) return
-    if (!this.keyE.isDown) {
+    if (!this.actHeld()) {
       // released before it finished - the procedure is abandoned
       this.cast = null
       this.flash(this.doc.x, this.doc.y - 66, t('sepsis.interrupted'), PAL.muted)
@@ -514,7 +535,15 @@ export default class SepsisRoom extends Phaser.Scene {
     if (up) b.setVelocityY(-SPEED)
     else if (down) b.setVelocityY(SPEED)
     b.velocity.normalize().scale(SPEED)
-    const moving = left || right || up || down
+    const keyMoving = left || right || up || down
+    // Touch stick (only when no key is down): analog speed, heading = the dominant axis of the push.
+    const sv = !keyMoving && this.stick ? this.stick.read() : { x: 0, y: 0 }
+    const stickMoving = sv.x !== 0 || sv.y !== 0
+    if (stickMoving) {
+      b.setVelocity(sv.x * SPEED, sv.y * SPEED)
+      this.facing = Math.abs(sv.x) >= Math.abs(sv.y) ? (sv.x < 0 ? 'left' : 'right') : sv.y < 0 ? 'up' : 'down'
+    }
+    const moving = keyMoving || stickMoving
     // heading - horizontal wins on a diagonal (reads better while strafing), mirrors the Hub
     if (left) this.facing = 'left'
     else if (right) this.facing = 'right'
@@ -531,8 +560,8 @@ export default class SepsisRoom extends Phaser.Scene {
       }
     } else if (this.anims.exists('player_walk')) {
       // legacy single-facing sheet
-      if (right) this.doc.setFlipX(false)
-      if (left) this.doc.setFlipX(true)
+      if (right || (stickMoving && this.facing === 'right')) this.doc.setFlipX(false)
+      if (left || (stickMoving && this.facing === 'left')) this.doc.setFlipX(true)
       if (moving) this.doc.anims.play('player_walk', true)
       else if (this.doc.anims.isPlaying) {
         this.doc.anims.stop()
@@ -751,13 +780,21 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private renderPrompt(): void {
+    if (this.actBtn) {
+      // Touch: ACT shows only while the resus is live, lit when there's something to do in reach.
+      const near = this.playing && !this.done ? this.nearestStation() : null
+      this.actBtn.setVisible(this.playing && !this.done)
+      this.actBtn.setDim(!this.cast && (!near || this.isDone(near.kind) || !!this.lockReason(near.kind)))
+    }
     if (this.done || this.cast) return void this.promptTxt.setText('')
     const near = this.nearestStation()
-    if (!near) return void this.promptTxt.setText(t('sepsis.moveHint')).setColor(css(PAL.muted))
+    if (!near) return void this.promptTxt.setText(t(this.touch ? 'touch.sepsisMove' : 'sepsis.moveHint')).setColor(css(PAL.muted))
     if (this.isDone(near.kind)) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${t('sepsis.pDone')}`).setColor(css(PAL.muted))
     const lock = this.lockReason(near.kind)
     if (lock) return void this.promptTxt.setText(`${this.stationLabel(near.kind)}  ·  ${lock}`).setColor(css(PAL.warn))
-    this.promptTxt.setText(t(CAST[near.kind] > 0 ? 'sepsis.pHold' : 'sepsis.pAct', { item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
+    const hold = CAST[near.kind] > 0
+    const key = this.touch ? (hold ? 'touch.sepsisHold' : 'touch.sepsisAct') : hold ? 'sepsis.pHold' : 'sepsis.pAct'
+    this.promptTxt.setText(t(key, { item: this.stationLabel(near.kind) })).setColor(css(PAL.cream))
   }
 
   // ---- end states ----

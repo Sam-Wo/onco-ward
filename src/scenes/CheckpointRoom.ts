@@ -74,8 +74,6 @@ const BURDEN_MAX = 100 // colitis / pneumonitis / hepatitis reach dose-limiting 
 const ATTRACT_LIFE = 3.4
 const ATTRACT_CD = 0.45 // drop chemokines often - right-drag paints a trail to herd the swarm
 // On-screen brush toggle (the single-pointer / touch twin of right-drag).
-// TODO(i18n): move to keys 'checkpoint.btn.brushOff' / 'checkpoint.btn.brushOn'.
-const BRUSH_LABEL = { off: 'Chemokine brush: OFF', on: '● Chemokine brush: ON' }
 
 // ---- Boids ----
 // Freed T-cells only WEAKLY drift toward prey on their own; you must drop chemokines to concentrate
@@ -601,7 +599,7 @@ export default class CheckpointRoom extends Phaser.Scene {
       y: GAME_H - 88,
       w: 172,
       h: 40,
-      label: BRUSH_LABEL.off,
+      label: t('checkpoint.btn.brushOff'),
       fontSize: 13,
       color: PAL.panelHi,
       textColor: PAL.scrub,
@@ -613,7 +611,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   private setBrush(on: boolean): void {
     this.brushOn = on
     this.brushPtr = undefined
-    this.brushBtn.setLabel(on ? BRUSH_LABEL.on : BRUSH_LABEL.off)
+    this.brushBtn.setLabel(on ? t('checkpoint.btn.brushOn') : t('checkpoint.btn.brushOff'))
   }
 
   // Cut any brake whose segment the slash crossed.

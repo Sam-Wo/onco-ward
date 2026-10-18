@@ -49,12 +49,16 @@ export class Button extends Phaser.GameObjects.Container {
     scene.add.existing(this)
 
     this.bg.setInteractive({ useHandCursor: true })
-    this.bg.on('pointerover', () => {
-      if (this._disabled) return
+    // A finger has no hover: on touch the "over" fires on touch-down and the "out" may never come, which
+    // left buttons stuck lit (and blipped the hover sfx on every press). Touch skips hover entirely and
+    // clears any highlight on lift.
+    this.bg.on('pointerover', (p: Phaser.Input.Pointer) => {
+      if (this._disabled || p.wasTouch) return
       this.bg.setFillStyle(o.hover)
       Audio.sfx('hover')
     })
     this.bg.on('pointerout', () => !this._disabled && this.bg.setFillStyle(o.color))
+    this.bg.on('pointerup', (p: Phaser.Input.Pointer) => p.wasTouch && !this._disabled && this.bg.setFillStyle(o.color))
     this.bg.on('pointerdown', () => {
       if (this._disabled) return
       this.setPulse(false) // any attention pulse has done its job the moment the button is used

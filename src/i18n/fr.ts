@@ -35,6 +35,7 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'howto.mab.title': 'Cancer du sein HER2+ - Trastuzumab (ADCC)',
   'howto.mab.why': 'Le trastuzumab est un anticorps qui marque les récepteurs HER2 pour que les cellules immunitaires NK détruisent la cellule tumorale.',
   'howto.mab.action': 'Déplacez l’anticorps - faites-le glisser à la souris ou pilotez-le avec les flèches - et arrimez-le sur chaque récepteur HER2.',
+  'howto.mab.actionTouch': 'Faites glisser l’anticorps sur chaque récepteur HER2 pour l’arrimer.',
   'howto.mab.goal': 'Recouvrez les récepteurs pour déclencher l’attaque immunitaire.',
 
   'howto.adc.title': 'Cancer du sein HER2+ - T-DXd (conjugué anticorps-médicament)',
@@ -145,6 +146,18 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'exit.practice': 'Quitter le simulateur et revenir ?',
   'exit.leave': 'Quitter',
   'exit.stay': 'Rester',
+
+  'touch.tap': 'Touchez',
+  'touch.dialogHint': 'touchez',
+  'touch.hubHint': 'touchez le sol pour marcher · touchez une porte pour entrer',
+  'touch.introControls': 'Touchez pour marcher  ·  touchez une porte ou une personne pour interagir  ·  un jeu d’oncologie solo',
+  'touch.day1Controls': 'Et puisque c’est votre premier jour : touchez le sol pour y aller, et touchez une porte, un lit ou une personne pour vous en approcher. Vous prendrez vite le pli.',
+  'touch.act': 'AGIR',
+  'touch.sepsisAct': 'touchez AGIR  ·  {item}',
+  'touch.sepsisHold': 'maintenez AGIR  ·  {item}',
+  'touch.sepsisMove': 'Pouce à gauche pour bouger - allez à un poste',
+  'touch.cantinaHint': 'Une pause - touchez la machine à café pour y aller',
+  'touch.cantinaPrompt': 'Touchez - un café',
 
   // Story arc
   'story.nurse': 'Infirmière Bea',
@@ -753,6 +766,8 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'checkpoint.temp.warm': 'tiède',
   'checkpoint.temp.cold': 'froid',
   'checkpoint.hud.flarerisk': 'risque de poussée irAE',
+  'checkpoint.btn.brushOff': 'Pinceau chimiokine : OFF',
+  'checkpoint.btn.brushOn': '● Pinceau chimiokine : ON',
   'checkpoint.hud.toxicity': 'toxicité cumulée',
   'checkpoint.tempgauge.label': 'Tumeur : {word}',
   'checkpoint.tempgauge.cold': 'FROID',
