@@ -166,6 +166,8 @@ export const de: Partial<Record<I18nKey, string>> = {
   'touch.sepsisMove': 'Daumen links zum Bewegen - geh zu einer Station',
   'touch.cantinaHint': 'Kurz durchatmen - tipp auf die Kaffeemaschine, um hinzugehen',
   'touch.cantinaPrompt': 'Tippen - Kaffee machen',
+  'touch.rotate': 'Dreh dein Gerät',
+  'touch.rotateSub': 'Onco-Ward spielt im Querformat.',
 
   // Story arc
   'story.nurse': 'Schwester Bea',

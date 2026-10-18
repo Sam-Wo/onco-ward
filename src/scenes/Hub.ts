@@ -9,7 +9,7 @@ import { runDayTransition } from '../systems/dayTransition'
 import { syncCodexUnlocks, researchAvailable } from './LibraryRoom'
 import { t } from '../i18n'
 import { Button, label } from '../ui/widgets'
-import { isTouch, onTap } from '../ui/touch'
+import { isTouch, onTap, tapMarker } from '../ui/touch'
 import { Audio } from '../systems/audio'
 import { Dialog, DialogLine, NO_PORTRAIT } from '../systems/dialog'
 
@@ -939,8 +939,7 @@ export default class Hub extends Phaser.Scene {
 
   // A small fading ring where a floor tap landed - confirms the order was heard.
   private tapMarker(x: number, y: number): void {
-    const ring = this.add.ellipse(x, y, 30, 14).setStrokeStyle(2, PAL.cream, 0.8).setDepth(7)
-    this.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 480, ease: 'Sine.out', onComplete: () => ring.destroy() })
+    tapMarker(this, x, y)
   }
 
   // One frame of a tap-walk: steer straight at the goal at the normal walk speed, facing the dominant axis
@@ -979,12 +978,14 @@ export default class Hub extends Phaser.Scene {
     const bh = this.touch ? 40 : 26
     const by = this.touch ? GAME_H - 22 : GAME_H - 17
     if (this.touch) {
-      this.objective = this.add
-        .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: GAME_W - 420 - 52 - 30 }, lineSpacing: 2 })
-        .setDepth(16)
-      this.add
+      const status = this.add
         .text(GAME_W - 16, GAME_H - 58, `${where}   ·   ${dm}   ·   ${t('touch.hubHint')}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
         .setOrigin(1, 0)
+        .setDepth(16)
+      // wrap the objective short of wherever the (locale-dependent) status line starts, so they never overlap
+      const wrapW = Math.min(GAME_W - 420 - 52 - 30, status.x - status.width - 16 - 14)
+      this.objective = this.add
+        .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
         .setDepth(16)
     } else {
       this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)

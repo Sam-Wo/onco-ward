@@ -174,6 +174,8 @@ export const en = {
   'touch.sepsisMove': 'Thumb on the left to move - walk to a station',
   'touch.cantinaHint': 'Take five - tap the coffee machine to walk over',
   'touch.cantinaPrompt': 'Tap - brew a coffee',
+  'touch.rotate': 'Rotate your device',
+  'touch.rotateSub': 'Onco-Ward plays in landscape.',
 
   // Story arc - fire-once interludes that frame the campaign as three days on the ward, narrated by
   // the charge nurse. Triggered on completed-case COUNT (order-independent), so the copy never names a

@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { GAME_W, GAME_H, css, PAL } from './config'
+import { t } from './i18n'
 import Boot from './scenes/Boot'
 import Intro from './scenes/Intro'
 import Commute from './scenes/Commute'
@@ -40,6 +41,10 @@ import RecistRoom from './scenes/RecistRoom'
 // Tumor Board - entry point. Fixed design resolution, FIT-scaled to the window with crisp
 // integer pixels. Arcade physics powers the hub's walk-and-collide; the minigames are
 // tween/particle-driven and ignore it.
+// The portrait "rotate your device" overlay is static HTML (it must show before Phaser boots); localize it.
+document.getElementById('rotate-title')?.replaceChildren(t('touch.rotate'))
+document.getElementById('rotate-sub')?.replaceChildren(t('touch.rotateSub'))
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

@@ -69,6 +69,7 @@ class AudioEngine {
   private reverb!: ConvolverNode
   private reverbGain!: GainNode
   private themeTimer: number | null = null
+  private themeRearm: (() => void) | null = null // re-arms a looping theme after the page comes back
   private themeToken = 0
   private pageHidden = false // tab/app backgrounded: the context is suspended and nothing new is scheduled
 
@@ -111,8 +112,15 @@ class AudioEngine {
     document.addEventListener('visibilitychange', () => {
       this.pageHidden = document.hidden
       if (!this.ctx) return
-      if (this.pageHidden) void this.ctx.suspend()
-      else void this.ctx.resume()
+      if (this.pageHidden) {
+        // the audio clock freezes while suspended, so a wall-clock loop timer would drift - park it
+        if (this.themeTimer !== null) clearTimeout(this.themeTimer)
+        this.themeTimer = null
+        void this.ctx.suspend()
+      } else {
+        void this.ctx.resume()
+        this.themeRearm?.()
+      }
     })
   }
 
@@ -493,14 +501,27 @@ class AudioEngine {
     this.themeGain.gain.cancelScheduledValues(c.currentTime)
     this.themeGain.gain.setValueAtTime(0.7, c.currentTime)
     this.scheduleTheme(c.currentTime + 0.12, beat)
+    this.themeRearm = null
     if (loop) {
-      const totalMs = (32 * beat + 2.4) * 1000
-      const rearm = (): void => {
-        if (tok !== this.themeToken || !this.ctx) return
-        if (!this.pageHidden) this.scheduleTheme(this.ctx.currentTime + 0.05, beat)
-        this.themeTimer = window.setTimeout(rearm, totalMs)
+      const period = 32 * beat + 2.4
+      let next = c.currentTime + 0.12 + period // audio-clock start of the next loop
+      // Wake ~1 s before the next loop is due, measured on the AUDIO clock (it stops while the page is
+      // hidden), so a hide/return can never put two loops out of step or leave a long silence.
+      const arm = (): void => {
+        if (!this.ctx) return
+        this.themeTimer = window.setTimeout(rearm, Math.max(0, (next - this.ctx.currentTime - 1) * 1000))
       }
-      this.themeTimer = window.setTimeout(rearm, totalMs)
+      const rearm = (): void => {
+        this.themeTimer = null
+        if (tok !== this.themeToken || !this.ctx || this.pageHidden) return // hidden: themeRearm resumes it
+        this.scheduleTheme(Math.max(next, this.ctx.currentTime + 0.05), beat)
+        next += period
+        arm()
+      }
+      this.themeRearm = () => {
+        if (tok === this.themeToken && this.themeTimer === null) arm()
+      }
+      arm()
     }
   }
 
@@ -508,6 +529,7 @@ class AudioEngine {
   // into the muted gain, so it fades cleanly; the next theme()/music() resets the level.
   stopTheme(): void {
     this.themeToken++
+    this.themeRearm = null
     if (this.themeTimer !== null) {
       clearTimeout(this.themeTimer)
       this.themeTimer = null

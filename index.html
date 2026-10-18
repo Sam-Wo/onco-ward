@@ -49,7 +49,7 @@
       #rotate {
         display: none;
       }
-      @media (orientation: portrait) and (pointer: coarse) {
+      @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
         #rotate {
           position: fixed;
           inset: 0;
@@ -93,8 +93,8 @@
         <path d="M50 30 a18 18 0 0 1 -6 22" stroke="#b5479b" />
         <path d="M40 50 l4 2 l1 -5" stroke="#b5479b" />
       </svg>
-      <p>Rotate your device</p>
-      <small>Onco-Ward plays in landscape.</small>
+      <p id="rotate-title">Rotate your device</p>
+      <small id="rotate-sub">Onco-Ward plays in landscape.</small>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

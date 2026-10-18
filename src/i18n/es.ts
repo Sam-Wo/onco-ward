@@ -160,6 +160,8 @@ export const es: Partial<Record<I18nKey, string>> = {
   'touch.sepsisMove': 'Pulgar a la izquierda para moverte - ve a una estación',
   'touch.cantinaHint': 'Tómate cinco minutos - toca la cafetera para acercarte',
   'touch.cantinaPrompt': 'Toca - prepara un café',
+  'touch.rotate': 'Gira tu dispositivo',
+  'touch.rotateSub': 'Onco-Ward se juega en horizontal.',
 
   // Story arc
   'story.nurse': 'Enfermera Bea',

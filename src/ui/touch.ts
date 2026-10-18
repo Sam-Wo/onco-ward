@@ -35,6 +35,12 @@ export interface TapOpts {
 // Fires `fn(x, y)` (game coords) on a clean tap on EMPTY canvas - a press that lands on an interactive
 // object (a button, the dialog scrim, a tappable prompt) is that object's, not a floor tap. Checking the
 // gate at touch-down too means the tap that dismisses a dialog never doubles as a walk order.
+// The fading floor ring that acknowledges a tap-to-walk target (shared by every tap-walk scene).
+export function tapMarker(scene: Phaser.Scene, x: number, y: number, depth = 7): void {
+  const ring = scene.add.ellipse(x, y, 30, 14).setStrokeStyle(2, PAL.cream, 0.8).setDepth(depth)
+  scene.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 480, ease: 'Sine.out', onComplete: () => ring.destroy() })
+}
+
 export function onTap(scene: Phaser.Scene, fn: (x: number, y: number) => void, opts: TapOpts = {}): void {
   const maxMove = opts.maxMove ?? 22
   const maxMs = opts.maxMs ?? 650

@@ -11,7 +11,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Dialog, NO_PORTRAIT } from '../systems/dialog'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
-import { isTouch, onTap } from '../ui/touch'
+import { isTouch, onTap, tapMarker } from '../ui/touch'
 
 interface CantinaLaunch {
   returnScene?: string // where to go back to when the beat ends (default DevMenu; the ward once wired)
@@ -165,8 +165,7 @@ export default class CantinaScene extends Phaser.Scene {
     const ty = atMachine ? COFFEE.y : y
     this.walkTo = { x: Phaser.Math.Clamp(tx, FLOOR.minX, FLOOR.maxX), y: Phaser.Math.Clamp(ty, FLOOR.minY, FLOOR.maxY) }
     if (!atMachine) {
-      const ring = this.add.ellipse(this.walkTo.x, this.walkTo.y, 30, 14).setStrokeStyle(2, PAL.cream, 0.8).setDepth(7)
-      this.tweens.add({ targets: ring, scaleX: 1.6, scaleY: 1.6, alpha: 0, duration: 480, ease: 'Sine.out', onComplete: () => ring.destroy() })
+      tapMarker(this, this.walkTo.x, this.walkTo.y)
     }
   }
 
