@@ -1235,8 +1235,8 @@ export default class Hub extends Phaser.Scene {
         .text(GAME_W - 16, GAME_H - 58, `${where}   ·   ${dm}   ·   ${this.mode === 'lab' ? 'Tap a bench' : t('touch.hubHint')}`, { fontFamily: FONT, fontSize: '10px', color: css(WARM.muted) })
         .setOrigin(1, 0)
         .setDepth(16)
-      // wrap the objective short of wherever the (locale-dependent) status line starts, so they never overlap
-      const wrapW = Math.min(GAME_W - 420 - 52 - 30, status.x - status.width - 16 - 14)
+      // wrap the objective short of wherever the (locale-dependent) status line or button row starts, so they never overlap
+      const wrapW = Math.min(408, status.x - status.width - 16 - 14)
       this.objective = this.add
         .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(WARM.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
         .setDepth(16)
@@ -1245,16 +1245,16 @@ export default class Hub extends Phaser.Scene {
         .text(GAME_W - 20, GAME_H - 50, `${where}   ·   ${dm}   ·   ${ctrlHint}`, { fontFamily: FONT, fontSize: '12.5px', color: css(WARM.muted) })
         .setOrigin(1, 0)
         .setDepth(16)
-      const wrapW = Math.min(GAME_W - 420 - 52 - 24, status.x - status.width - 20 - 16)
+      const wrapW = Math.min(408, status.x - status.width - 20 - 16)
       this.objective = this.add
-        .text(20, GAME_H - 51, '', { fontFamily: FONT, fontSize: '14.5px', color: css(WARM.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
+        .text(20, GAME_H - 51, '', { fontFamily: FONT, fontSize: '14px', color: css(WARM.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
         .setDepth(16)
     }
 
     this.newGameBtn = new Button(this, {
-      x: GAME_W - 82,
+      x: GAME_W - 73,
       y: by,
-      w: 132,
+      w: 118,
       h: bh,
       label: 'New Game',
       color: WARM.panel,
@@ -1265,9 +1265,9 @@ export default class Hub extends Phaser.Scene {
     this.newGameBtn.setDepth(17)
 
     this.muteBtn = new Button(this, {
-      x: GAME_W - 300,
+      x: GAME_W - 272,
       y: by,
-      w: 100,
+      w: 96,
       h: bh,
       label: Audio.musicMuted ? t('common.musicOff') : t('common.musicOn'),
       color: WARM.panel,
@@ -1278,9 +1278,9 @@ export default class Hub extends Phaser.Scene {
     this.muteBtn.setDepth(17)
 
     this.sfxBtn = new Button(this, {
-      x: GAME_W - 196,
+      x: GAME_W - 178,
       y: by,
-      w: 84,
+      w: 80,
       h: bh,
       label: Audio.sfxMuted ? t('common.sfxOff') : t('common.sfxOn'),
       color: WARM.panel,
@@ -1293,9 +1293,9 @@ export default class Hub extends Phaser.Scene {
     // Explicit Save. The game already auto-saves on every case/progress change, but non-gamers who play
     // in short sittings wanted the reassurance of a Save button + a clear "saved" cue that nothing is lost.
     this.saveBtn = new Button(this, {
-      x: GAME_W - 420,
+      x: GAME_W - 372,
       y: by,
-      w: 104,
+      w: 92,
       h: bh,
       label: t('common.save'),
       color: WARM.panel,
@@ -1308,6 +1308,25 @@ export default class Hub extends Phaser.Scene {
       },
     })
     this.saveBtn.setDepth(17)
+
+    // 1-click 30-second feedback shortcut right in the ward so players who try 1-2 cases can leave
+    // feedback without hunting for the title screen; returns straight back to the current ward room.
+    const feedbackBtn = new Button(this, {
+      x: GAME_W - 473,
+      y: by,
+      w: 98,
+      h: bh,
+      label: t('common.feedback'),
+      color: WARM.panel,
+      hover: WARM.panelHi,
+      textColor: PAL.antigen,
+      onClick: () => {
+        State.save()
+        Audio.sfx('confirm')
+        this.scene.start('AboutRoom', { view: 'feedback', returnScene: 'Hub', returnData: { mode: this.mode } })
+      },
+    })
+    feedbackBtn.setDepth(17)
 
     // Build version - small + muted, top-right corner, so playtesters can quote what they played.
     this.add

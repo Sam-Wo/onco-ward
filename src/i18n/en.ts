@@ -17,6 +17,7 @@ export const en = {
   'common.sfxOff': 'SFX: off',
   'common.save': 'Save',
   'common.saved': 'Progress saved - the game also saves automatically.',
+  'common.feedback': '✉ Feedback',
 
   // title / load screen
   'intro.title': 'ONCO-WARD',

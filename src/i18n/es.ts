@@ -14,6 +14,7 @@ export const es: Partial<Record<I18nKey, string>> = {
   'common.sfxOff': 'Efectos: no',
   'common.save': 'Guardar',
   'common.saved': 'Progreso guardado - el juego también guarda automáticamente.',
+  'common.feedback': '✉ Opinión',
 
   // title / load screen
   'intro.title': 'ONCO-WARD',
