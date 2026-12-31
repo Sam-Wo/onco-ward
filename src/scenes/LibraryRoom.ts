@@ -615,10 +615,11 @@ export default class LibraryRoom extends Phaser.Scene {
     const unlockedAnim = ANIM.filter((a) => State.case(a.case).complete).length
     const toResearch = CARDS.filter((c) => cardTier(c.id) === 'research' && !State.hasResearched(c.id)).length
 
-    // Title on a soft strip so it reads over the bright room.
-    const strip = this.add.rectangle(GAME_W / 2, 34, 480, 46, PAL.ink, 0.72).setDepth(4)
-    const t1 = label(this, GAME_W / 2, 26, 'Medical Library', 20, PAL.cream).setDepth(5)
-    const t2 = label(this, GAME_W / 2, 48, 'Use the room - the computers to watch, replay, review scans or test yourself; the shelf and carts to read', 11, PAL.muted).setDepth(5)
+    // Title on a crisp dark strip wide enough to frame the full subtitle cleanly over the bright room.
+    const strip = this.add.rectangle(GAME_W / 2, 34, 650, 50, PAL.ink, 0.88).setStrokeStyle(1, PAL.line).setDepth(4)
+    const t1 = label(this, GAME_W / 2, 23, 'Medical Library', 20, PAL.cream).setDepth(5)
+    const t2 = label(this, GAME_W / 2, 46, 'Use the room - the computers to watch, replay, review scans or test yourself; the shelf and carts to read', 11, PAL.cream).setDepth(5)
+    t2.setAlpha(0.85)
     this.lobbyObjs.push(strip, t1, t2)
 
     // Diegetic stations: each maps onto a painted piece of furniture, so the room reads as a place you

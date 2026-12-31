@@ -6,6 +6,7 @@ import { State } from '../state/GameState'
 import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { howToCustom, coachCallout } from '../ui/howto'
+import { t } from '../i18n'
 
 // Personalized mRNA Neoantigen Cancer Vaccine (Sofia L. Act 2 - Melanoma adjuvant / micrometastatic clearance).
 // Clinical anchor: KEYNOTE-942 (mRNA-4157 / V940 + pembrolizumab vs pembrolizumab monotherapy in high-risk melanoma).
@@ -243,12 +244,12 @@ export default class VaccineRoom extends Phaser.Scene {
       () => {
         this.playing = true
         this.coachDismiss = coachCallout(this, {
-          text: 'Step 1: Click 4 TUMOR-ONLY, HLA-strong neoantigens on the left so Clones α, β, and γ all light up!',
-          x: 286,
-          y: 72,
-          ringX: 282,
-          ringY: 118,
-          ringR: 26,
+          text: t('coach.vaccine1'),
+          x: 282,
+          y: 521,
+          ringX: 496,
+          ringY: 123,
+          ringR: 18,
         })
       },
     )
@@ -661,7 +662,7 @@ export default class VaccineRoom extends Phaser.Scene {
     })
 
     this.coachDismiss = coachCallout(this, {
-      text: 'Step 2: Click Pulse LNP-mRNA (or a Dendritic Cell) to prime polyclonal T-cells!',
+      text: t('coach.vaccine2'),
       x: 600,
       y: 446,
       ringX: 142,

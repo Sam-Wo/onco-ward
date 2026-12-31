@@ -207,9 +207,17 @@ export default class BiteRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 22, t('bite.title'), 17, PAL.scrub)
-    label(this, GAME_W / 2, 44, t('bite.subtitle1'), 11, PAL.muted)
-    label(this, GAME_W / 2, 60, t('bite.subtitle2'), 11, PAL.muted)
+    label(this, 456, 17, t('bite.title'), 16, PAL.scrub)
+    this.add
+      .text(456, 33, `${t('bite.subtitle1')}\n${t('bite.subtitle2')}`, {
+        fontFamily: FONT,
+        fontSize: '9.5px',
+        color: css(PAL.muted),
+        align: 'center',
+        wordWrap: { width: 516 },
+        lineSpacing: 1,
+      })
+      .setOrigin(0.5, 0)
 
     this.buildBackdrop()
     this.bridgeGfx = this.add.graphics().setDepth(7)
@@ -298,10 +306,10 @@ export default class BiteRoom extends Phaser.Scene {
     const px = GAME_W - 232
     const py = 166
     const pw = 216
-    this.add.rectangle(px, py, pw, 34, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.warn, 0.5).setDepth(20)
+    this.add.rectangle(px, py, pw, 48, PAL.panel, 0.94).setOrigin(0).setStrokeStyle(1, PAL.warn, 0.5).setDepth(20)
     this.add.text(px + 10, py + 5, t('bite.panel.crsTitle'), { fontFamily: FONT, fontSize: '9px', color: css(PAL.warn) }).setDepth(21)
     this.neuroHint = this.add
-      .text(px + 10, py + 17, '', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted), wordWrap: { width: pw - 20 } })
+      .text(px + 10, py + 18, '', { fontFamily: FONT, fontSize: '9.5px', color: css(PAL.muted), wordWrap: { width: pw - 20 }, lineSpacing: 2 })
       .setDepth(21)
   }
 
@@ -619,9 +627,9 @@ export default class BiteRoom extends Phaser.Scene {
       const firstT = this.tcells[0]
       if (firstT) {
         const dismiss = coachCallout(this, {
-          text: 'Step 1: Click a green T-cell, then click a nearby purple lymphoma cell to bridge them!',
-          x: 360,
-          y: 102,
+          text: t('coach.bite'),
+          x: 440,
+          y: 446,
           ringX: firstT.x,
           ringY: firstT.y,
           ringR: 22,

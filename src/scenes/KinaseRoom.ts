@@ -201,11 +201,17 @@ export default class KinaseRoom extends Phaser.Scene {
     this.add.rectangle(COLX + COLW - 12 - 3, my + 16, 3, 14, PAL.bad).setOrigin(0) // blast-crisis edge
     this.burdenFill = this.add.rectangle(COLX + 12, my + 16, 0, 14, PAL.good).setOrigin(0)
     this.burdenTxt = this.add.text(COLX + 12, my + 34, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.good) })
-    label(this, COLX + 12, my + 52, t('kinase.hud.burdenHint'), 9.5, PAL.muted, 0)
+    const bHint = this.add.text(COLX + 12, my + 51, t('kinase.hud.burdenHint'), {
+      fontFamily: FONT,
+      fontSize: '9.5px',
+      color: css(PAL.muted),
+      wordWrap: { width: COLW - 24 },
+      lineSpacing: 2,
+    })
 
     // mutation readout (revealed at the T315I event)
     this.mutTxt = this.add
-      .text(COLX + 12, FIELD.y + 132, '', { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.bad), wordWrap: { width: COLW - 24 }, lineSpacing: 3 })
+      .text(COLX + 12, Math.max(FIELD.y + 136, bHint.y + bHint.height + 8), '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.bad), wordWrap: { width: COLW - 24 }, lineSpacing: 3 })
       .setDepth(2)
 
     // legend
@@ -424,7 +430,7 @@ export default class KinaseRoom extends Phaser.Scene {
     const first = this.kinases[0]
     if (first) {
       this.dismissCoach = coachCallout(this, {
-        text: 'Step 1: Drag Imatinib (or drag from anywhere) onto this open ATP pocket!',
+        text: t('coach.kinase'),
         x: FIELD.x + FIELD.w / 2,
         y: 96,
         ringX: first.x,

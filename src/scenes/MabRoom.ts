@@ -113,7 +113,7 @@ export default class MabRoom extends Phaser.Scene {
       const firstHer2 = this.pips.find((p) => p.type === 'her2')
       if (firstHer2) {
         this.dismissCoach = coachCallout(this, {
-          text: 'Step 1: Click this glowing cyan HER2 receptor (or drag an antibody onto it)',
+          text: t('coach.mab'),
           y: 136,
           ringX: firstHer2.x,
           ringY: firstHer2.y,

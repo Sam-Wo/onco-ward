@@ -253,19 +253,19 @@ export default class ChemoRoom extends Phaser.Scene {
   // ---- right column: burden, toxicities, efflux, combo ----
   private buildRightColumn(): void {
     label(this, COLX, 214, t('chemo.hud.burden'), 11, PAL.cream, 0)
+    this.burdenTxt = this.add.text(COLX + COLW, 214, '', { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.muted) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 230, COLW, 18, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.burdenFill = this.add.rectangle(COLX, 230, COLW, 18, PAL.tumor).setOrigin(0)
-    this.burdenTxt = this.add.text(COLX + COLW + 6, 239, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
 
     this.marrowFill = this.toxRow(268, t('chemo.tissue.marrow'), t('chemo.tox.marrow.sub'))
     this.gutFill = this.toxRow(304, t('chemo.tissue.gut'), t('chemo.tox.gut.sub'))
     this.hairFill = this.toxRow(340, t('chemo.tissue.hair'), t('chemo.tox.hair.sub'))
 
-    label(this, COLX, 380, t('chemo.hud.dose'), 11, PAL.antigen, 0)
-    label(this, COLX + 78, 380, t('chemo.hud.effluxNote'), 9, PAL.muted, 0)
+    const doseLbl = label(this, COLX, 380, t('chemo.hud.dose'), 11, PAL.antigen, 0)
+    label(this, doseLbl.x + doseLbl.width + 8, 381, t('chemo.hud.effluxNote'), 9, PAL.muted, 0)
+    this.effluxTxt = this.add.text(COLX + COLW, 380, '', { fontFamily: FONT, fontSize: '11.5px', color: css(PAL.muted) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 394, COLW, 14, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.effluxFill = this.add.rectangle(COLX, 394, COLW, 14, PAL.antigen).setOrigin(0)
-    this.effluxTxt = this.add.text(COLX + COLW + 6, 401, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setOrigin(0, 0.5)
 
     this.comboTxt = this.add.text(COLX, 424, '', { fontFamily: FONT, fontSize: '18px', color: css(PAL.good) }).setOrigin(0, 0)
   }
@@ -459,9 +459,9 @@ export default class ChemoRoom extends Phaser.Scene {
     howToCard(this, 'chemo', () => {
       this.playing = true
       this.dismissCoach = coachCallout(this, {
-        text: 'Step 1: Watch the purple tumor cells on the left — click PULSE (or Space) when several glow!',
-        x: this.tumZone.x + this.tumZone.w / 2 + 40,
-        y: FY + 14,
+        text: t('coach.chemo'),
+        x: FX + FW / 2,
+        y: GAME_H - 84,
         accent: PAL.warn,
       })
     })

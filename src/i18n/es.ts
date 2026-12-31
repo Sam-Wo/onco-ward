@@ -24,19 +24,21 @@ export const es: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Nueva partida',
   'intro.confirmWipe': 'Confirmar - ¿borrar la partida?',
   'intro.start': '▶ Empezar',
-  'intro.controls': 'WASD / flechas para moverte  ·  E para interactuar  ·  un juego de oncología para un jugador',
+  'intro.controls': 'Haz clic en cualquier sitio (o WASD / flechas + E)  ·  un juego de oncología para un jugador',
   'intro.credit': 'creado por PFR  ·  {version}',
 
   // How-to-play card
   'howto.header': 'Cómo se juega',
   'howto.begin': 'Empezar ▸',
+  'howto.help': '? Ayuda',
+  'howto.gotit': 'Entendido ▸',
   'howto.labelWhy': 'Por qué',
   'howto.labelDo': 'Qué hacer',
   'howto.labelGoal': 'Objetivo',
 
   'howto.mab.title': 'Cáncer de mama HER2+ - Trastuzumab (ADCC)',
   'howto.mab.why': 'El trastuzumab es un anticuerpo que marca los receptores HER2 para que las células NK del sistema inmunitario destruyan la célula tumoral.',
-  'howto.mab.action': 'Mueve el anticuerpo - arrástralo con el ratón o guíalo con las flechas - y acóplalo a cada receptor HER2.',
+  'howto.mab.action': 'Arrastra un anticuerpo sobre cada receptor HER2 cian brillante (o haz clic directamente en el receptor).',
   'howto.mab.actionTouch': 'Arrastra el anticuerpo a cada receptor HER2 para acoplarlo.',
   'howto.mab.goal': 'Recubre los receptores para provocar el ataque del sistema inmunitario.',
 
@@ -57,13 +59,13 @@ export const es: Partial<Record<I18nKey, string>> = {
 
   'howto.checkpoint.title': 'Melanoma - Inhibidor de puntos de control',
   'howto.checkpoint.why': 'Los inhibidores de puntos de control liberan los frenos de los linfocitos T para que ataquen el tumor.',
-  'howto.checkpoint.action': 'Corta los frenos PD-1 / CTLA-4 para liberar los linfocitos T y luego suelta quimiocinas para dirigir el enjambre hacia el tumor.',
+  'howto.checkpoint.action': 'Arrastra sobre las líneas de freno PD-1 / CTLA-4 (o haz clic en ellas) para liberar los linfocitos T y luego haz clic en un tumor (o usa el pincel de quimiocinas) para llamar al enjambre.',
   'howto.checkpoint.goal': 'Elimina cada foco metastásico antes de que se acumulen los efectos secundarios inmunitarios.',
 
   'howto.cart.title': 'LLA-B - Linfocitos CAR-T',
   'howto.cart.why': 'Los linfocitos CAR-T están modificados para reconocer CD19 en la leucemia y se multiplican mientras destruyen.',
-  'howto.cart.action': 'Coloca los linfocitos CAR-T a lo largo del vaso y controla la liberación de citocinas (CRS) mientras disparan.',
-  'howto.cart.goal': 'Elimina los blastos sin dejar que el CRS se convierta en una tormenta mortal.',
+  'howto.cart.action': 'Coloca los linfocitos CAR-T y dispara a los blastos. Disparar libera citocinas (CRS) - administra tocilizumab (anti-IL-6) antes de que el CRS se convierta en una tormenta mortal.',
+  'howto.cart.goal': 'Elimina los blastos sin dejar que el CRS se convierta en una tormenta mortal. El tocilizumab es tu freno para las citocinas.',
 
   'howto.surgery.title': 'Sarcoma - Resección quirúrgica amplia',
   'howto.surgery.why': 'La cirugía puede curar al extirpar todo el tumor con un margen limpio (R0).',
@@ -87,7 +89,7 @@ export const es: Partial<Record<I18nKey, string>> = {
 
   'howto.sepsis.title': 'Neutropenia febril - una urgencia de la hora dorada',
   'howto.sepsis.why': 'Tras la quimioterapia el paciente casi no tiene neutrófilos, así que una infección puede precipitarse en un shock séptico. Los antibióticos empíricos dentro de la primera hora son la única acción que cambia la supervivencia.',
-  'howto.sepsis.action': 'Ve a una estación, mantén pulsada E para actuar. Primero RECONOCER: extrae hemocultivos y lactato para valorar el shock, lo que desbloquea el protocolo. Luego ADMINISTRA: oxígeno, antibióticos, fluidos y vasopresores si los fluidos no sostienen la presión.',
+  'howto.sepsis.action': 'Haz clic en cualquier estación para acudir rápido y trabajarla (o camina con WASD + mantén E). Primero RECONOCER: extrae hemocultivos + lactato, y luego ADMINISTRA: oxígeno, antibióticos, fluidos y vasopresores si hace falta.',
   'howto.sepsis.goal': 'Antibióticos RÁPIDO - la infección empeora cada minuto - y luego mantén cada constante vital estable mientras hacen efecto. Es el auténtico Sepsis Six: primero extraer sangre, luego administrar el protocolo.',
 
   // B-ALL two-act bridge (RelapseRoom)
@@ -179,6 +181,7 @@ export const es: Partial<Record<I18nKey, string>> = {
   // Day-1 greeting: the charge nurse
   'story.day1.l1': 'Buenos días, doctora. ¿Buen trayecto? Soy Bea, la enfermera jefe. Hoy seré tu brújula en la planta.',
   'story.day1.l2': 'Tres nuevos en la lista esta mañana. Lee cada uno, adapta el tratamiento a la biología y no pierdas de vista a los que vuelven. En los próximos días irán apareciendo más nombres. Adelante. Estaré aquí mismo.',
+  'story.day1.controls': 'Y como es tu primer día aquí - basta con hacer clic en cualquier puerta, cama o persona para acercarte directamente (o usa WASD / flechas y E). Sigue el marcador dorado si alguna vez te desorientas.',
   'story.day1.idle': '«La lista está lista cuando tú lo estés, doctora. Solo avisa si necesitas algo.»',
   'story.day1.back': 'Buenos días de nuevo, doctora. La lista está tal como la dejaste. Pasa, la planta espera.',
 
@@ -460,7 +463,7 @@ export const es: Partial<Record<I18nKey, string>> = {
   'sepsis.pEdema': 'los pulmones se encharcan  ·  reduce los fluidos, inicia vasopresores',
   'sepsis.pLac': 'Lac {v}',
   // frantic-bedside interaction hints
-  'sepsis.moveHint': 'Ve a una estación y trabájala',
+  'sepsis.moveHint': 'Haz clic en cualquier estación para acudir rápido y trabajarla (o usa WASD + E)',
   'sepsis.actHint': '{verb}  ·  {item}',
   'sepsis.verbTap': 'E para subir',
   'sepsis.verbHold': 'mantén E para extraer',
@@ -1265,4 +1268,16 @@ export const es: Partial<Record<I18nKey, string>> = {
   'vitals.fatigue': 'Fatiga',
   'vitals.rash': 'Erupción',
 
+  // On-board first-move coaching callouts
+  'coach.mab': 'Paso 1: Haz clic en este receptor HER2 cian brillante (o arrastra un anticuerpo sobre él)',
+  'coach.adc': 'Paso 1: Haz clic en este receptor HER2-alto cian brillante (o arrastra un ADC sobre él)',
+  'coach.bite': 'Paso 1: ¡Haz clic en una célula T verde y luego en una célula de linfoma morada cercana para unirlas!',
+  'coach.cart': 'Paso 1: ¡Haz clic en las bases junto al vaso para desplegar células CAR-T y luego pulsa Oleada 1!',
+  'coach.checkpoint1': 'Paso 1: ¡Arrastra sobre una línea de freno roja/ámbar (o haz clic en ella) para liberar un linfocito T!',
+  'coach.checkpoint2': 'Paso 2: ¡Ahora haz clic en un tumor morado para soltar quimiocinas y dirigir las células T liberadas!',
+  'coach.chemo': 'Paso 1: Observa las células tumorales moradas a la izquierda - ¡pulsa PULSO (o Espacio) cuando varias brillen!',
+  'coach.kinase': 'Paso 1: ¡Arrastra imatinib (o desde cualquier punto) hasta este bolsillo de ATP abierto!',
+  'coach.sepsis': 'Paso 1: ¡Haz clic primero en 🧪 Hemocultivos (EXTRAE sangre antes de ADMINISTRAR antibióticos)!',
+  'coach.vaccine1': 'Paso 1: ¡Elige a la izquierda 4 neoantígenos SOLO TUMORALES con fuerte unión HLA para cubrir los clones α, β y γ!',
+  'coach.vaccine2': 'Paso 2: ¡Haz clic en Pulso LNP-ARNm (o en una célula dendrítica) para cebar linfocitos T policlonales!',
 }

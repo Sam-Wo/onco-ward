@@ -73,9 +73,9 @@ const GATE_LEVEL = GATE_RADIUS / BREATH_AMP // breath level (0..1) at which the 
 
 // ---- respiratory-gate panel (left column) ----
 const GP_X = 14
-const GP_Y = 210
+const GP_Y = 208
 const GP_W = 212
-const GP_H = 202
+const GP_H = 232
 const WAVE_X = GP_X + 16
 const WAVE_Y = GP_Y + 74
 const WAVE_W = GP_W - 32
@@ -341,8 +341,8 @@ export default class RadiationRoom extends Phaser.Scene {
     this.tumorFill = this.add.rectangle(COLX, 214, 0, 14, PAL.tumor).setOrigin(0)
 
     // hypoxic core
-    label(this, COLX, 240, t('radiation.readout.hypoxicCore'), 11, PAL.cream, 0)
-    label(this, COLX + 92, 241, t('radiation.readout.radioresistant'), 9, PAL.muted, 0)
+    const hcLbl = label(this, COLX, 240, t('radiation.readout.hypoxicCore'), 11, PAL.cream, 0)
+    label(this, hcLbl.x + hcLbl.width + 8, 241, t('radiation.readout.radioresistant'), 9, PAL.muted, 0)
     this.coreBarTxt = this.add.text(COLX + COLW, 240, '0%', { fontFamily: FONT, fontSize: '12px', color: css(PAL.warn) }).setOrigin(1, 0)
     this.add.rectangle(COLX, 254, COLW, 12, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.coreFill = this.add.rectangle(COLX, 254, 0, 12, PAL.tumorLo).setOrigin(0)

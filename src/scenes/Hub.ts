@@ -793,8 +793,11 @@ export default class Hub extends Phaser.Scene {
         })
         this.npcImg = npcImg
         const plateY = s.y - Math.round(CHAR_H * 0.62)
-        const npcPlate = this.add.rectangle(s.x, plateY, who.name.length * 6.4 + 16, 16, WARM.panel, 0.92).setStrokeStyle(1, WARM.brass, 0.85).setDepth(9)
         const npcLabel = label(this, s.x, plateY, who.name, 10, WARM.cream).setDepth(9)
+        const npcPlate = this.add
+          .rectangle(s.x, plateY, Math.max(who.name.length * 6.4 + 16, npcLabel.width + 16), 16, WARM.panel, 0.92)
+          .setStrokeStyle(1, WARM.brass, 0.85)
+          .setDepth(8.8)
         this.npcDeco = [npcShadow, npcPlate, npcLabel]
       } else {
         this.makeStation(s.type, s.x, s.y)
@@ -863,9 +866,9 @@ export default class Hub extends Phaser.Scene {
   // and PharmacyRoom so bg_lab's close-up interior scale works naturally without a miniature walking sprite).
   private buildLabStations(): void {
     const hx = 508
-    const strip = this.add.rectangle(hx, 34, 512, 46, WARM.ink, 0.86).setStrokeStyle(1, WARM.brass, 0.65).setDepth(4)
-    label(this, hx, 25, 'Diagnostics Lab', 20, WARM.cream).setDepth(5)
-    label(this, hx, 46, 'Click an analyser bench to run a queued specimen — or practice a completed assay', 10.5, WARM.muted).setDepth(5)
+    const strip = this.add.rectangle(hx, 34, 548, 50, WARM.ink, 0.88).setStrokeStyle(1.5, WARM.brass, 0.72).setDepth(4)
+    label(this, hx, 24, 'Diagnostics Lab', 20, WARM.gold).setDepth(5)
+    label(this, hx, 45, 'Click an analyser bench to run a queued specimen — or practice a completed assay', 10.5, WARM.cream).setDepth(5)
     void strip
 
     const benches: {

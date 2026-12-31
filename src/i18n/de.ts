@@ -25,19 +25,21 @@ export const de: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Neues Spiel',
   'intro.confirmWipe': 'Bestätigen - Spielstand löschen?',
   'intro.start': '▶ Starten',
-  'intro.controls': 'WASD / Pfeile zum Bewegen  ·  E zum Interagieren  ·  ein Onkologie-Spiel für einen Spieler',
+  'intro.controls': 'Überall klicken (oder WASD / Pfeile + E)  ·  ein Onkologie-Spiel für einen Spieler',
   'intro.credit': 'erstellt von PFR  ·  {version}',
 
   // How-to-play card
   'howto.header': 'So wird gespielt',
   'howto.begin': 'Beginnen ▸',
+  'howto.help': '? Hilfe',
+  'howto.gotit': 'Verstanden ▸',
   'howto.labelWhy': 'Warum',
   'howto.labelDo': 'Vorgehen',
   'howto.labelGoal': 'Ziel',
 
   'howto.mab.title': 'HER2+ Mammakarzinom - Trastuzumab (ADCC)',
   'howto.mab.why': 'Trastuzumab ist ein Antikörper, der die HER2-Rezeptoren markiert, sodass NK-Immunzellen die Tumorzelle zerstören.',
-  'howto.mab.action': 'Bewege den Antikörper - zieh ihn mit der Maus oder steuere ihn mit den Pfeiltasten - und dock an jedem HER2-Rezeptor an.',
+  'howto.mab.action': 'Zieh einen Antikörper auf jeden leuchtenden cyanfarbenen HER2-Rezeptor (oder klicke den Rezeptor direkt an).',
   'howto.mab.actionTouch': 'Zieh den Antikörper auf jeden HER2-Rezeptor, um ihn anzudocken.',
   'howto.mab.goal': 'Besetze die Rezeptoren, um die Immunzellen zum Angriff zu bringen.',
 
@@ -58,7 +60,7 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   'howto.checkpoint.title': 'Melanom - Checkpoint-Inhibitor',
   'howto.checkpoint.why': 'Checkpoint-Inhibitoren lösen die Bremsen der T-Zellen, sodass sie den Tumor angreifen.',
-  'howto.checkpoint.action': 'Durchtrenne die PD-1- / CTLA-4-Bremsen, um die T-Zellen zu befreien, und wirf dann Chemokine ab, um den Schwarm auf den Tumor zu lenken.',
+  'howto.checkpoint.action': 'Zieh über die PD-1- / CTLA-4-Bremslinien (oder klicke sie an), um T-Zellen zu befreien, und klicke dann auf einen Tumor (oder nutze den Chemokin-Pinsel), um den Schwarm zu rufen.',
   'howto.checkpoint.goal': 'Räume jede Metastase ab, bevor sich die Immun-Nebenwirkungen häufen.',
 
   'howto.cart.title': 'B-ALL - CAR-T-Zellen',
@@ -93,7 +95,7 @@ export const de: Partial<Record<I18nKey, string>> = {
 
   'howto.sepsis.title': 'Febrile Neutropenie - ein Notfall der goldenen Stunde',
   'howto.sepsis.why': 'Nach der Chemotherapie hat der Patient fast keine Neutrophilen, sodass eine Infektion rasch in einen septischen Schock übergehen kann. Eine empirische Antibiotikagabe innerhalb der ersten Stunde ist die eine Massnahme, die über das Überleben entscheidet.',
-  'howto.sepsis.action': 'Geh zu einer Station, halte E gedrückt, um zu handeln. Zuerst ERKENNEN: Nimm Kulturen und Laktat ab, um den Schock einzuschätzen - das schaltet das Massnahmenbündel frei. Dann GEBEN: Sauerstoff, Antibiotika, Flüssigkeit und Vasopressoren, falls die Flüssigkeit den Druck nicht hält.',
+  'howto.sepsis.action': 'Klicke auf eine Station, um hinzueilen und zu handeln (oder geh mit WASD + halte E). Zuerst ERKENNEN: Kulturen und Laktat abnehmen, dann GEBEN: Sauerstoff, Antibiotika, Flüssigkeit und bei Bedarf Vasopressoren.',
   'howto.sepsis.goal': 'Antibiotika SCHNELL - die Infektion verschlimmert sich mit jeder Minute - dann halte jeden Vitalwert stabil, während sie zu wirken beginnen. Es ist die echte Sepsis Six: erst Blut abnehmen, dann das Massnahmenbündel geben.',
 
   // B-ALL two-act bridge (RelapseRoom)
@@ -185,6 +187,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   // Day-1 greeting: the charge nurse
   'story.day1.l1': 'Guten Morgen, Doktor. Gute Fahrt gehabt? Ich bin Bea, die Stationsleitung. Ich bin heute Ihr Kompass auf der Station.',
   'story.day1.l2': 'Drei neue auf der Liste heute Morgen. Lesen Sie jeden Fall, wählen Sie die Behandlung passend zur Biologie, und behalten Sie die im Auge, die wiederkommen. In den nächsten Tagen kommen weitere Namen dazu. Los geht es. Ich bin gleich hier.',
+  'story.day1.controls': 'Und da heute Ihr erster Tag hier ist - klicken Sie einfach auf eine Tür, ein Bett oder eine Person, um direkt hinzugehen (oder nutzen Sie WASD / Pfeile und E). Folgen Sie der goldenen Markierung, falls Sie einmal die Orientierung verlieren.',
   'story.day1.idle': '„Die Liste ist bereit, wenn Sie es sind, Doktor. Rufen Sie einfach, wenn Sie etwas brauchen.“',
   'story.day1.back': 'Wieder guten Morgen, Doktor. Die Liste ist ungefähr so, wie Sie sie verlassen haben. Gehen Sie ruhig durch, die Station wartet.',
 
@@ -465,7 +468,7 @@ export const de: Partial<Record<I18nKey, string>> = {
   'sepsis.pEdema': 'beginnendes Lungenödem  ·  Flüssigkeit drosseln, Vasopressoren starten',
   'sepsis.pLac': 'Lak {v}',
   // frantic-bedside interaction hints
-  'sepsis.moveHint': 'Geh zu einer Station und leg los',
+  'sepsis.moveHint': 'Klicke auf eine Station, um hinzueilen und zu handeln (oder nutze WASD + E)',
   'sepsis.actHint': '{verb}  ·  {item}',
   'sepsis.verbTap': 'E zum Hochdrehen',
   'sepsis.verbHold': 'E halten zum Abnehmen',
@@ -1266,4 +1269,16 @@ export const de: Partial<Record<I18nKey, string>> = {
   'vitals.fatigue': 'Müdigkeit',
   'vitals.rash': 'Ausschlag',
 
+  // On-board first-move coaching callouts (Swiss orthography: ss, never eszett)
+  'coach.mab': 'Schritt 1: Klicke diesen leuchtenden cyanfarbenen HER2-Rezeptor an (oder zieh einen Antikörper darauf)',
+  'coach.adc': 'Schritt 1: Klicke diesen hellen cyanfarbenen HER2-hohen Rezeptor an (oder zieh ein ADC darauf)',
+  'coach.bite': 'Schritt 1: Klicke eine grüne T-Zelle und dann eine nahe violette Lymphomzelle an, um sie zu verbinden!',
+  'coach.cart': 'Schritt 1: Klicke auf leuchtende Felder am Gefäss, um CAR-T-Zellen zu setzen, und starte dann Welle 1!',
+  'coach.checkpoint1': 'Schritt 1: Zieh über eine rot/gelbe Bremslinie (oder klicke sie an), um eine T-Zelle zu befreien!',
+  'coach.checkpoint2': 'Schritt 2: Klicke jetzt auf einen violetten Tumor, um Chemokine zu setzen und T-Zellen hinzulenken!',
+  'coach.chemo': 'Schritt 1: Beobachte links die violetten Tumorzellen - klicke IMPULS (oder Leertaste), wenn mehrere leuchten!',
+  'coach.kinase': 'Schritt 1: Zieh Imatinib (oder von überall) auf diese offene ATP-Tasche!',
+  'coach.sepsis': 'Schritt 1: Klicke zuerst auf 🧪 Blutkulturen (erst Blut ABNEHMEN, dann Antibiotika GEBEN!)',
+  'coach.vaccine1': 'Schritt 1: Wähle links 4 TUMORSPEZIFISCHE, HLA-starke Neoantigene, damit Klone α, β und γ alle leuchten!',
+  'coach.vaccine2': 'Schritt 2: Klicke auf LNP-mRNA-Dosis (oder eine dendritische Zelle), um polyklonale T-Zellen zu primen!',
 }

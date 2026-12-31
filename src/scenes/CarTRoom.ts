@@ -477,13 +477,15 @@ export default class CarTRoom extends Phaser.Scene {
     this.add.rectangle(66, 514, 150, 13, PAL.panel).setOrigin(0).setDepth(15).setStrokeStyle(1, PAL.line)
     this.integFill = this.add.rectangle(66, 514, 150, 13, PAL.good).setOrigin(0).setDepth(16)
 
-    this.infoTop = this.add.text(300, 488, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setDepth(16)
-    this.infoBot = this.add.text(300, 512, '', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(16)
+    this.infoTop = this.add.text(248, 487, '', { fontFamily: FONT, fontSize: '12.5px', color: css(PAL.cream) }).setDepth(16)
+    this.infoBot = this.add
+      .text(248, 509, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted), wordWrap: { width: 312 }, lineSpacing: 1 })
+      .setDepth(16)
 
     this.tociBtn = new Button(this, {
-      x: 636,
+      x: 642,
       y: GAME_H - 30,
-      w: 150,
+      w: 142,
       h: 44,
       label: t('cart.btn.toci', { n: this.toci }),
       color: PAL.antigen,
@@ -551,7 +553,7 @@ export default class CarTRoom extends Phaser.Scene {
 
   // ---- Build phase ----
   private showBuildModal(): void {
-    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(50).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.94).setOrigin(0).setDepth(50).setInteractive()
     this.modalObjs.push(scrim)
     const cx = GAME_W / 2
     const cy = GAME_H / 2
@@ -606,7 +608,7 @@ export default class CarTRoom extends Phaser.Scene {
     if (samplePad) {
       this.nextBtn.setDisabled(true).setLabel(t('cart.btn.wave', { n: 1 }))
       this.dismissCoach = coachCallout(this, {
-        text: 'Step 1: Click glowing pads along the vessel to deploy CAR-T cells, then click Wave 1!',
+        text: t('coach.cart'),
         x: 380,
         y: 108,
         ringX: samplePad.x,

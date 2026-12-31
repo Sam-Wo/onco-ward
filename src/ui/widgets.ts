@@ -45,6 +45,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.txt = scene.add
       .text(0, 0, o.label, { fontFamily: FONT, fontSize: `${o.fontSize}px`, color: css(o.textColor) })
       .setOrigin(0.5)
+    this.fitText()
     this.add([this.bg, this.txt])
     scene.add.existing(this)
 
@@ -105,7 +106,23 @@ export class Button extends Phaser.GameObjects.Container {
 
   setLabel(s: string): this {
     this.txt.setText(s)
+    this.fitText()
     return this
+  }
+
+  // Auto-fit localized labels (e.g. FR "Musique : activée", DE "‹ Verlassen") inside fixed button widths.
+  private fitText(): void {
+    this.txt.setScale(1)
+    const maxW = Math.max(24, this.opts.w - 14)
+    let sz = this.opts.fontSize
+    this.txt.setFontSize(sz)
+    while (this.txt.width > maxW && sz > 9.5) {
+      sz -= 0.5
+      this.txt.setFontSize(sz)
+    }
+    if (this.txt.width > maxW) {
+      this.txt.setScale(maxW / this.txt.width)
+    }
   }
 }
 

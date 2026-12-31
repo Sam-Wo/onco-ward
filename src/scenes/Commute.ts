@@ -219,19 +219,24 @@ export default class Commute extends Phaser.Scene {
     // Auto-advance dwell scales with line length so even a fast reader isn't rushed (a click/SPACE still
     // skips early). ~2.8s base + ~52ms/char → a long line lingers ~11s, a short one ~6s.
     const dwellFor = (s: string) => Math.max(6000, 2800 + s.length * 52)
-    const barY = 54
-    const bar = this.add.rectangle(GAME_W / 2, barY, GAME_W - 36, 76, 0x0e1116, 0.62).setStrokeStyle(1, PAL.line, 0.5).setDepth(30)
+    const barY = 58
+    const bar = this.add.rectangle(GAME_W / 2, barY, GAME_W - 36, 82, 0x0e1116, 0.84).setStrokeStyle(1, PAL.line, 0.7).setDepth(30)
     const txt = this.add
-      .text(GAME_W / 2, barY, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream), align: 'center', wordWrap: { width: GAME_W - 96 }, lineSpacing: 4 })
+      .text(GAME_W / 2, barY - 6, '', { fontFamily: FONT, fontSize: '15.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: GAME_W - 96 }, lineSpacing: 4 })
       .setOrigin(0.5)
       .setDepth(31)
-    const hint = this.add.text(GAME_W - 26, barY + 27, 'click to skip ▸', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0.5).setDepth(31)
+    const hint = this.add.text(GAME_W - 28, barY + 30, 'click to skip ▸', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setOrigin(1, 0.5).setDepth(31)
     this.tweens.add({ targets: hint, alpha: { from: 1, to: 0.3 }, duration: 700, yoyo: true, repeat: -1 })
 
     let idx = 0
     let timer: Phaser.Time.TimerEvent | undefined
     const show = () => {
       txt.setText(lines[idx])
+      const bh = Math.max(82, Math.ceil(txt.height) + 36)
+      bar.setSize(GAME_W - 36, bh)
+      bar.setY(20 + bh / 2)
+      txt.setY(bar.y - 6)
+      hint.setY(bar.y + bh / 2 - 11)
       txt.setAlpha(0)
       this.tweens.add({ targets: txt, alpha: 1, duration: 260 })
       timer?.remove()

@@ -56,7 +56,7 @@ export function howToCustom(scene: Phaser.Scene, spec: CustomHowToSpec, onBegin:
 // stuck player who dismissed it and forgot what to press can always re-read the instructions.
 export function addHelpButton(scene: Phaser.Scene, id: string, accent: number = PAL.scrub): void {
   // On touch it grows to a thumb target and steps right to clear the larger touch Leave hatch (8..128).
-  const g = isTouch() ? { x: 186, y: 26, w: 96, h: 44 } : { x: 140, y: 20, w: 66, h: 28 }
+  const g = isTouch() ? { x: 186, y: 26, w: 96, h: 44 } : { x: 148, y: 20, w: 70, h: 28 }
   const help = new Button(scene, {
     ...g,
     label: t('howto.help'),
@@ -68,7 +68,7 @@ export function addHelpButton(scene: Phaser.Scene, id: string, accent: number = 
 }
 
 export function addCustomHelpButton(scene: Phaser.Scene, spec: CustomHowToSpec): void {
-  const g = isTouch() ? { x: 186, y: 26, w: 96, h: 44 } : { x: 140, y: 20, w: 66, h: 28 }
+  const g = isTouch() ? { x: 186, y: 26, w: 96, h: 44 } : { x: 148, y: 20, w: 70, h: 28 }
   const help = new Button(scene, {
     ...g,
     label: t('howto.help'),
@@ -86,6 +86,7 @@ export interface CoachOpts {
   ringX?: number
   ringY?: number
   ringR?: number
+  arrowBelow?: boolean
   accent?: number
   depth?: number
 }
@@ -124,12 +125,18 @@ export function coachCallout(scene: Phaser.Scene, opts: CoachOpts): () => void {
   if (opts.ringX !== undefined && opts.ringY !== undefined) {
     const r = opts.ringR ?? 24
     const ring = scene.add.circle(opts.ringX, opts.ringY, r).setStrokeStyle(2.5, accent, 0.95).setDepth(depth)
+    const ph = txt.height + 14
+    const topArrowY = opts.ringY - r - 14
+    const hitsPill = Math.abs(opts.ringX - cx) < bw / 2 + 14 && Math.abs(topArrowY - y) < ph / 2 + 14
+    const below = Boolean(opts.arrowBelow || hitsPill)
+    const arrowStart = below ? opts.ringY + r + 14 : topArrowY
+    const arrowEnd = below ? opts.ringY + r + 20 : opts.ringY - r - 20
     const arrow = scene.add
-      .text(opts.ringX, opts.ringY - r - 14, '▾', { fontFamily: FONT, fontSize: '18px', color: css(accent), fontStyle: 'bold' })
+      .text(opts.ringX, arrowStart, below ? '▴' : '▾', { fontFamily: FONT, fontSize: '18px', color: css(accent), fontStyle: 'bold' })
       .setOrigin(0.5)
       .setDepth(depth + 1)
     scene.tweens.add({ targets: ring, scale: { from: 0.92, to: 1.24 }, alpha: { from: 1, to: 0.45 }, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-    scene.tweens.add({ targets: arrow, y: opts.ringY - r - 20, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    scene.tweens.add({ targets: arrow, y: arrowEnd, duration: 540, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     objs.push(ring, arrow)
   }
 
@@ -177,46 +184,72 @@ function showCustomCard(scene: Phaser.Scene, spec: CustomHowToSpec, buttonLabel:
   }
 
   // dim + block the field behind
-  objs.push(scene.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(depth).setInteractive())
+  objs.push(scene.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.84).setOrigin(0).setDepth(depth).setInteractive())
 
-  const cw = 648
-  const ch = 364
+  const cw = 668
   const cx = GAME_W / 2
   const cy = GAME_H / 2
   const left = cx - cw / 2
-  const top = cy - ch / 2
-  const pad = 30
+  const pad = 28
   const x0 = left + pad
-  const textX = x0 + 66
-  const wrap = cw - pad * 2 - 66
+  const labelColW = 88 // wide enough for localized row headers ("QUÉ HACER", "VORGEHEN", "POURQUOI")
+  const textX = x0 + labelColW
+  const wrap = cw - pad * 2 - labelColW
 
-  keep(scene.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.line))
-  keep(scene.add.text(x0, top + pad, (spec.kicker ?? t('howto.header')).toUpperCase(), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })).setLetterSpacing?.(2)
+  // Build text elements at relative y=0 first so card height expands dynamically to fit DE/FR/ES copy!
+  const cardBg = keep(scene.add.rectangle(cx, cy, cw, 364, PAL.panel).setStrokeStyle(2, PAL.line))
+  const kickerTxt = keep(
+    scene.add.text(x0, 0, (spec.kicker ?? t('howto.header')).toUpperCase(), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }),
+  )
+  kickerTxt.setLetterSpacing?.(2)
 
-  keep(
-    scene.add.text(x0, top + pad + 20, spec.title, {
+  const titleTxt = keep(
+    scene.add.text(x0, 20, spec.title, {
       fontFamily: FONT,
-      fontSize: '22px',
+      fontSize: '21px',
       color: css(accent),
       fontStyle: 'bold',
       wordWrap: { width: cw - pad * 2 },
     }),
   )
-  keep(scene.add.rectangle(x0, top + pad + 58, 120, 2, accent).setOrigin(0))
+  const ruleY = 20 + titleTxt.height + 10
+  const ruleRect = keep(scene.add.rectangle(x0, ruleY, 120, 2, accent).setOrigin(0))
 
-  let ry = top + pad + 80
+  let relY = ruleY + 18
+  const rowPairs: Array<[Phaser.GameObjects.Text, Phaser.GameObjects.Text, number]> = []
   for (const [lab, bodyStr] of spec.rows) {
-    keep(scene.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(accent), fontStyle: 'bold' }))
-    const body = keep(
-      scene.add.text(textX, ry - 1, bodyStr, {
+    const lt = keep(
+      scene.add.text(x0, 0, lab, {
         fontFamily: FONT,
-        fontSize: '14.5px',
+        fontSize: '12.5px',
+        color: css(accent),
+        fontStyle: 'bold',
+        wordWrap: { width: labelColW - 10 },
+      }),
+    )
+    const bt = keep(
+      scene.add.text(textX, 0, bodyStr, {
+        fontFamily: FONT,
+        fontSize: '14px',
         color: css(PAL.cream),
         wordWrap: { width: wrap },
         lineSpacing: 4,
       }),
     )
-    ry += Math.max(body.height, 18) + 14
+    rowPairs.push([lt, bt, relY])
+    relY += Math.max(lt.height, bt.height, 18) + 13
+  }
+
+  // Reserve 56px below the last row for the Begin / Got it button so text never collides with it
+  const ch = Math.min(GAME_H - 28, Math.max(356, pad + relY + 56))
+  const top = cy - ch / 2
+  cardBg.setSize(cw, ch)
+  kickerTxt.setY(top + pad)
+  titleTxt.setY(top + pad + 20)
+  ruleRect.setY(top + pad + ruleY)
+  for (const [lt, bt, ryOff] of rowPairs) {
+    lt.setY(top + pad + ryOff)
+    bt.setY(top + pad + ryOff - 1)
   }
 
   const dismiss = (): void => {
@@ -225,7 +258,7 @@ function showCustomCard(scene: Phaser.Scene, spec: CustomHowToSpec, buttonLabel:
   }
   const btn = new Button(scene, {
     x: cx + cw / 2 - 98,
-    y: cy + ch / 2 - 34,
+    y: cy + ch / 2 - 32,
     w: 160,
     h: 40,
     label: buttonLabel,

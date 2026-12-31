@@ -246,9 +246,17 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.25).setOrigin(0)
 
-    label(this, GAME_W / 2, 24, t('checkpoint.room.title'), 18, PAL.scrub)
-    label(this, GAME_W / 2, 44, t('checkpoint.room.subtitle'), 12, PAL.muted)
-    label(this, GAME_W / 2, 62, t('checkpoint.room.subtitle2'), 11, PAL.muted)
+    label(this, 456, 20, t('checkpoint.room.title'), 17, PAL.scrub)
+    this.add
+      .text(456, 39, `${t('checkpoint.room.subtitle')}\n${t('checkpoint.room.subtitle2')}`, {
+        fontFamily: FONT,
+        fontSize: '10.5px',
+        color: css(PAL.muted),
+        align: 'center',
+        wordWrap: { width: 492 },
+        lineSpacing: 2,
+      })
+      .setOrigin(0.5, 0)
 
     this.buildBackdrop()
     this.linkGfx = this.add.graphics().setDepth(3)
@@ -682,9 +690,9 @@ export default class CheckpointRoom extends Phaser.Scene {
         const tu = this.tumors.find((x) => x.alive && !x.mhcLoss)
         if (tu && !this.taughtDirect) {
           this.dismissCoach = coachCallout(this, {
-            text: 'Step 2: Now click a purple tumor to drop a chemokine and herd freed T-cells onto it!',
-            x: 340,
-            y: 100,
+            text: t('coach.checkpoint2'),
+            x: 520,
+            y: 446,
             ringX: tu.x,
             ringY: tu.y,
             ringR: TUM_R + 8,
@@ -809,9 +817,9 @@ export default class CheckpointRoom extends Phaser.Scene {
       const firstLink = this.links[0]
       if (firstLink) {
         this.dismissCoach = coachCallout(this, {
-          text: 'Step 1: Drag across (or click) a red/amber brake line to release a T-cell!',
-          x: 340,
-          y: 100,
+          text: t('coach.checkpoint1'),
+          x: 520,
+          y: 446,
           ringX: (firstLink.t.x + firstLink.tumor.x) / 2,
           ringY: (firstLink.t.y + firstLink.tumor.y) / 2,
           ringR: 22,

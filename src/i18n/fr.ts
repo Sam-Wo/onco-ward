@@ -22,19 +22,21 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Nouvelle partie',
   'intro.confirmWipe': 'Confirmer - effacer la sauvegarde ?',
   'intro.start': '▶ Commencer',
-  'intro.controls': 'WASD / flèches pour se déplacer  ·  E pour interagir  ·  un jeu d’oncologie solo',
+  'intro.controls': 'Cliquez n’importe où (ou WASD / flèches + E)  ·  un jeu d’oncologie solo',
   'intro.credit': 'créé par PFR  ·  {version}',
 
   // How-to-play card
   'howto.header': 'Comment jouer',
   'howto.begin': 'Commencer ▸',
+  'howto.help': '? Aide',
+  'howto.gotit': 'Compris ▸',
   'howto.labelWhy': 'Pourquoi',
   'howto.labelDo': 'Action',
   'howto.labelGoal': 'Objectif',
 
   'howto.mab.title': 'Cancer du sein HER2+ - Trastuzumab (ADCC)',
   'howto.mab.why': 'Le trastuzumab est un anticorps qui marque les récepteurs HER2 pour que les cellules immunitaires NK détruisent la cellule tumorale.',
-  'howto.mab.action': 'Déplacez l’anticorps - faites-le glisser à la souris ou pilotez-le avec les flèches - et arrimez-le sur chaque récepteur HER2.',
+  'howto.mab.action': 'Faites glisser un anticorps sur chaque récepteur HER2 cyan lumineux (ou cliquez directement sur le récepteur).',
   'howto.mab.actionTouch': 'Faites glisser l’anticorps sur chaque récepteur HER2 pour l’arrimer.',
   'howto.mab.goal': 'Recouvrez les récepteurs pour déclencher l’attaque immunitaire.',
 
@@ -55,13 +57,13 @@ export const fr: Partial<Record<I18nKey, string>> = {
 
   'howto.checkpoint.title': 'Mélanome - Inhibiteur de point de contrôle',
   'howto.checkpoint.why': 'Les inhibiteurs de point de contrôle relâchent les freins des lymphocytes T pour qu’ils attaquent la tumeur.',
-  'howto.checkpoint.action': 'Tranchez les freins PD-1 / CTLA-4 pour libérer les lymphocytes T, puis larguez des chimiokines pour rassembler l’essaim sur la tumeur.',
+  'howto.checkpoint.action': 'Glissez sur les lignes de frein PD-1 / CTLA-4 (ou cliquez dessus) pour libérer les lymphocytes T, puis cliquez sur une tumeur (ou utilisez le pinceau à chimiokines) pour appeler l’essaim.',
   'howto.checkpoint.goal': 'Éliminez chaque site métastatique avant que les effets secondaires immunitaires ne s’accumulent.',
 
   'howto.cart.title': 'B-ALL - Cellules CAR-T',
   'howto.cart.why': 'Les cellules CAR-T sont modifiées pour reconnaître CD19 sur la leucémie et se multiplient en tuant.',
-  'howto.cart.action': 'Positionnez les cellules CAR-T le long du vaisseau et gérez la libération de cytokines (CRS) pendant qu’elles tirent.',
-  'howto.cart.goal': 'Éliminez les blastes sans laisser le CRS devenir une tempête mortelle.',
+  'howto.cart.action': 'Positionnez les cellules CAR-T et tirez sur les blastes. Les tirs libèrent des cytokines (CRS) - administrez le tocilizumab (anti-IL-6) avant que le CRS ne devienne une tempête mortelle.',
+  'howto.cart.goal': 'Éliminez les blastes sans laisser le CRS devenir une tempête mortelle. Le tocilizumab est votre frein sur les cytokines.',
 
   'howto.surgery.title': 'Sarcome - Résection chirurgicale large',
   'howto.surgery.why': 'La chirurgie peut guérir en retirant toute la tumeur avec une marge saine (R0).',
@@ -85,7 +87,7 @@ export const fr: Partial<Record<I18nKey, string>> = {
 
   'howto.sepsis.title': 'Neutropénie fébrile - une urgence de l’heure d’or',
   'howto.sepsis.why': 'Après la chimiothérapie, le patient n’a presque plus de neutrophiles, si bien qu’une infection peut basculer rapidement en choc septique. Une antibiothérapie empirique dans l’heure est le seul geste qui change la survie.',
-  'howto.sepsis.action': 'Allez à un poste, maintenez E pour agir. RECONNAÎTRE d’abord : prélevez hémocultures et lactate pour évaluer le choc, ce qui débloque le bundle. Puis ADMINISTRER : oxygène, antibiotiques, remplissage, et vasopresseurs si le remplissage ne maintient pas la tension.',
+  'howto.sepsis.action': 'Cliquez sur un poste pour vous y précipiter et agir (ou marchez avec WASD + maintenez E). RECONNAÎTRE d’abord : prélevez hémocultures + lactate, puis ADMINISTRER : oxygène, antibiotiques, remplissage, et vasopresseurs si besoin.',
   'howto.sepsis.goal': 'Antibiotiques VITE - l’infection s’aggrave à chaque minute - puis maintenez chaque constante stable pendant qu’ils agissent. C’est le vrai Sepsis Six : prélever le sang, puis administrer le bundle.',
 
   // B-ALL two-act bridge (RelapseRoom)
@@ -177,6 +179,7 @@ export const fr: Partial<Record<I18nKey, string>> = {
   // Day-1 greeting: the charge nurse
   'story.day1.l1': 'Bonjour, docteur. Bon trajet ? Je suis Bea, l’infirmière en chef. Je serai votre boussole dans le service aujourd’hui.',
   'story.day1.l2': 'Trois nouveaux au tableau ce matin. Lisez chaque cas, associez le traitement à la biologie, et gardez un œil sur ceux qui reviennent. D’autres noms apparaîtront au fil des prochains jours. Allez-y. Je suis juste là.',
+  'story.day1.controls': 'Et puisque c’est votre premier jour ici - cliquez simplement sur une porte, un lit ou une personne pour vous y rendre (ou utilisez WASD / flèches et E). Suivez le repère doré si jamais vous perdez vos repères.',
   'story.day1.idle': '« Le tableau est prêt quand vous l’êtes, docteur. Appelez si vous avez besoin de quoi que ce soit. »',
   'story.day1.back': 'De nouveau bonjour, docteur. Le tableau est à peu près comme vous l’avez laissé. Passez donc, le service vous attend.',
 
@@ -458,7 +461,7 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'sepsis.pEdema': 'les poumons se chargent  ·  levez le pied sur le remplissage, démarrez les vasopresseurs',
   'sepsis.pLac': 'Lac {v}',
   // frantic-bedside interaction hints
-  'sepsis.moveHint': 'Allez à un poste et occupez-vous-en',
+  'sepsis.moveHint': 'Cliquez sur un poste pour vous y précipiter et agir (ou utilisez WASD + E)',
   'sepsis.actHint': '{verb}  ·  {item}',
   'sepsis.verbTap': 'E pour augmenter',
   'sepsis.verbHold': 'maintenir E pour prélever',
@@ -1263,4 +1266,16 @@ export const fr: Partial<Record<I18nKey, string>> = {
   'vitals.fatigue': 'Fatigue',
   'vitals.rash': 'Éruption',
 
+  // On-board first-move coaching callouts
+  'coach.mab': 'Étape 1 : Cliquez sur ce récepteur HER2 cyan lumineux (ou glissez un anticorps dessus)',
+  'coach.adc': 'Étape 1 : Cliquez sur ce récepteur HER2-élevé cyan vif (ou glissez un ADC dessus)',
+  'coach.bite': 'Étape 1 : Cliquez sur un lymphocyte T vert, puis sur une cellule de lymphome violette proche pour les relier !',
+  'coach.cart': 'Étape 1 : Cliquez sur les emplacements le long du vaisseau pour placer des CAR-T, puis lancez la Vague 1 !',
+  'coach.checkpoint1': 'Étape 1 : Glissez sur une ligne de frein rouge/ambre (ou cliquez dessus) pour libérer un lymphocyte T !',
+  'coach.checkpoint2': 'Étape 2 : Cliquez maintenant sur une tumeur violette pour larguer une chimiokine et attirer l’essaim !',
+  'coach.chemo': 'Étape 1 : Observez les cellules tumorales violettes à gauche - cliquez IMPULSION (ou Espace) quand plusieurs brillent !',
+  'coach.kinase': 'Étape 1 : Faites glisser l’imatinib (ou depuis n’importe où) sur cette poche ATP ouverte !',
+  'coach.sepsis': 'Étape 1 : Cliquez d’abord sur 🧪 Hémocultures (PRÉLEVER le sang avant d’ADMINISTRER les antibiotiques !)',
+  'coach.vaccine1': 'Étape 1 : Sélectionnez à gauche 4 néoantigènes TUMORAUX à forte affinité HLA pour couvrir les clones α, β et γ !',
+  'coach.vaccine2': 'Étape 2 : Cliquez sur Dose LNP-ARNm (ou une cellule dendritique) pour activer des lymphocytes T polyclonaux !',
 }

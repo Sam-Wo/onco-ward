@@ -85,19 +85,21 @@ export default class TumorBoard extends Phaser.Scene {
     this.reviewStarted = false
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
-    // Show the painted board room BRIGHT first; the briefing panels only overlay once you engage.
+    // Show the painted board room BRIGHT first, with a high-contrast header plate so top text never washes out against the sunlit wall/windows.
     if (this.textures.exists('bg_tumorboard')) this.add.image(0, 0, 'bg_tumorboard').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(-10)
-    label(this, GAME_W / 2, 30, 'TUMOR BOARD', 22, PAL.scrub)
+    this.add.rectangle(GAME_W / 2, 34, 590, 56, PAL.ink, 0.88).setStrokeStyle(1.5, PAL.line).setDepth(-4)
+    label(this, GAME_W / 2, 22, 'TUMOR BOARD', 21, PAL.antigen).setDepth(1)
 
     new Button(this, {
       x: 108,
       y: GAME_H - 30,
-      w: 150,
+      w: 154,
       h: 40,
       label: '‹ Back to ward',
-      color: PAL.panel,
+      color: PAL.ink,
+      hover: PAL.panelHi,
       onClick: () => this.leaveToWard(),
-    })
+    }).setDepth(5)
 
     // First visit ever: Dr. Okafor introduces himself and what the board is for, then the day's list.
     if (!State.hasBeat('okafor:intro')) {
@@ -122,7 +124,10 @@ export default class TumorBoard extends Phaser.Scene {
     const justAdmitted = this.registry.get('boardJustAdmitted') as string | undefined
     if (justAdmitted) {
       this.registry.remove('boardJustAdmitted')
-      this.entryObjs.push(label(this, GAME_W / 2, 58, `✓  ${justAdmitted} admitted`, 14, PAL.good))
+      this.entryObjs.push(
+        this.add.rectangle(GAME_W / 2, 76, 280, 24, PAL.ink, 0.88).setStrokeStyle(1, PAL.good, 0.6).setDepth(1),
+        label(this, GAME_W / 2, 76, `✓  ${justAdmitted} admitted`, 13, PAL.good).setDepth(2),
+      )
     }
 
     const relapses = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act2')
@@ -149,8 +154,7 @@ export default class TumorBoard extends Phaser.Scene {
     }
 
     const sub = relapses.length ? 'Some are back on the board - re-present the relapses first' : items.length > 1 ? 'New admissions - choose who to see first' : 'A new admission - read the case, then admit'
-    this.entryObjs.push(label(this, GAME_W / 2, 62, `Day ${State.day} · morning rounds`, 16, PAL.scrub))
-    this.entryObjs.push(label(this, GAME_W / 2, 84, sub, 12, PAL.muted))
+    this.entryObjs.push(label(this, GAME_W / 2, 46, `Day ${State.day} · ${sub}`, 12.5, PAL.cream).setDepth(1))
 
     // Vertically center the rows in the band between the header and the "Back to ward" button.
     const n = items.length
@@ -202,16 +206,37 @@ export default class TumorBoard extends Phaser.Scene {
       textX = left + 108
     }
 
-    // Text sits above the panel rect (depth 2) and portrait (depth 3).
-    this.entryObjs.push(label(this, textX, cy - 30, def.patient, 18, PAL.cream, 0).setDepth(4))
+    // Text sits above the panel rect (depth 2) and portrait (depth 3); reserve right 152px for CTA label so 2-line blurbs never collide with it.
+    const blurbWrap = cx + w / 2 - textX - 152
+    this.entryObjs.push(label(this, textX, cy - 32, def.patient, 18, PAL.cream, 0).setDepth(4))
     if (relapse) {
-      this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  RELAPSE`, 12, PAL.bad, 0).setDepth(4))
-      this.entryObjs.push(paragraph(this, textX, cy + 12, RELAPSE_HOOK[def.id] ?? 'Readmitted overnight - re-present the case.', cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
-      this.entryObjs.push(label(this, cx + w / 2 - 18, cy + h / 2 - 14, '⚠ Re-present  ▶', 12, PAL.bad, 1).setDepth(4))
+      this.entryObjs.push(label(this, textX, cy - 10, `${def.title}  ·  RELAPSE`, 12, PAL.bad, 0).setDepth(4))
+      this.entryObjs.push(
+        this.add
+          .text(textX, cy + 8, RELAPSE_HOOK[def.id] ?? 'Readmitted overnight - re-present the case.', {
+            fontFamily: FONT,
+            fontSize: '11px',
+            color: '#c8d3e0',
+            wordWrap: { width: blurbWrap },
+            lineSpacing: 3,
+          })
+          .setDepth(4),
+      )
+      this.entryObjs.push(label(this, cx + w / 2 - 16, cy + h / 2 - 16, '⚠ Re-present  ▶', 12, PAL.bad, 1).setDepth(4))
     } else {
-      this.entryObjs.push(label(this, textX, cy - 7, `${def.title}  ·  ${def.modality}`, 12, PAL.muted, 0).setDepth(4))
-      this.entryObjs.push(paragraph(this, textX, cy + 12, def.blurb, cx + w / 2 - textX - 24, 11, PAL.muted).setDepth(4))
-      this.entryObjs.push(label(this, cx + w / 2 - 18, cy + h / 2 - 14, 'Review & admit  ▶', 12, def.color, 1).setDepth(4))
+      this.entryObjs.push(label(this, textX, cy - 10, `${def.title}  ·  ${def.modality}`, 12, PAL.antigen, 0).setDepth(4))
+      this.entryObjs.push(
+        this.add
+          .text(textX, cy + 8, def.blurb, {
+            fontFamily: FONT,
+            fontSize: '11px',
+            color: '#c8d3e0',
+            wordWrap: { width: blurbWrap },
+            lineSpacing: 3,
+          })
+          .setDepth(4),
+      )
+      this.entryObjs.push(label(this, cx + w / 2 - 16, cy + h / 2 - 16, 'Review & admit  ▶', 12, def.color, 1).setDepth(4))
     }
   }
 
@@ -303,7 +328,7 @@ export default class TumorBoard extends Phaser.Scene {
 
   // Case 1 - the full beat-driven briefing (histology → genetics → binding → choose the mAb).
   private buildCase1Briefing(): void {
-    label(this, GAME_W / 2, 54, 'Case 1 - reading the slides before we choose a weapon', 13, PAL.muted)
+    label(this, GAME_W / 2, 46, 'Case 1 - reading the slides before we choose a weapon', 12.5, PAL.cream).setDepth(1)
     this.briefingDef = caseById(CASE1_ID)
     this.beats = briefing(State.difficulty)
     this.setupViewers()
@@ -314,7 +339,7 @@ export default class TumorBoard extends Phaser.Scene {
 
   // Cases 2–5 - a navigable diagnostic workup (labs / flow / genetics / imaging → admit).
   private buildCaseBriefing(def: CaseDef): void {
-    label(this, GAME_W / 2, 54, `Case ${def.n} - ${def.title}: the diagnostic workup`, 13, PAL.muted)
+    label(this, GAME_W / 2, 46, `Case ${def.n} - ${def.title}: the diagnostic workup`, 12.5, PAL.cream).setDepth(1)
     this.briefingDef = def
     this.beats = caseDx[def.id](State.difficulty)
     this.setupViewers()
@@ -325,14 +350,26 @@ export default class TumorBoard extends Phaser.Scene {
 
   private buildGenericPatientCard(def: CaseDef): void {
     panel(this, RX + RW / 2, VY + 46, RW, 92)
-    label(this, RX + 16, VY + 14, def.patient, 19, PAL.cream, 0)
-    label(this, RX + 16, VY + 38, def.title, 13, PAL.muted, 0)
-    paragraph(this, RX + 150, VY + 12, def.blurb, RW - 168, 12, PAL.muted)
+    label(this, RX + 16, VY + 12, def.patient, 18, PAL.cream, 0)
+    this.add.text(RX + 16, VY + 36, def.title, {
+      fontFamily: FONT,
+      fontSize: '12px',
+      color: css(PAL.antigen),
+      wordWrap: { width: 124 },
+      lineSpacing: 2,
+    })
+    this.add.text(RX + 148, VY + 12, def.blurb, {
+      fontFamily: FONT,
+      fontSize: '11.5px',
+      color: '#c8d3e0',
+      wordWrap: { width: RW - 164 },
+      lineSpacing: 3,
+    })
   }
 
   // Cases 2–5 - a case-file card that hands off to the treatment room (which briefs the mechanism).
   private buildCaseCard(def: CaseDef): void {
-    label(this, GAME_W / 2, 54, `Case ${def.n} - ${def.title}`, 13, PAL.muted)
+    label(this, GAME_W / 2, 46, `Case ${def.n} - ${def.title}`, 12.5, PAL.cream).setDepth(1)
     const w = 640
     const h = 300
     const cx = GAME_W / 2
@@ -454,21 +491,27 @@ export default class TumorBoard extends Phaser.Scene {
     const ny = 180
     const nh = 276
     panel(this, RX + RW / 2, ny + nh / 2, RW, nh)
-    this.titleTxt = this.add.text(RX + 22, ny + 20, '', { fontFamily: FONT, fontSize: '20px', color: css(PAL.antigen) })
-    this.bodyTxt = this.add.text(RX + 22, ny + 58, '', {
+    this.titleTxt = this.add.text(RX + 22, ny + 18, '', {
       fontFamily: FONT,
-      fontSize: '16px',
+      fontSize: '18px',
+      color: css(PAL.antigen),
+      wordWrap: { width: RW - 126 },
+      lineSpacing: 2,
+    })
+    this.bodyTxt = this.add.text(RX + 22, ny + 54, '', {
+      fontFamily: FONT,
+      fontSize: '14.5px',
       color: css(PAL.cream),
       wordWrap: { width: RW - 44 },
-      lineSpacing: 7,
+      lineSpacing: 5,
     })
-    this.explainTxt = this.add.text(RX + 22, ny + 160, '', {
+    this.explainTxt = this.add.text(RX + 22, ny + 156, '', {
       fontFamily: FONT,
-      fontSize: '13px',
-      color: css(PAL.muted),
+      fontSize: '12.5px',
+      color: '#bac6d6',
       fontStyle: 'italic',
       wordWrap: { width: RW - 44 },
-      lineSpacing: 4,
+      lineSpacing: 3,
     })
     this.nextBtn = new Button(this, {
       x: RX + RW - 96,
@@ -507,6 +550,8 @@ export default class TumorBoard extends Phaser.Scene {
     const beat = this.beats[this.step]
     const last = this.step === this.beats.length - 1
     this.titleTxt.setText(`${this.step + 1}. ${beat.title}`)
+    this.bodyTxt.setFontSize(last ? 13.5 : 14.5)
+    this.bodyTxt.setY(180 + 18 + this.titleTxt.height + 8)
     this.bodyTxt.setText(beat.body)
     this.dots.forEach((d, i) => {
       d.setFillStyle(i <= this.step ? PAL.antigen : PAL.line)
@@ -632,28 +677,30 @@ export default class TumorBoard extends Phaser.Scene {
   }
 
   private showCardThenReturn(card: { title: string; body: string }): void {
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.72).setOrigin(0).setDepth(50).setInteractive()
-    const cw = 560
-    const ch = 320
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(50).setInteractive()
+    const cw = 580
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
-    const bg = this.add.rectangle(0, 0, cw, ch, PAL.panel).setStrokeStyle(2, PAL.antigen)
-    const tag = this.add.text(0, -ch / 2 + 24, 'MECHANISM CARD UNLOCKED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
-    const title = this.add.text(0, -ch / 2 + 54, card.title, { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
     const body = this.add
-      .text(0, -ch / 2 + 90, card.body, {
+      .text(0, 0, card.body, {
         fontFamily: FONT,
-        fontSize: '15px',
+        fontSize: '14.5px',
         color: css(PAL.cream),
         wordWrap: { width: cw - 56 },
-        lineSpacing: 6,
+        lineSpacing: 5,
       })
       .setOrigin(0.5, 0)
+    const ch = Math.max(330, 96 + body.height + 76)
+    const bg = this.add.rectangle(0, 0, cw, ch, PAL.panel).setStrokeStyle(2, PAL.antigen)
+    const tag = this.add.text(0, -ch / 2 + 24, 'MECHANISM CARD UNLOCKED', { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen) }).setOrigin(0.5)
+    const title = this.add.text(0, -ch / 2 + 52, card.title, { fontFamily: FONT, fontSize: '21px', color: css(PAL.cream) }).setOrigin(0.5)
+    body.setY(-ch / 2 + 88)
     cont.add([bg, tag, title, body])
+    cont.sendToBack(bg)
     new Button(this, {
       x: GAME_W / 2,
-      y: GAME_H / 2 + ch / 2 - 12,
+      y: GAME_H / 2 + ch / 2 - 34,
       w: 200,
-      h: 44,
+      h: 42,
       label: 'Got it →',
       color: PAL.scrub,
       textColor: PAL.ink,

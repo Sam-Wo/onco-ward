@@ -125,7 +125,7 @@ export default class AdcRoom extends Phaser.Scene {
     const firstHigh = this.pips.find((p) => p.type === 'her2' && p.cell.her2 === 'high')
     if (firstHigh) {
       this.dismissCoach = coachCallout(this, {
-        text: 'Step 1: Click this bright cyan HER2-high receptor (or drag an ADC onto it)',
+        text: t('coach.adc'),
         y: 136,
         ringX: firstHigh.x,
         ringY: firstHigh.y,
@@ -465,28 +465,30 @@ export default class AdcRoom extends Phaser.Scene {
 
   // ---- Resistance intro (design doc §6 Beat 3) ----
   private showResistanceIntro(): void {
-    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.78).setOrigin(0).setDepth(50).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.94).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
-    const bg = this.add.rectangle(0, 0, 620, 320, PAL.panel).setStrokeStyle(2, PAL.warn)
-    const tag = this.add.text(0, -140, t('adc.intro.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.warn) }).setOrigin(0.5)
-    const title = this.add.text(0, -112, t('adc.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.cream) }).setOrigin(0.5)
     const fresh = State.unlockCodex('antigen_heterogeneity')
     const body = this.add
       .text(
         0,
-        -78,
+        0,
         t('adc.intro.body', { name: patient.name }) +
           (fresh ? t('adc.intro.unlock', { card: MECHANISM_CARDS.antigen_heterogeneity.title }) : ''),
-        { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 },
+        { fontFamily: FONT, fontSize: '13.5px', color: css(PAL.cream), align: 'center', wordWrap: { width: 564 }, lineSpacing: 4 },
       )
       .setOrigin(0.5, 0)
+    const ch = Math.max(324, 96 + body.height + 76)
+    const bg = this.add.rectangle(0, 0, 628, ch, PAL.panel).setStrokeStyle(2, PAL.warn)
+    const tag = this.add.text(0, -ch / 2 + 22, t('adc.intro.tag'), { fontFamily: FONT, fontSize: '13px', color: css(PAL.warn) }).setOrigin(0.5)
+    const title = this.add.text(0, -ch / 2 + 50, t('adc.intro.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.cream) }).setOrigin(0.5)
+    body.setY(-ch / 2 + 84)
     cont.add([bg, tag, title, body])
     let deployBtn: Button
     deployBtn = new Button(this, {
       x: GAME_W / 2,
-      y: GAME_H / 2 + 128,
-      w: 260,
-      h: 46,
+      y: GAME_H / 2 + ch / 2 - 34,
+      w: 268,
+      h: 44,
       label: t('adc.btn.deploy'),
       color: PAL.good,
       textColor: PAL.ink,

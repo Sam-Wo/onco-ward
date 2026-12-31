@@ -1295,6 +1295,19 @@ export const en = {
   'vitals.hairloss': 'Hair loss',
   'vitals.fatigue': 'Fatigue',
   'vitals.rash': 'Rash',
+
+  // On-board first-move coaching callouts
+  'coach.mab': 'Step 1: Click this glowing cyan HER2 receptor (or drag an antibody onto it)',
+  'coach.adc': 'Step 1: Click this bright cyan HER2-high receptor (or drag an ADC onto it)',
+  'coach.bite': 'Step 1: Click a green T-cell, then click a nearby purple lymphoma cell to bridge them!',
+  'coach.cart': 'Step 1: Click glowing pads along the vessel to deploy CAR-T cells, then click Wave 1!',
+  'coach.checkpoint1': 'Step 1: Drag across (or click) a red/amber brake line to release a T-cell!',
+  'coach.checkpoint2': 'Step 2: Now click a purple tumor to drop a chemokine and herd freed T-cells onto it!',
+  'coach.chemo': 'Step 1: Watch the purple tumor cells on the left - click PULSE (or Space) when several glow!',
+  'coach.kinase': 'Step 1: Drag Imatinib (or drag from anywhere) onto this open ATP pocket!',
+  'coach.sepsis': 'Step 1: Click 🧪 Blood cultures first (TAKE bloods before GIVING antibiotics!)',
+  'coach.vaccine1': 'Step 1: Click 4 TUMOR-ONLY, HLA-strong neoantigens on the left so Clones α, β, and γ all light up!',
+  'coach.vaccine2': 'Step 2: Click Pulse LNP-mRNA (or a Dendritic Cell) to prime polyclonal T-cells!',
 } satisfies Record<string, string>
 
 // The canonical key set. t() and the other locale tables are typed against this.

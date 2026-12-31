@@ -597,8 +597,8 @@ export default class SurgeryRoom extends Phaser.Scene {
     }
 
     // BLOOD LOSS meter (the clock)
-    label(this, COLX, 280, t('surgery.hud.bloodLossLabel'), 12, PAL.cream, 0)
-    label(this, COLX + 96, 281, t('surgery.hud.bleedClock'), 9, PAL.muted, 0)
+    const blLbl = label(this, COLX, 280, t('surgery.hud.bloodLossLabel'), 11.5, PAL.cream, 0)
+    label(this, blLbl.x + blLbl.width + 8, 281, t('surgery.hud.bleedClock'), 9, PAL.muted, 0)
     this.add.rectangle(COLX, 296, COLW, 16, PAL.panel).setOrigin(0).setStrokeStyle(1, PAL.line)
     this.add.rectangle(COLX + COLW - 3, 296, 3, 16, PAL.bad).setOrigin(0) // hemorrhage cap
     this.bloodFill = this.add.rectangle(COLX, 296, 0, 16, PAL.good).setOrigin(0)

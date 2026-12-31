@@ -82,10 +82,11 @@ export default class PharmacyRoom extends Phaser.Scene {
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     if (this.textures.exists('bg_pharmacy')) this.add.image(0, 0, 'bg_pharmacy').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.5).setOrigin(0) // dim the painted room so the shelf UI stays legible
+    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.58).setOrigin(0) // dim the painted room so the shelf UI stays legible
 
-    label(this, GAME_W / 2, 30, 'PHARMACY', 20, PAL.scrub)
-    label(this, GAME_W / 2, 52, 'Set how the game names its drugs - and browse the supportive-care shelf.', 11, PAL.muted)
+    this.add.rectangle(GAME_W / 2, 36, 560, 52, PAL.ink, 0.88).setStrokeStyle(1, PAL.line)
+    label(this, GAME_W / 2, 24, 'PHARMACY', 20, PAL.antigen)
+    label(this, GAME_W / 2, 47, 'Set how the game names its drugs - and browse the supportive-care shelf.', 11.5, PAL.cream)
 
     this.buildAudienceMode()
     this.buildShelf()
@@ -96,8 +97,19 @@ export default class PharmacyRoom extends Phaser.Scene {
 
   // ---- 1) audience-mode toggle ---------------------------------------------
   private buildAudienceMode(): void {
-    label(this, 24, 74, 'AUDIENCE MODE', 12, PAL.cream, 0)
-    label(this, GAME_W - 24, 74, 'Switch any time - every drug label in the game updates instantly.', 10, PAL.muted, 1)
+    this.add
+      .text(24, 74, 'AUDIENCE MODE', { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), fontStyle: 'bold', backgroundColor: css(PAL.ink) })
+      .setOrigin(0, 0.5)
+      .setPadding(6, 2, 6, 2)
+    this.add
+      .text(GAME_W - 24, 74, 'Switch any time - every drug label in the game updates instantly.', {
+        fontFamily: FONT,
+        fontSize: '10.5px',
+        color: css(PAL.cream),
+        backgroundColor: css(PAL.ink),
+      })
+      .setOrigin(1, 0.5)
+      .setPadding(7, 2, 7, 2)
 
     const top = 90
     const h = 92
@@ -164,8 +176,19 @@ export default class PharmacyRoom extends Phaser.Scene {
 
   // ---- 2) supportive-care shelf --------------------------------------------
   private buildShelf(): void {
-    label(this, 24, 222, 'SUPPORTIVE-CARE SHELF', 12, PAL.cream, 0)
-    label(this, GAME_W - 24, 222, 'Read-only - these don’t change the game.', 10, PAL.muted, 1)
+    this.add
+      .text(24, 222, 'SUPPORTIVE-CARE SHELF', { fontFamily: FONT, fontSize: '12px', color: css(PAL.cream), fontStyle: 'bold', backgroundColor: css(PAL.ink) })
+      .setOrigin(0, 0.5)
+      .setPadding(6, 2, 6, 2)
+    this.add
+      .text(GAME_W - 24, 222, 'Read-only - these don’t change the game.', {
+        fontFamily: FONT,
+        fontSize: '10.5px',
+        color: css(PAL.cream),
+        backgroundColor: css(PAL.ink),
+      })
+      .setOrigin(1, 0.5)
+      .setPadding(7, 2, 7, 2)
 
     // backing plank behind the cards
     this.add.rectangle(16, 242, GAME_W - 32, 200, PAL.ink, 0.4).setOrigin(0).setStrokeStyle(1, PAL.line)
@@ -197,7 +220,15 @@ export default class PharmacyRoom extends Phaser.Scene {
     })
 
     // the teaching beat this shelf exists to make
-    label(this, GAME_W / 2, 458, 'Treating the cancer also means managing its toxicity.', 12, PAL.antigen)
+    this.add
+      .text(GAME_W / 2, 458, 'Treating the cancer also means managing its toxicity.', {
+        fontFamily: FONT,
+        fontSize: '12px',
+        color: css(PAL.antigen),
+        backgroundColor: css(PAL.ink),
+      })
+      .setOrigin(0.5)
+      .setPadding(10, 3, 10, 3)
   }
 
   // ---- back to ward ---------------------------------------------------------

@@ -95,15 +95,28 @@ export default class WardRoundScene extends Phaser.Scene {
     }
 
     // name + cancer
-    g.add(this.add.text(76, 16, c.patient, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }))
-    g.add(this.add.text(76, 34, c.title, { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted), wordWrap: { width: w - 88 }, lineSpacing: 1 }))
+    g.add(this.add.text(74, 14, c.patient, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }))
+    const titleTxt = this.add.text(74, 31, c.title, { fontFamily: FONT, fontSize: '9px', color: css(PAL.muted), wordWrap: { width: w - 82 }, lineSpacing: 1 })
+    g.add(titleTxt)
 
-    // modality chip (the treatment that worked - the learning recap)
-    const chip = this.add.text(78, 60, c.modality, { fontFamily: FONT, fontSize: '9px', color: css(PAL.ink), backgroundColor: css(c.color) }).setPadding(5, 2, 5, 2)
+    // modality chip (the treatment that worked - the learning recap), shrunk cleanly if wide (e.g. "Checkpoint -> mRNA Vaccine")
+    const chipY = Math.max(56, 31 + titleTxt.height + 5)
+    const chip = this.add.text(74, chipY, c.modality, { fontFamily: FONT, fontSize: '8.5px', color: css(PAL.ink), backgroundColor: css(c.color) }).setPadding(4, 2, 4, 2)
+    if (chip.width > w - 82) chip.setScale((w - 82) / chip.width, 1)
     g.add(chip)
 
     // where they're headed home to
-    g.add(this.add.text(12, 92, t(`recap.home.${c.id}` as I18nKey), { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream), fontStyle: 'italic', wordWrap: { width: w - 24 } }))
+    const homeY = Math.max(86, chipY + 22)
+    g.add(
+      this.add.text(10, homeY, t(`recap.home.${c.id}` as I18nKey), {
+        fontFamily: FONT,
+        fontSize: '10px',
+        color: css(PAL.cream),
+        fontStyle: 'italic',
+        wordWrap: { width: w - 20 },
+        lineSpacing: 1,
+      }),
+    )
 
     // discharged tag
     g.add(this.add.circle(18, h - 22, 4, PAL.good))

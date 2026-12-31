@@ -43,8 +43,8 @@ export function addExitHatch(scene: Phaser.Scene, launch: LaunchData): void {
     }
   }
 
-  // On touch the corner hatch grows to a thumb-sized target (>= 120x44); desktop keeps the small chip.
-  const hatch = isTouch() ? { x: 68, y: 26, w: 120, h: 44 } : { x: 52, y: 20, w: 88, h: 28 }
+  // On touch the corner hatch grows to a thumb-sized target (>= 120x44); desktop keeps a comfortable chip for EN/DE/FR/ES.
+  const hatch = isTouch() ? { x: 68, y: 26, w: 120, h: 44 } : { x: 56, y: 20, w: 96, h: 28 }
   new Button(scene, { ...hatch, label: t('exit.button'), color: PAL.panel, textColor: PAL.muted, onClick: openConfirm }).setDepth(D)
   scene.input.keyboard?.on('keydown-ESC', openConfirm)
 }

@@ -84,7 +84,7 @@ interface StationSpec {
 const STATIONS: StationSpec[] = [
   { kind: 'cultures', x: 505, y: 342, icon: '🧪', color: PAL.nk, plateDy: 0 }, // bedside - TAKE
   { kind: 'lactate', x: 790, y: 268, icon: '🩸', color: PAL.warn, plateDy: -22 }, // supply trolley - TAKE
-  { kind: 'abx', x: 210, y: 284, icon: '💊', color: PAL.scrub, plateDy: 0 }, // drug cabinet - GIVE
+  { kind: 'abx', x: 236, y: 312, icon: '💊', color: PAL.scrub, plateDy: 0 }, // drug cabinet - GIVE
   { kind: 'fluids', x: 640, y: 268, icon: '💧', color: PAL.antibody, plateDy: -22 }, // IV drip stand - GIVE
   { kind: 'oxygen', x: 716, y: 270, icon: '💨', color: PAL.antigen, plateDy: 0 }, // O2 cylinder - GIVE
   { kind: 'pressors', x: 245, y: 452, icon: '⚡', color: PAL.bad, plateDy: 0 }, // crash cart - GIVE (gated)
@@ -194,8 +194,18 @@ export default class SepsisRoom extends Phaser.Scene {
       this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     }
 
-    label(this, GAME_W / 2, 18, t('sepsis.title'), 17, PAL.bad).setDepth(30)
-    label(this, GAME_W / 2, 36, t('sepsis.subtitle'), 10.5, PAL.muted).setDepth(30)
+    this.add.rectangle(466, 25, 520, 44, PAL.ink, 0.88).setStrokeStyle(1, PAL.line).setDepth(29)
+    label(this, 466, 15, t('sepsis.title'), 15.5, PAL.bad).setDepth(30)
+    this.add
+      .text(466, 34, t('sepsis.subtitle'), {
+        fontFamily: FONT,
+        fontSize: '10px',
+        color: '#c9d4e2',
+        align: 'center',
+        wordWrap: { width: 500 },
+      })
+      .setOrigin(0.5)
+      .setDepth(30)
 
     this.buildArun()
     this.buildMonitor()
@@ -218,12 +228,13 @@ export default class SepsisRoom extends Phaser.Scene {
     const cult = this.stations.find((s) => s.kind === 'cultures')
     if (cult) {
       this.dismissCoach = coachCallout(this, {
-        text: 'Step 1: Click 🧪 Blood cultures first (TAKE bloods before GIVING antibiotics!)',
-        x: 450,
-        y: 124,
+        text: t('coach.sepsis'),
+        x: 472,
+        y: 486,
         ringX: cult.x,
-        ringY: cult.y - 12,
-        ringR: 30,
+        ringY: cult.y + 4,
+        ringR: 22,
+        arrowBelow: true,
         accent: PAL.nk,
       })
     }
@@ -284,8 +295,9 @@ export default class SepsisRoom extends Phaser.Scene {
 
   private buildChecklist(): void {
     const x = 14
-    const y = 112
-    this.add.rectangle(x, y, 182, 168, PAL.ink, 0.82).setOrigin(0).setDepth(20).setStrokeStyle(1, PAL.line)
+    const y = 92
+    const w = 196
+    this.add.rectangle(x, y, w, 166, PAL.ink, 0.9).setOrigin(0).setDepth(20).setStrokeStyle(1, PAL.line)
     label(this, x + 10, y + 12, t('sepsis.sixTitle'), 10, PAL.antigen, 0).setDepth(21)
     // TAKE 3 -> GIVE 3, the real Sepsis Six order
     label(this, x + 10, y + 32, t('sepsis.takeHdr'), 8.5, PAL.muted, 0).setDepth(21)
@@ -296,7 +308,7 @@ export default class SepsisRoom extends Phaser.Scene {
     ]
     for (const [gy, items] of groups) {
       items.forEach(([key, lbl], i) => {
-        const txt = this.add.text(x + 16, gy + i * 15, `○  ${lbl}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) }).setDepth(21)
+        const txt = this.add.text(x + 14, gy + i * 15, `○  ${lbl}`, { fontFamily: FONT, fontSize: '9.5px', color: css(PAL.cream) }).setDepth(21)
         this.checkRows.push({ key, txt, label: lbl })
       })
     }
