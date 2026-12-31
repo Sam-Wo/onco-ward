@@ -1,13 +1,21 @@
-# Static file server for Onco-Ward. TLS is terminated by Cloudflare at the edge, so plain :80 here.
+# Static file server + write-only telemetry proxy for Onco-Ward.
+# TLS is terminated by Cloudflare at the edge, so plain :80 here.
 #
-# IMPORTANT — split caching (this is the fix vs. a blanket 1-year immutable cache):
-#   • /assets/*  — Vite fingerprints these filenames (main-<hash>.js, bg_ward-<hash>.png), so a new
-#     build produces new names. They can be cached FOREVER and immutable.
-#   • everything else (index.html) — must revalidate, or returning players stay stuck on an old build
-#     because index.html is what points at the current hashed asset names. Never immutable-cache it.
+# Security boundary:
+#   • Only the three POST/OPTIONS collector routes (/api/event, /api/feedback, /api/tally-webhook)
+#     are proxied to stats:8095 (which has NO read/dashboard routes at all).
+#   • The internal analytics dashboard listens separately on LAN-only :8094 and is never routed here.
 :80 {
 	root * /srv
 	encode zstd gzip
+
+	@collector {
+		path /api/event /api/feedback /api/tally-webhook
+		method POST OPTIONS
+	}
+	handle @collector {
+		reverse_proxy stats:8095
+	}
 
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"

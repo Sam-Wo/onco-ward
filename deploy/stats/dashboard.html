@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Onco-Ward · Internal Longitudinal Dashboard</title>
+  <style>
+    :root {
+      --bg: #12161d;
+      --panel: #1b222c;
+      --panel-hi: #252f3d;
+      --line: #344355;
+      --cream: #f4eee1;
+      --muted: #98a6b8;
+      --teal: #58d5c9;
+      --good: #7bd88f;
+      --gold: #f3c778;
+      --warn: #e69f54;
+      --bad: #e26d6d;
+      --li: #4ea3ff;
+      --hn: #ff8533;
+      --itch: #fa5c5c;
+      --gh: #b589f7;
+      --dir: #63c7b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--cream);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 28px;
+      background: #171311;
+      border-bottom: 2px solid #7d5f43;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      color: var(--cream);
+    }
+    .brand span {
+      font-size: 12.5px;
+      color: #c7b299;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn, select, input {
+      font: inherit;
+      font-size: 13px;
+      color: var(--cream);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 12px;
+    }
+    button, .btn {
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover, .btn:hover {
+      background: var(--panel-hi);
+      border-color: var(--teal);
+    }
+    button.primary {
+      background: var(--teal);
+      color: #0e141b;
+      border-color: var(--teal);
+      font-weight: 600;
+    }
+    main {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 22px 24px 56px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 6px 0 3px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #263140;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .ch-linkedin { background: rgba(78,163,255,0.18); color: #85c1ff; border: 1px solid rgba(78,163,255,0.45); }
+    .ch-hackernews { background: rgba(255,133,51,0.18); color: #ffab70; border: 1px solid rgba(255,133,51,0.45); }
+    .ch-itch { background: rgba(250,92,92,0.18); color: #ff9494; border: 1px solid rgba(250,92,92,0.45); }
+    .ch-github { background: rgba(181,137,247,0.18); color: #d3b8ff; border: 1px solid rgba(181,137,247,0.45); }
+    .ch-direct { background: rgba(99,199,178,0.16); color: #8ce3d0; border: 1px solid rgba(99,199,178,0.4); }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #11161e;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 4px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg.chart {
+      width: 100%;
+      height: 255px;
+      display: block;
+    }
+    .quote-box {
+      padding: 10px 12px;
+      border-left: 3px solid var(--teal);
+      background: #141a22;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .quote-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    dialog {
+      background: var(--panel);
+      color: var(--cream);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 20px 22px;
+      max-width: 480px;
+      width: 92%;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+    .ms-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .ms-chip {
+      font-size: 12px;
+      background: #231d17;
+      border: 1px solid #7d5f43;
+      color: var(--gold);
+      padding: 3px 9px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ms-chip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 2px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Onco-Ward · Longitudinal Impact & Channel Dashboard</h1>
+      <span id="syncStatus">LAN-only internal view · cookie-free game telemetry + Cloudflare daily history + player feedback</span>
+    </div>
+    <div class="toolbar">
+      <select id="rangeSelect" onchange="loadData()">
+        <option value="30">Last 30 days</option>
+        <option value="90" selected>Last 90 days</option>
+        <option value="365">Last 12 months</option>
+        <option value="1825">All time</option>
+      </select>
+      <button onclick="document.getElementById('msModal').showModal()">+ Log Post / Milestone</button>
+      <button onclick="document.getElementById('cfModal').showModal()" id="cfBtn">Cloudflare Sync</button>
+      <a class="btn" href="/api/export.csv">⬇ Export CSV</a>
+      <button class="primary" onclick="loadData()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Game Sessions (All-Time)</div>
+        <div class="kpi-val" id="kTotal">0</div>
+        <div class="kpi-sub" id="kRecent">Today: 0 · 7d: 0 · 30d: 0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Cloudflare Uniques (Saved)</div>
+        <div class="kpi-val" id="kCfUniques">—</div>
+        <div class="kpi-sub" id="kCfSub">Connect token to archive &gt;30d history</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Engaged Learners (≥1 Case)</div>
+        <div class="kpi-val" id="kEngaged">0</div>
+        <div class="kpi-sub" id="kClears">0 total cases treated</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Player Feedback &amp; Quotes</div>
+        <div class="kpi-val" id="kFeedback">0</div>
+        <div class="kpi-sub" id="kClicked">—% said a mechanism clicked</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>Longitudinal Daily Players by Channel + Launch Post Milestones</span>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--li)"></i>LinkedIn</span>
+          <span><i class="dot" style="background:var(--hn)"></i>Hacker News</span>
+          <span><i class="dot" style="background:var(--itch)"></i>itch.io</span>
+          <span><i class="dot" style="background:var(--gh)"></i>GitHub</span>
+          <span><i class="dot" style="background:var(--dir)"></i>Direct / Other</span>
+          <span><i class="dot" style="background:var(--gold);border-radius:50%"></i>Cloudflare Uniques (line)</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <svg id="timelineSvg" class="chart" viewBox="0 0 1100 250"></svg>
+      </div>
+      <div class="ms-chips" id="msChips"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <span>Channel Impact Comparison (LinkedIn vs HN vs itch.io)</span>
+          <span style="font-size:11.5px;color:var(--muted)">Use ?ref=linkedin / ?ref=hn on links</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Channel</th>
+              <th>Sessions</th>
+              <th>Started Case</th>
+              <th>Cleared ≥1 Case</th>
+              <th>Avg Cases</th>
+              <th>Mobile %</th>
+            </tr>
+          </thead>
+          <tbody id="channelBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Campaign Case Funnel (Cases 1–9)</span>
+          <span style="font-size:11.5px;color:var(--muted)">Unique sessions per case</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Started</th>
+              <th>Completed</th>
+              <th>Completion</th>
+            </tr>
+          </thead>
+          <tbody id="funnelBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <span>30-Sec Feedback &amp; Tally Breakdown (Grant / Paper Metrics)</span>
+        </div>
+        <div id="fbBreakdowns"></div>
+        <div style="margin-top:16px">
+          <div class="kpi-label" style="margin-bottom:6px">Audience &amp; Language Mix</div>
+          <div id="localeSummary" style="font-size:12.5px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Recent Player Responses &amp; Verbatim Quotes</span>
+        </div>
+        <div id="quotesFeed" style="max-height:340px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Log Launch Post / Milestone Modal -->
+  <dialog id="msModal">
+    <h3 style="margin-top:0;color:var(--gold)">Log a Post or Outreach Milestone</h3>
+    <p style="font-size:12.5px;color:var(--muted)">Adds a vertical marker to the longitudinal chart so you can measure each post's multi-day lift.</p>
+    <div class="field">
+      <label>Date (YYYY-MM-DD)</label>
+      <input type="date" id="msDay" />
+    </div>
+    <div class="field">
+      <label>Channel</label>
+      <select id="msChannel">
+        <option value="linkedin">LinkedIn</option>
+        <option value="hackernews">Hacker News (Show HN)</option>
+        <option value="itch.io">itch.io</option>
+        <option value="partner">Krebsliga / Foundation / Class</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Short Label</label>
+      <input type="text" id="msLabel" placeholder="e.g. LinkedIn v0.8.0 launch post + MP4" />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+      <button onclick="document.getElementById('msModal').close()">Cancel</button>
+      <button class="primary" onclick="saveMilestone()">Save Marker</button>
+    </div>
+  </dialog>
+
+  <!-- Cloudflare Analytics Sync Modal -->
+  <dialog id="cfModal">
+    <h3 style="margin-top:0;color:var(--gold)">Cloudflare Longitudinal Archiver</h3>
+    <p style="font-size:12.5px;color:var(--muted)">
+      Cloudflare Free deletes analytics older than 30 days. Connecting a read-only <b>Zone.Analytics</b> API token lets this homelab service archive daily uniques &amp; pageviews into SQLite permanently.
+    </p>
+    <div class="field">
+      <label>Cloudflare Zone ID (from onco-ward.xyz Overview sidebar)</label>
+      <input type="text" id="cfZone" placeholder="32-char hex Zone ID" />
+    </div>
+    <div class="field">
+      <label>Read-Only API Token (Permissions: Zone → Analytics → Read)</label>
+      <input type="password" id="cfToken" placeholder="Paste Cloudflare API Token" />
+    </div>
+    <p style="font-size:12px;color:var(--muted)">
+      <b>Optional Tally.so Webhook:</b> In Tally → Integrations → Webhooks, point to <code>https://onco-ward.xyz/api/tally-webhook</code> to stream Tally form responses here too.
+    </p>
+    <div id="cfMsg" style="font-size:12.5px;margin:8px 0"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="document.getElementById('cfModal').close()">Close</button>
+      <button onclick="triggerCfSync()">Sync Existing</button>
+      <button class="primary" onclick="saveCfConfig()">Save &amp; Backfill 28d</button>
+    </div>
+  </dialog>
+
+  <script>
+    const CASE_NAMES = {
+      her2_breast: '1. Dana R. · HER2 (mAb → ADC)',
+      bcell_all: '2. Milo T. · B-ALL (CAR-T)',
+      melanoma_checkpoint: '3. Sofia L. · Melanoma (Checkpoint → mRNA)',
+      crc_hcc: '4. Arun P. · Colorectal (Chemo)',
+      nen_sstr: '5. Greta V. · NET (RLT)',
+      sarcoma_surgery: '6. Mara T. · Sarcoma (Surgery → Brachy)',
+      pancreatic_rt: '7. Tomas K. · Pancreatic (RT)',
+      cml_tki: '8. Ravi S. · CML (TKI)',
+      lymphoma_bite: '9. Nadia R. · Lymphoma (BiTE)'
+    };
+
+    document.getElementById('msDay').value = new Date().toISOString().slice(0, 10);
+
+    function pillClass(ch) {
+      if (ch === 'linkedin') return 'pill ch-linkedin';
+      if (ch === 'hackernews') return 'pill ch-hackernews';
+      if (ch === 'itch.io') return 'pill ch-itch';
+      if (ch === 'github') return 'pill ch-github';
+      return 'pill ch-direct';
+    }
+
+    async function loadData() {
+      const days = document.getElementById('rangeSelect').value;
+      const res = await fetch('/api/summary?days=' + days);
+      const d = await res.json();
+      renderKpis(d);
+      renderChart(d, parseInt(days, 10));
+      renderChannels(d.channels);
+      renderFunnel(d.case_funnel);
+      renderFeedback(d);
+    }
+
+    function renderKpis(d) {
+      const k = d.kpis;
+      document.getElementById('kTotal').textContent = k.total_sessions.toLocaleString();
+      document.getElementById('kRecent').textContent = `Today: ${k.today_sessions} · 7d: ${k.d7_sessions} · 30d: ${k.d30_sessions}`;
+
+      document.getElementById('kCfUniques').textContent = k.cf_configured || k.cf_uniques_all_time > 0
+        ? k.cf_uniques_all_time.toLocaleString()
+        : 'Not linked';
+      document.getElementById('kCfSub').textContent = k.cf_last_sync
+        ? `${k.cf_pageviews_all_time.toLocaleString()} pageviews · synced ${k.cf_last_sync.slice(0, 16).replace('T', ' ')} UTC`
+        : 'Click "Cloudflare Sync" to archive >30d history';
+      document.getElementById('cfBtn').textContent = k.cf_configured ? `Cloudflare (${k.cf_zone_masked}) ✓` : 'Connect Cloudflare';
+
+      const pct = k.total_sessions > 0 ? Math.round((k.engaged_sessions / k.total_sessions) * 100) : 0;
+      document.getElementById('kEngaged').textContent = `${k.engaged_sessions.toLocaleString()} (${pct}%)`;
+      document.getElementById('kClears').textContent = `${k.total_case_clears.toLocaleString()} total cases completed`;
+
+      document.getElementById('kFeedback').textContent = k.feedback_total.toLocaleString();
+      const posRow = (d.feedback.clicked || []).filter(r => r.clicked.toLowerCase().includes('yes') || r.clicked.toLowerCase().includes('somewhat'));
+      const posSum = posRow.reduce((a, b) => a + b.n, 0);
+      const totClicked = (d.feedback.clicked || []).reduce((a, b) => a + b.n, 0);
+      document.getElementById('kClicked').textContent = totClicked > 0
+        ? `${Math.round((posSum / totClicked) * 100)}% reported mechanisms clicked`
+        : 'From in-game 30s poll & Tally';
+    }
+
+    function renderChart(d, spanDays) {
+      const svg = document.getElementById('timelineSvg');
+      const dayMap = {};
+      for (const r of d.daily_sessions) {
+        dayMap[r.day] = dayMap[r.day] || { linkedin: 0, hackernews: 0, 'itch.io': 0, github: 0, other: 0 };
+        if (r.channel in dayMap[r.day]) dayMap[r.day][r.channel] += r.n;
+        else dayMap[r.day].other += r.n;
+      }
+      const cfMap = {};
+      for (const r of d.cloudflare_daily) cfMap[r.day] = r.uniques;
+
+      // Build continuous day axis (last min(spanDays, 60) or active span)
+      const allKeys = Object.keys(dayMap).concat(Object.keys(cfMap), d.milestones.map(m => m.day)).sort();
+      const today = new Date();
+      const numDays = Math.min(Math.max(spanDays, 14), 90);
+      const days = [];
+      for (let i = numDays - 1; i >= 0; i--) {
+        const dt = new Date(today.getTime() - i * 86400000);
+        days.push(dt.toISOString().slice(0, 10));
+      }
+
+      let maxY = 5;
+      for (const day of days) {
+        const b = dayMap[day];
+        const sum = b ? (b.linkedin + b.hackernews + b['itch.io'] + b.github + b.other) : 0;
+        maxY = Math.max(maxY, sum, cfMap[day] || 0);
+      }
+      maxY = Math.ceil(maxY * 1.15);
+
+      const W = 1100, H = 250, padL = 44, padR = 18, padT = 24, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const step = plotW / days.length;
+      const barW = Math.max(3, Math.min(18, step * 0.68));
+
+      let out = '';
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxY * g) / 4);
+        const y = padT + plotH - (g / 4) * plotH;
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#232d3b" stroke-width="1"/>`;
+        out += `<text x="${padL - 8}" y="${y + 4}" fill="#7f8ea3" font-size="11" text-anchor="end">${val}</text>`;
+      }
+
+      const series = [
+        ['linkedin', '#4ea3ff'],
+        ['hackernews', '#ff8533'],
+        ['itch.io', '#fa5c5c'],
+        ['github', '#b589f7'],
+        ['other', '#63c7b2']
+      ];
+
+      const cfPts = [];
+      days.forEach((day, idx) => {
+        const cx = padL + idx * step + step / 2;
+        const b = dayMap[day] || { linkedin: 0, hackernews: 0, 'itch.io': 0, github: 0, other: 0 };
+        let yCursor = padT + plotH;
+        for (const [key, col] of series) {
+          const v = b[key] || 0;
+          if (!v) continue;
+          const h = (v / maxY) * plotH;
+          yCursor -= h;
+          out += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${yCursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}"><title>${day} · ${key}: ${v}</title></rect>`;
+        }
+        if (cfMap[day] !== undefined) {
+          const cy = padT + plotH - (cfMap[day] / maxY) * plotH;
+          cfPts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
+          out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="#f3c778"><title>${day} · Cloudflare Uniques: ${cfMap[day]}</title></circle>`;
+        }
+        if (idx % Math.ceil(days.length / 10) === 0 || idx === days.length - 1) {
+          out += `<text x="${cx.toFixed(1)}" y="${H - 10}" fill="#7f8ea3" font-size="10.5" text-anchor="middle">${day.slice(5)}</text>`;
+        }
+      });
+
+      if (cfPts.length > 1) {
+        out += `<polyline fill="none" stroke="#f3c778" stroke-width="2" points="${cfPts.join(' ')}"/>`;
+      }
+
+      // Milestone vertical flags
+      for (const m of d.milestones) {
+        const idx = days.indexOf(m.day);
+        if (idx < 0) continue;
+        const cx = padL + idx * step + step / 2;
+        out += `<line x1="${cx}" y1="${padT - 6}" x2="${cx}" y2="${padT + plotH}" stroke="#f3c778" stroke-dasharray="3,3" stroke-width="1.5"/>`;
+        out += `<text x="${cx + 4}" y="${padT + 8}" fill="#f3c778" font-size="10.5" font-weight="600">⚑ ${escapeHtml(m.label.slice(0, 24))}</text>`;
+      }
+
+      svg.innerHTML = out;
+
+      // Render milestone chips with delete X
+      const chips = document.getElementById('msChips');
+      chips.innerHTML = d.milestones.map(m =>
+        `<span class="ms-chip">⚑ <b>${escapeHtml(m.day)}</b> [${escapeHtml(m.channel)}] ${escapeHtml(m.label)} <button title="Remove" onclick="delMilestone(${m.id})">✕</button></span>`
+      ).join('');
+    }
+
+    function renderChannels(rows) {
+      const tb = document.getElementById('channelBody');
+      if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">No sessions recorded yet — open onco-ward.xyz to test!</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map(r => {
+        const startPct = r.sessions ? Math.round((r.started_any / r.sessions) * 100) : 0;
+        const compPct = r.sessions ? Math.round((r.completed_any / r.sessions) * 100) : 0;
+        const mobPct = r.sessions ? Math.round((r.touch_sessions / r.sessions) * 100) : 0;
+        return `<tr>
+          <td><span class="${pillClass(r.channel)}">${escapeHtml(r.channel)}</span></td>
+          <td><b>${r.sessions}</b></td>
+          <td>${r.started_any} (${startPct}%)</td>
+          <td>${r.completed_any} (${compPct}%)</td>
+          <td>${r.avg_completed}</td>
+          <td>${mobPct}%</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderFunnel(rows) {
+      const map = {};
+      for (const r of rows) map[r.case_id] = r;
+      const tb = document.getElementById('funnelBody');
+      tb.innerHTML = Object.entries(CASE_NAMES).map(([id, name]) => {
+        const r = map[id] || { starts: 0, completes: 0 };
+        const pct = r.starts > 0 ? Math.round((r.completes / r.starts) * 100) : 0;
+        return `<tr>
+          <td>${escapeHtml(name)}</td>
+          <td>${r.starts}</td>
+          <td>${r.completes}</td>
+          <td style="min-width:110px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <span style="font-size:11.5px;color:var(--muted)">${pct}%</span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderDistGroup(title, items, total) {
+      if (!items.length) return '';
+      return `<div style="margin-bottom:12px">
+        <div class="kpi-label" style="margin-bottom:5px">${title}</div>
+        ${items.map(it => {
+          const pct = total > 0 ? Math.round((it.n / total) * 100) : 0;
+          const lbl = Object.values(it)[0];
+          return `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin:3px 0">
+            <span>${escapeHtml(String(lbl))}</span>
+            <span style="color:var(--muted)">${it.n} (${pct}%)</span>
+          </div>
+          <div class="bar-track" style="height:6px;margin-bottom:6px"><div class="bar-fill" style="width:${pct}%"></div></div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function renderFeedback(d) {
+      const fb = d.feedback;
+      const box = document.getElementById('fbBreakdowns');
+      if (!fb.total) {
+        box.innerHTML = `<div style="color:var(--muted);font-size:13px">No feedback submissions yet. Click "Feedback · About ♥" in-game to submit a test entry!</div>`;
+      } else {
+        box.innerHTML =
+          renderDistGroup('Who is playing?', fb.roles, fb.total) +
+          renderDistGroup('Did a mechanism click?', fb.clicked, fb.total) +
+          renderDistGroup('Controls & guidance feel', fb.ux, fb.total);
+      }
+
+      const locs = d.locales.map(l => `${l.locale.toUpperCase()}: ${l.n}`).join(' · ') || '—';
+      const modes = d.modes.map(m => `${m.difficulty}: ${m.n}`).join(' · ') || '—';
+      const countries = d.countries.map(c => `${c.country}: ${c.n}`).join(' · ') || '—';
+      document.getElementById('localeSummary').innerHTML =
+        `<b>Modes:</b> ${escapeHtml(modes)}<br/><b>Languages:</b> ${escapeHtml(locs)}<br/><b>Top Countries (CF header):</b> ${escapeHtml(countries)}`;
+
+      const qf = document.getElementById('quotesFeed');
+      if (!fb.recent.length) {
+        qf.innerHTML = `<div style="color:var(--muted);font-size:13px">Responses from both the in-game 30-sec poll and Tally webhooks appear here in real time.</div>`;
+      } else {
+        qf.innerHTML = fb.recent.map(r => `
+          <div class="quote-box">
+            ${r.comment ? `<div style="margin-bottom:5px">“${escapeHtml(r.comment)}”</div>` : ''}
+            <div>
+              <span class="${pillClass(r.channel)}">${escapeHtml(r.channel)}</span>
+              <b>${escapeHtml(r.role || 'Player')}</b> · Clicked: <b>${escapeHtml(r.clicked || '—')}</b> · UX: <b>${escapeHtml(r.ux || '—')}</b>
+            </div>
+            <div class="quote-meta">${escapeHtml(r.ts.slice(0, 16).replace('T', ' '))} UTC · Cases: ${escapeHtml(r.cases || '—')} · ${escapeHtml(r.mode)} · ${escapeHtml(r.source)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function saveMilestone() {
+      const payload = {
+        day: document.getElementById('msDay').value,
+        channel: document.getElementById('msChannel').value,
+        label: document.getElementById('msLabel').value
+      };
+      await fetch('/api/milestone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      document.getElementById('msLabel').value = '';
+      document.getElementById('msModal').close();
+      loadData();
+    }
+
+    async function delMilestone(id) {
+      await fetch('/api/milestone/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      loadData();
+    }
+
+    async function saveCfConfig() {
+      const msg = document.getElementById('cfMsg');
+      msg.textContent = 'Contacting Cloudflare GraphQL API...';
+      msg.style.color = 'var(--muted)';
+      const res = await fetch('/api/cf-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          zone_id: document.getElementById('cfZone').value,
+          api_token: document.getElementById('cfToken').value
+        })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        msg.textContent = `✓ Synced ${out.days_synced} days of Cloudflare analytics into SQLite!`;
+        msg.style.color = 'var(--good)';
+        document.getElementById('cfToken').value = '';
+        loadData();
+      } else {
+        msg.textContent = `✕ ${out.error}`;
+        msg.style.color = 'var(--bad)';
+      }
+    }
+
+    async function triggerCfSync() {
+      const msg = document.getElementById('cfMsg');
+      msg.textContent = 'Syncing...';
+      const res = await fetch('/api/cf-sync', { method: 'POST' });
+      const out = await res.json();
+      msg.textContent = out.ok ? `✓ Synced ${out.days_synced} days!` : `✕ ${out.error}`;
+      msg.style.color = out.ok ? 'var(--good)' : 'var(--bad)';
+      if (out.ok) loadData();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

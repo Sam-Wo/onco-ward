@@ -1,6 +1,8 @@
 import Phaser from 'phaser'
 import { GAME_W, GAME_H, css, PAL } from './config'
-import { t } from './i18n'
+import { t, getLocale } from './i18n'
+import { State } from './state/GameState'
+import { Telemetry } from './systems/telemetry'
 import Boot from './scenes/Boot'
 import Intro from './scenes/Intro'
 import Commute from './scenes/Commute'
@@ -83,6 +85,7 @@ const game = new Phaser.Game({
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
 ;(globalThis as Record<string, unknown>).__game = game
+Telemetry.init(() => ({ locale: getLocale(), difficulty: State.difficulty }))
 
 // Dev-only: backtick (`) opens the DevMenu scene launcher from anywhere. Gated on import.meta.env.DEV,
 // so this listener is dead code in the shipped build (Vite strips the branch). Physical-key check

@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { GAME_W, PAL } from '../config'
 import { State } from '../state/GameState'
 import { Button } from '../ui/widgets'
+import { Telemetry } from './telemetry'
 
 // Replayability + Non-gamer safety nets. A minigame scene runs in one of two modes, chosen by the data passed to its
 // create():
@@ -79,7 +80,10 @@ export function renderLoseActions(scene: Phaser.Scene, launch: LaunchData, opts:
       label: '↻ Retry (calmer)',
       color: PAL.good,
       textColor: PAL.ink,
-      onClick: () => scene.scene.restart(nextLaunch),
+      onClick: () => {
+        Telemetry.track('retry_calmer', { room: key })
+        scene.scene.restart(nextLaunch)
+      },
     }).setDepth(depth)
 
     new Button(scene, {
@@ -93,6 +97,7 @@ export function renderLoseActions(scene: Phaser.Scene, launch: LaunchData, opts:
       textColor: PAL.ink,
       onClick: () => {
         roomFails[key] = 0
+        Telemetry.track('assist_used', { room: key })
         opts.onAssist()
       },
     }).setDepth(depth)

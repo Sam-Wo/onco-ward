@@ -6,6 +6,7 @@ import { State } from '../state/GameState'
 import { CAMPAIGN } from '../data/campaign'
 import { getLocale } from '../i18n'
 import { Audio } from '../systems/audio'
+import { Telemetry } from '../systems/telemetry'
 
 // About / Credits / Feedback / Support - one quiet screen, reachable from the title (and, in fiction,
 // the natural place the campaign-complete screen sends you). Three views: "About", "Feedback" (a 30-second
@@ -28,6 +29,8 @@ export default class AboutRoom extends Phaser.Scene {
   private fbRole: string = ROLES[0]
   private fbClicked: string = CLICKED[0]
   private fbUx: string = UX_FEEL[0]
+  private fbNote = ''
+  private fbSent = false
 
   constructor() {
     super('AboutRoom')
@@ -134,63 +137,87 @@ export default class AboutRoom extends Phaser.Scene {
       this.fbClicked = v
       this.showFeedback()
     })
-    this.renderPillRow('3. How did the controls & guidance feel?', UX_FEEL, this.fbUx, 310, (v) => {
+    this.renderPillRow('3. How did the controls & guidance feel?', UX_FEEL, this.fbUx, 304, (v) => {
       this.fbUx = v
       this.showFeedback()
     })
 
+    // Optional 1-line note / quote + 1-click direct submission to homelab collector (and optional Tally link)
+    const notePreview = this.fbNote
+      ? `Note: “${this.fbNote.length > 56 ? this.fbNote.slice(0, 56) + '…' : this.fbNote}”  [click to edit]`
+      : '+ Add optional short comment or quote'
+    const noteBtn = new Button(this, {
+      x: cx,
+      y: 382,
+      w: 520,
+      h: 32,
+      fontSize: 12.5,
+      label: notePreview,
+      color: PAL.ink,
+      hover: PAL.panelHi,
+      textColor: this.fbNote ? PAL.cream : PAL.antigen,
+      onClick: () => {
+        const next = window.prompt('Optional short comment, suggestion, or quote:', this.fbNote)
+        if (next !== null) {
+          this.fbNote = next.trim().slice(0, 500)
+          this.fbSent = false
+          this.showFeedback()
+        }
+      },
+    }).setDepth(3)
+    this.content.push(noteBtn)
+
+    const statusTxt = this.add
+      .text(
+        cx,
+        466,
+        this.fbSent ? '✓ Thank you — your feedback was recorded!' : `Anonymous · no cookies · or email ${CONTACT.email}`,
+        { fontFamily: FONT, fontSize: '12px', color: css(this.fbSent ? PAL.good : PAL.muted) },
+      )
+      .setOrigin(0.5)
+      .setDepth(3)
+
     const hasTally = CONTACT.feedbackUrl.trim().length > 0
+    const submitBtn = new Button(this, {
+      x: hasTally ? cx - 154 : cx,
+      y: 428,
+      w: hasTally ? 280 : 310,
+      h: 44,
+      fontSize: 15,
+      label: this.fbSent ? '✓ Feedback Sent' : '✓ Submit 30-sec Feedback',
+      color: PAL.good,
+      textColor: PAL.ink,
+      disabled: this.fbSent,
+      onClick: async () => {
+        const meta = this.collectMeta()
+        const ok = await Telemetry.submitFeedback({ ...meta, comment: this.fbNote })
+        if (ok) {
+          this.fbSent = true
+          Audio.sfx('confirm')
+          this.showFeedback()
+        } else {
+          // Offline / local dev fallback -> open email client with structured text
+          this.emailStructuredFeedback()
+        }
+      },
+    }).setDepth(3)
+    if (!this.fbSent) submitBtn.setPulse(true)
+    this.content.push(submitBtn, statusTxt)
+
     if (hasTally) {
-      const btn = new Button(this, {
-        x: cx,
-        y: 416,
-        w: 390,
-        h: 48,
-        fontSize: 16,
-        label: 'Continue & add optional note on Tally ↗',
-        color: PAL.good,
-        textColor: PAL.ink,
-        onClick: () => this.openUrl(buildTallyUrl(CONTACT.feedbackUrl.trim(), this.collectMeta())),
-      }).setDepth(3)
-      btn.setPulse(true)
-      this.content.push(btn)
-    } else {
-      const sendBtn = new Button(this, {
-        x: cx - 144,
-        y: 414,
-        w: 264,
-        h: 46,
-        fontSize: 15,
-        label: '✉  Send via email app',
-        color: PAL.good,
-        textColor: PAL.ink,
-        onClick: () => this.emailStructuredFeedback(),
-      }).setDepth(3)
-      const statusTxt = this.add
-        .text(cx, 456, `Or copy and send to ${CONTACT.email}`, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
-        .setOrigin(0.5)
-        .setDepth(3)
-      const copyBtn = new Button(this, {
-        x: cx + 144,
-        y: 414,
-        w: 264,
-        h: 46,
-        fontSize: 15,
-        label: '📋  Copy answers to clipboard',
-        color: PAL.scrub,
-        textColor: PAL.ink,
-        onClick: () => {
-          const summary = this.formatFeedbackText()
-          navigator.clipboard?.writeText(`To: ${CONTACT.email}\n\n${summary}`).then(
-            () => {
-              Audio.sfx('confirm')
-              statusTxt.setText(`✓ Copied! Paste into an email to ${CONTACT.email}`).setColor(css(PAL.good))
-            },
-            () => statusTxt.setText(`Email directly: ${CONTACT.email}`).setColor(css(PAL.warn)),
-          )
-        },
-      }).setDepth(3)
-      this.content.push(sendBtn, copyBtn, statusTxt)
+      this.content.push(
+        new Button(this, {
+          x: cx + 162,
+          y: 428,
+          w: 288,
+          h: 44,
+          fontSize: 14,
+          label: 'Open Tally Survey ↗',
+          color: PAL.scrub,
+          textColor: PAL.ink,
+          onClick: () => this.openUrl(buildTallyUrl(CONTACT.feedbackUrl.trim(), this.collectMeta())),
+        }).setDepth(3),
+      )
     }
 
     this.content.push(

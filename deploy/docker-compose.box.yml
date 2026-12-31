@@ -1,12 +1,28 @@
-# Self-contained variant for the homelab box, where only the built output is shipped (no repo / Node
-# on the box). Layout on the box:  ~/onco-ward/{docker-compose.yml, Caddyfile, site/<dist contents>}
-# Deploy from this machine:  npm run build  →  scp dist + Caddyfile to ~/onco-ward  →  docker compose up -d
+# Self-contained variant for the homelab box:
+#   • caddy (:8091 -> Cloudflare Tunnel for https://onco-ward.xyz, serving ./site + write-only /api/* collector)
+#   • stats (:8094 LAN-only internal longitudinal dashboard at http://192.168.1.217:8094, SQLite in ./stats-data)
 services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - '8091:80' # 8080 is taken by Pi-hole on this box; tunnel ingress must point at :8091
+      - '8091:80'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv:ro
+    depends_on:
+      - stats
+
+  stats:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ['python3', '/app/server.py']
+    environment:
+      - DATA_DIR=/data
+      - COLLECTOR_PORT=8095
+      - DASHBOARD_PORT=8094
+    ports:
+      - '8094:8094' # LAN / Tailscale internal dashboard ONLY (never exposed on Cloudflare Tunnel)
+    volumes:
+      - ./stats:/app:ro
+      - ./stats-data:/data

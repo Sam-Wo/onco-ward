@@ -3,6 +3,7 @@
 // and the difficulty mode. Keep everything here plain data so a save is just JSON.stringify.
 
 import { CAMPAIGN } from '../data/campaign'
+import { Telemetry } from '../systems/telemetry'
 
 export type Difficulty = 'general' | 'attending'
 
@@ -43,9 +44,15 @@ function freshSave(): SaveData {
 
 class GameStateStore {
   data: SaveData
+  private reportedStart = new Set<string>()
+  private reportedComplete = new Set<string>()
 
   constructor() {
     this.data = this.load()
+    for (const [id, c] of Object.entries(this.data.cases)) {
+      if (c.briefingDone) this.reportedStart.add(id)
+      if (c.complete) this.reportedComplete.add(id)
+    }
   }
 
   private load(): SaveData {
@@ -80,9 +87,21 @@ class GameStateStore {
     } catch {
       /* private-mode / quota - game still works this session, just won't persist */
     }
+    for (const [id, c] of Object.entries(this.data.cases)) {
+      if (c.briefingDone && !this.reportedStart.has(id)) {
+        this.reportedStart.add(id)
+        Telemetry.track('case_start', { case_id: id })
+      }
+      if (c.complete && !this.reportedComplete.has(id)) {
+        this.reportedComplete.add(id)
+        Telemetry.track('case_complete', { case_id: id })
+      }
+    }
   }
 
   reset(): void {
+    this.reportedStart.clear()
+    this.reportedComplete.clear()
     this.data = freshSave()
     this.save()
   }
