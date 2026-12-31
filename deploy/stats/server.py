@@ -177,8 +177,10 @@ def classify_channel(utm_source: str, ref_host: str, page_host: str) -> str:
         return "github"
     if u in ("reddit",) or "reddit.com" in r or "redd.it" in r:
         return "reddit"
-    if u in ("bluesky", "bsky") or "bsky.app" in r:
+    if u in ("bluesky", "bsky") or "bsky.app" in r or "bsky.social" in r:
         return "bluesky"
+    if u in ("twitter", "x") or r == "t.co" or "twitter.com" in r or r == "x.com" or r.endswith(".x.com"):
+        return "twitter"
     if u in ("krebsliga", "charity", "partner"):
         return "partner"
     if u:

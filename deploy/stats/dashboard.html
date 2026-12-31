@@ -159,6 +159,8 @@
     .ch-hackernews { background: rgba(255,133,51,0.18); color: #ffab70; border: 1px solid rgba(255,133,51,0.45); }
     .ch-itch { background: rgba(250,92,92,0.18); color: #ff9494; border: 1px solid rgba(250,92,92,0.45); }
     .ch-github { background: rgba(181,137,247,0.18); color: #d3b8ff; border: 1px solid rgba(181,137,247,0.45); }
+    .ch-bluesky { background: rgba(32,159,255,0.2); color: #7cc8ff; border: 1px solid rgba(32,159,255,0.48); }
+    .ch-twitter { background: rgba(215,223,232,0.14); color: #e2e8f0; border: 1px solid rgba(215,223,232,0.38); }
     .ch-direct { background: rgba(99,199,178,0.16); color: #8ce3d0; border: 1px solid rgba(99,199,178,0.4); }
     .bar-track {
       width: 100%;
@@ -379,6 +381,8 @@
       <select id="msChannel">
         <option value="linkedin">LinkedIn</option>
         <option value="hackernews">Hacker News (Show HN)</option>
+        <option value="bluesky">Bluesky</option>
+        <option value="twitter">X / Twitter</option>
         <option value="itch.io">itch.io</option>
         <option value="partner">Krebsliga / Foundation / Class</option>
         <option value="other">Other</option>
@@ -439,6 +443,8 @@
       if (ch === 'hackernews') return 'pill ch-hackernews';
       if (ch === 'itch.io') return 'pill ch-itch';
       if (ch === 'github') return 'pill ch-github';
+      if (ch === 'bluesky') return 'pill ch-bluesky';
+      if (ch === 'twitter') return 'pill ch-twitter';
       return 'pill ch-direct';
     }
 
