@@ -4,9 +4,33 @@
 
 export const CONTACT = {
   email: 'onco-ward@proton.me',
-  // TODO: your Tally feedback form URL (make one free at tally.so). Leave '' to hide the form button
-  // and fall back to email-only feedback.
-  feedbackUrl: '', // e.g. 'https://tally.so/r/abc123'
+  // Paste your free Tally form URL here (e.g. 'https://tally.so/r/abc123') or set VITE_TALLY_FEEDBACK_URL in .env.
+  // AboutRoom automatically appends hidden telemetry & quick-poll fields (?version=...&cases=...&mode=...&lang=...&role=...&clicked=...&ux=...).
+  feedbackUrl: (import.meta.env.VITE_TALLY_FEEDBACK_URL as string | undefined) ?? '',
+}
+
+export interface FeedbackMeta {
+  version: string
+  cases: string
+  mode: string
+  lang: string
+  role: string
+  clicked: string
+  ux: string
+}
+
+export function buildTallyUrl(baseUrl: string, meta: FeedbackMeta): string {
+  const sep = baseUrl.includes('?') ? '&' : '?'
+  const params = new URLSearchParams({
+    version: meta.version,
+    cases: meta.cases,
+    mode: meta.mode,
+    lang: meta.lang,
+    role: meta.role,
+    clicked: meta.clicked,
+    ux: meta.ux,
+  })
+  return `${baseUrl}${sep}${params.toString()}`
 }
 
 // Maker credit. The "practising oncologist" line is the credibility signal (helps players trust the

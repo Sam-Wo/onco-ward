@@ -134,11 +134,12 @@ export default class Intro extends Phaser.Scene {
 
     // About / credits / feedback / support - quiet corner entry, always reachable from the title.
     new Button(this, {
-      x: GAME_W - 100,
+      x: GAME_W - 108,
       y: 34,
-      w: 168,
+      w: 184,
       h: 30,
-      label: 'About · Support ♥',
+      fontSize: 14,
+      label: 'Feedback · About ♥',
       color: PAL.panel,
       textColor: PAL.cream,
       onClick: () => {

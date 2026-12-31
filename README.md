@@ -23,17 +23,20 @@
 <td><img src="docs/img/ihc.png" alt="Immunohistochemistry minigame"><br><sub><b>Diagnostics lab.</b> Stain and score a HER2 biopsy.</sub></td>
 <td><img src="docs/img/ngs.png" alt="Sequencing minigame"><br><sub><b>Sequencing.</b> Call bases, align reads, find the driver mutation and match it to a drug.</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/img/vaccine.png" alt="Personalized mRNA cancer vaccine minigame"><br><sub><b>Personalized mRNA vaccine.</b> Filter out self-antigens and HLA non-binders to encode a polyclonal neoantigen strand, then prime dendritic cells alongside anti-PD-1.</sub></td>
+</tr>
 </table>
 
 ## What's inside
 
-- **13 treatment minigames:** antibody (ADCC), antibody-drug conjugate, CAR-T, bispecific T-cell engager, checkpoint inhibitor, chemotherapy, radioligand therapy, surgery, external-beam radiation, brachytherapy, two tyrosine-kinase-inhibitor games, and a neutropenic-sepsis emergency.
+- **14 treatment minigames:** antibody (ADCC), antibody-drug conjugate, CAR-T, bispecific T-cell engager, checkpoint inhibitor, personalized mRNA neoantigen vaccine, chemotherapy, radioligand therapy, surgery, external-beam radiation, brachytherapy, two tyrosine-kinase-inhibitor games, and a neutropenic-sepsis emergency.
 - **7 diagnostics minigames:** flow cytometry, qPCR, HER2 immunohistochemistry, FISH, PD-L1 scoring, next-generation sequencing, and RECIST response assessment.
-- **9 patient cases** across a multi-day campaign, with a tumor board, a library of mechanism cards and key papers, a pharmacy, and story scenes between shifts.
-- **Resistance as the throughline.** Tumors change between rounds: antigen loss, gatekeeper mutations, dedifferentiation. Sequencing and switching therapy is the skill the game teaches.
+- **9 patient cases** across a multi-day campaign, with a tumor board, a point-and-click diagnostics lab, a library of mechanism cards and key papers, a pharmacy, and story scenes between shifts.
+- **Resistance as the throughline.** Tumors change between rounds: antigen loss, subclonal immune escape, gatekeeper mutations, dedifferentiation. Sequencing and switching therapy is the skill the game teaches.
+- **Built for non-gamers and clinicians alike.** One-hand mouse point-and-click or keyboard (`WASD + E`) controls, touch support on phones/tablets, live first-move coaching, a class-named **General Audience** mode vs. molecule-named **Attending Mode**, and an optional attending-assist fallback so no one gets stuck.
 - **Four languages:** English, German, Spanish and French.
 - **Cited sources.** The in-game "Key Papers" list was cross-checked against PubMed records.
-- **Mobile support in progress.** Tap-to-walk in the hub and touch controls for several minigames.
 
 ## Design principles
 
@@ -58,7 +61,7 @@ Requires Node 18 or newer. In the dev server, append `#dev` to the URL for a sce
 
 - [Phaser 3](https://phaser.io), TypeScript and Vite. The build is a static site with no backend; saves live in the browser.
 - **Audio is synthesised in code.** There are no sound files.
-- **Art is AI-generated** with PixelLab (sprites, portraits, walk cycles) and Google Imagen (backgrounds, histology and radiology images), then cleaned up with the scripts in [`tools/`](tools). The histology slides and scans are illustrations, not real patient images. The game runs without any API keys; keys are only needed to regenerate art (see [`.env.example`](.env.example)).
+- **Art is AI-assisted and pixel-locked** onto a unified `2×` orthographic pixel grid with warm espresso outlines using [`tools/harmonize-art.mjs`](tools/harmonize-art.mjs) and the generator scripts in [`tools/`](tools). The histology slides and scans are illustrations, not real patient images. The game runs without any API keys; keys are only needed to regenerate art (see [`.env.example`](.env.example)).
 - `deploy/` holds the Caddy and Docker Compose files used to serve the built game.
 
 ## About

@@ -1,22 +1,33 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { Button, label, panel } from '../ui/widgets'
-import { CONTACT, MAKER, THANKS, CHARITIES, DONATE_MESSAGE, DONATE_NOTE, type Charity } from '../data/about'
+import { CONTACT, MAKER, THANKS, CHARITIES, DONATE_MESSAGE, DONATE_NOTE, buildTallyUrl, type Charity, type FeedbackMeta } from '../data/about'
+import { State } from '../state/GameState'
+import { CAMPAIGN } from '../data/campaign'
+import { getLocale } from '../i18n'
+import { Audio } from '../systems/audio'
 
 // About / Credits / Feedback / Support - one quiet screen, reachable from the title (and, in fiction,
-// the natural place the campaign-complete screen sends you). Two views: "About" (who made it + how to
-// give feedback) and "Support cancer research" (the donation links). No backend - buttons open links or
-// a mail client. All swappable specifics live in src/data/about.ts.
+// the natural place the campaign-complete screen sends you). Three views: "About", "Feedback" (a 30-second
+// 3-click impact & UX poll that feeds Tally hidden fields or 1-click email/clipboard fallback), and
+// "Support cancer research" (direct-to-charity donation links).
 
 interface AboutData {
   returnScene?: string
   returnData?: Record<string, unknown>
-  view?: 'about' | 'donate'
+  view?: 'about' | 'donate' | 'feedback'
 }
+
+const ROLES = ['General player', 'Student', 'Researcher / Clinician', 'Patient / Family'] as const
+const CLICKED = ['Yes — much clearer!', 'Somewhat', 'Not yet'] as const
+const UX_FEEL = ['Smooth & clear', 'Got stuck briefly', 'Too fast / tricky'] as const
 
 export default class AboutRoom extends Phaser.Scene {
   private launch: AboutData = {}
   private content: Phaser.GameObjects.GameObject[] = []
+  private fbRole: string = ROLES[0]
+  private fbClicked: string = CLICKED[0]
+  private fbUx: string = UX_FEEL[0]
 
   constructor() {
     super('AboutRoom')
@@ -39,9 +50,10 @@ export default class AboutRoom extends Phaser.Scene {
     }
 
     new Button(this, { x: 118, y: 508, w: 186, h: 40, label: '‹ Back to game', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.leave() }).setDepth(20)
-    this.input.keyboard?.on('keydown-ESC', () => (this.content.length && this.launch.view !== 'donate' ? this.leave() : this.leave()))
+    this.input.keyboard?.on('keydown-ESC', () => this.leave())
 
     if (this.launch.view === 'donate') this.showDonate()
+    else if (this.launch.view === 'feedback') this.showFeedback()
     else this.showAbout()
   }
 
@@ -75,7 +87,7 @@ export default class AboutRoom extends Phaser.Scene {
 
     // Feedback + support actions.
     this.content.push(
-      new Button(this, { x: cx - 150, y: 366, w: 264, h: 50, label: '✉  Send feedback', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.sendFeedback() }).setDepth(2),
+      new Button(this, { x: cx - 150, y: 366, w: 264, h: 50, label: '✉  30-sec feedback', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.showFeedback() }).setDepth(2),
     )
     this.content.push(
       new Button(this, { x: cx + 150, y: 366, w: 264, h: 50, label: '♥  Support cancer research', color: PAL.good, textColor: PAL.ink, onClick: () => this.showDonate() }).setDepth(2),
@@ -93,6 +105,155 @@ export default class AboutRoom extends Phaser.Scene {
     this.content.push(contact)
 
     this.content.push(label(this, cx, 452, VERSION, 12, PAL.muted).setDepth(2).setAlpha(0.8))
+  }
+
+  // ---- 30-second Quick Feedback (feeds Tally hidden fields when CONTACT.feedbackUrl is set, or 1-click email/copy) ----
+  private showFeedback(): void {
+    this.clear()
+    this.launch.view = 'feedback'
+    const cx = GAME_W / 2
+
+    this.content.push(label(this, cx, 50, '30-Second Player Feedback', 26, PAL.cream).setDepth(2))
+    this.content.push(this.add.rectangle(cx, 74, 320, 3, PAL.scrub, 0.85).setDepth(2))
+    this.content.push(
+      label(
+        this,
+        cx,
+        96,
+        'Anonymous impact check — helps us improve Onco-Ward for patients, students, and non-gamers.',
+        13,
+        PAL.muted,
+      ).setDepth(2),
+    )
+
+    this.renderPillRow('1. Who are you?', ROLES, this.fbRole, 138, (v) => {
+      this.fbRole = v
+      this.showFeedback()
+    })
+    this.renderPillRow('2. Did a cancer therapy mechanism click for you?', CLICKED, this.fbClicked, 224, (v) => {
+      this.fbClicked = v
+      this.showFeedback()
+    })
+    this.renderPillRow('3. How did the controls & guidance feel?', UX_FEEL, this.fbUx, 310, (v) => {
+      this.fbUx = v
+      this.showFeedback()
+    })
+
+    const hasTally = CONTACT.feedbackUrl.trim().length > 0
+    if (hasTally) {
+      const btn = new Button(this, {
+        x: cx,
+        y: 416,
+        w: 390,
+        h: 48,
+        fontSize: 16,
+        label: 'Continue & add optional note on Tally ↗',
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => this.openUrl(buildTallyUrl(CONTACT.feedbackUrl.trim(), this.collectMeta())),
+      }).setDepth(3)
+      btn.setPulse(true)
+      this.content.push(btn)
+    } else {
+      const sendBtn = new Button(this, {
+        x: cx - 144,
+        y: 414,
+        w: 264,
+        h: 46,
+        fontSize: 15,
+        label: '✉  Send via email app',
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => this.emailStructuredFeedback(),
+      }).setDepth(3)
+      const statusTxt = this.add
+        .text(cx, 456, `Or copy and send to ${CONTACT.email}`, { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
+        .setOrigin(0.5)
+        .setDepth(3)
+      const copyBtn = new Button(this, {
+        x: cx + 144,
+        y: 414,
+        w: 264,
+        h: 46,
+        fontSize: 15,
+        label: '📋  Copy answers to clipboard',
+        color: PAL.scrub,
+        textColor: PAL.ink,
+        onClick: () => {
+          const summary = this.formatFeedbackText()
+          navigator.clipboard?.writeText(`To: ${CONTACT.email}\n\n${summary}`).then(
+            () => {
+              Audio.sfx('confirm')
+              statusTxt.setText(`✓ Copied! Paste into an email to ${CONTACT.email}`).setColor(css(PAL.good))
+            },
+            () => statusTxt.setText(`Email directly: ${CONTACT.email}`).setColor(css(PAL.warn)),
+          )
+        },
+      }).setDepth(3)
+      this.content.push(sendBtn, copyBtn, statusTxt)
+    }
+
+    this.content.push(
+      new Button(this, { x: cx, y: 508, w: 150, h: 40, label: '‹ About', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.showAbout() }).setDepth(20),
+    )
+  }
+
+  private renderPillRow(question: string, options: readonly string[], current: string, topY: number, onPick: (val: string) => void): void {
+    const cx = GAME_W / 2
+    this.content.push(label(this, cx, topY, question, 14, PAL.cream).setDepth(3))
+    const gap = 10
+    const pillW = options.length >= 4 ? 196 : 230
+    const totalW = options.length * pillW + (options.length - 1) * gap
+    const startX = cx - totalW / 2 + pillW / 2
+    options.forEach((opt, i) => {
+      const active = opt === current
+      const btn = new Button(this, {
+        x: startX + i * (pillW + gap),
+        y: topY + 36,
+        w: pillW,
+        h: 36,
+        fontSize: 13,
+        label: active ? `✓  ${opt}` : opt,
+        color: active ? PAL.antigen : PAL.panel,
+        hover: active ? PAL.antigen : PAL.panelHi,
+        textColor: active ? PAL.ink : PAL.cream,
+        onClick: () => onPick(opt),
+      }).setDepth(3)
+      this.content.push(btn)
+    })
+  }
+
+  private collectMeta(): FeedbackMeta {
+    const cleared = CAMPAIGN.filter((c) => State.case(c.id).complete).length
+    return {
+      version: VERSION,
+      cases: `${cleared}/${CAMPAIGN.length}`,
+      mode: State.difficulty,
+      lang: getLocale(),
+      role: this.fbRole,
+      clicked: this.fbClicked,
+      ux: this.fbUx,
+    }
+  }
+
+  private formatFeedbackText(): string {
+    const m = this.collectMeta()
+    return [
+      `Onco-Ward Feedback (${m.version})`,
+      `- Background: ${m.role}`,
+      `- Did a mechanism click?: ${m.clicked}`,
+      `- Controls & guidance: ${m.ux}`,
+      `- Cases completed: ${m.cases} (${m.mode}, ${m.lang})`,
+      '',
+      'Optional thoughts / quote:',
+      '',
+    ].join('\n')
+  }
+
+  private emailStructuredFeedback(): void {
+    const subject = encodeURIComponent(`Onco-Ward feedback (${VERSION})`)
+    const body = encodeURIComponent(this.formatFeedbackText())
+    window.location.href = `mailto:${CONTACT.email}?subject=${subject}&body=${body}`
   }
 
   // ---- Support cancer research (donation links) ----
@@ -120,7 +281,12 @@ export default class AboutRoom extends Phaser.Scene {
     })
 
     this.content.push(label(this, cx, y + 8, DONATE_NOTE, 12, PAL.muted).setDepth(2))
-    this.content.push(new Button(this, { x: cx, y: 508, w: 150, h: 40, label: '‹ About', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.showAbout() }).setDepth(20))
+    this.content.push(
+      new Button(this, { x: cx - 102, y: 508, w: 190, h: 40, fontSize: 15, label: '✉  30-sec feedback', color: PAL.scrub, textColor: PAL.ink, onClick: () => this.showFeedback() }).setDepth(20),
+    )
+    this.content.push(
+      new Button(this, { x: cx + 92, y: 508, w: 150, h: 40, fontSize: 15, label: '‹ About', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.showAbout() }).setDepth(20),
+    )
   }
 
   private charityCard(c: Charity, x: number, y: number, w: number, h: number): void {
@@ -144,11 +310,6 @@ export default class AboutRoom extends Phaser.Scene {
 
   private emailMaker(): void {
     window.location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent('Onco-Ward feedback')}`
-  }
-
-  private sendFeedback(): void {
-    if (CONTACT.feedbackUrl) this.openUrl(CONTACT.feedbackUrl)
-    else this.emailMaker()
   }
 
   private leave(): void {
