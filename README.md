@@ -35,7 +35,7 @@
 - **9 patient cases** across a multi-day campaign, with a tumor board, a point-and-click diagnostics lab, a library of mechanism cards and key papers, a pharmacy, and story scenes between shifts.
 - **Resistance as the throughline.** Tumors change between rounds: antigen loss, subclonal immune escape, gatekeeper mutations, dedifferentiation. Sequencing and switching therapy is the skill the game teaches.
 - **Built for non-gamers and clinicians alike.** One-hand mouse point-and-click or keyboard (`WASD + E`) controls, touch support on phones/tablets, live first-move coaching, a class-named **General Audience** mode vs. molecule-named **Attending Mode**, and an optional attending-assist fallback so no one gets stuck.
-- **Four languages:** English, German, Spanish and French.
+- **Five languages:** English, German, French, Spanish, and Italian.
 - **Cited sources.** The in-game "Key Papers" list was cross-checked against PubMed records.
 
 ## Design principles

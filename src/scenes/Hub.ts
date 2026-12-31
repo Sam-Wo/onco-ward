@@ -1256,7 +1256,7 @@ export default class Hub extends Phaser.Scene {
       y: by,
       w: 118,
       h: bh,
-      label: 'New Game',
+      label: t('intro.newGame'),
       color: WARM.panel,
       hover: WARM.panelHi,
       textColor: WARM.cream,
@@ -1367,11 +1367,11 @@ export default class Hub extends Phaser.Scene {
   private onNewGame(): void {
     if (!this.resetArmed) {
       this.resetArmed = true
-      this.newGameBtn.setLabel('Confirm reset?')
+      this.newGameBtn.setLabel(t('intro.confirmWipe'))
       this.toast('Reset all progress? Click New Game again to confirm.', 3000)
       this.time.delayedCall(3200, () => {
         this.resetArmed = false
-        this.newGameBtn.setLabel('New Game')
+        this.newGameBtn.setLabel(t('intro.newGame'))
       })
       return
     }

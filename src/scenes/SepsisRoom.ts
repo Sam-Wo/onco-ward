@@ -230,7 +230,7 @@ export default class SepsisRoom extends Phaser.Scene {
       this.dismissCoach = coachCallout(this, {
         text: t('coach.sepsis'),
         x: 472,
-        y: 486,
+        y: 474,
         ringX: cult.x,
         ringY: cult.y + 4,
         ringR: 22,

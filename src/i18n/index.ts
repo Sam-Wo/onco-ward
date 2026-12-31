@@ -11,16 +11,23 @@ import { en, type I18nKey } from './en'
 import { de } from './de'
 import { fr } from './fr'
 import { es } from './es'
+import { it } from './it'
 
 export type { I18nKey }
-export type Locale = 'en' | 'de' | 'fr' | 'es'
+export type Locale = 'en' | 'de' | 'fr' | 'es' | 'it'
 
-// Only locales with a table live here. Add 'it' when its table exists.
-export const LOCALES: readonly Locale[] = ['en', 'de', 'fr', 'es']
+// Only locales with a table live here.
+export const LOCALES: readonly Locale[] = ['en', 'de', 'fr', 'es', 'it']
 // Native names, for a language switcher.
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' }
+export const LOCALE_NAMES: Record<Locale, string> = {
+  en: 'English',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  it: 'Italiano',
+}
 
-const TABLES: Record<Locale, Partial<Record<I18nKey, string>>> = { en, de, fr, es }
+const TABLES: Record<Locale, Partial<Record<I18nKey, string>>> = { en, de, fr, es, it }
 const LANG_KEY = 'onco-ward:lang'
 
 const isLocale = (s: string): s is Locale => (LOCALES as readonly string[]).includes(s)

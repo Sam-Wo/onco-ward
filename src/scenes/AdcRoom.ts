@@ -126,7 +126,7 @@ export default class AdcRoom extends Phaser.Scene {
     if (firstHigh) {
       this.dismissCoach = coachCallout(this, {
         text: t('coach.adc'),
-        y: 136,
+        y: 146,
         ringX: firstHigh.x,
         ringY: firstHigh.y,
         ringR: 20,

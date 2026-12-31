@@ -13,6 +13,7 @@
 import type { DialogLine } from '../systems/dialog'
 import { getLocale } from '../i18n'
 import { PATIENT_TALK_DE } from './patients.de'
+import { PATIENT_TALK_IT } from './patients.it'
 
 const BEA = 'portrait_bea' // the charge nurse presents each new admit at the board
 
@@ -27,7 +28,10 @@ export interface PatientTalk {
 // English table (so a case missing a localized entry still speaks, never nothing). Consumers use this
 // rather than indexing PATIENT_TALK directly.
 export function patientTalk(id: string): PatientTalk | undefined {
-  return (getLocale() === 'de' ? PATIENT_TALK_DE[id] : undefined) ?? PATIENT_TALK[id]
+  const loc = getLocale()
+  if (loc === 'de' && PATIENT_TALK_DE[id]) return PATIENT_TALK_DE[id]
+  if (loc === 'it' && PATIENT_TALK_IT[id]) return PATIENT_TALK_IT[id]
+  return PATIENT_TALK[id]
 }
 
 export const PATIENT_TALK: Record<string, PatientTalk> = {

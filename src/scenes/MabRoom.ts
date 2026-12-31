@@ -114,7 +114,7 @@ export default class MabRoom extends Phaser.Scene {
       if (firstHer2) {
         this.dismissCoach = coachCallout(this, {
           text: t('coach.mab'),
-          y: 136,
+          y: 146,
           ringX: firstHer2.x,
           ringY: firstHer2.y,
           ringR: 20,

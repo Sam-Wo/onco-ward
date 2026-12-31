@@ -152,10 +152,10 @@ export default class Intro extends Phaser.Scene {
   private onNewGame(): void {
     if (!this.resetArmed) {
       this.resetArmed = true
-      this.newGameBtn?.setLabel('Confirm - wipe save?')
+      this.newGameBtn?.setLabel(t('intro.confirmWipe'))
       this.time.delayedCall(3000, () => {
         this.resetArmed = false
-        this.newGameBtn?.setLabel('New Game')
+        this.newGameBtn?.setLabel(t('intro.newGame'))
       })
       return
     }
