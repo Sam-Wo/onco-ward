@@ -16,6 +16,7 @@ const TREATMENT: [string, string][] = [
   ['CAR-T', 'CarTRoom'],
   ['BiTE', 'BiteRoom'],
   ['Checkpoint', 'CheckpointRoom'],
+  ['mRNA Vaccine', 'VaccineRoom'],
   ['Chemo', 'ChemoRoom'],
   ['RLT', 'RltRoom'],
   ['Surgery', 'SurgeryRoom'],
@@ -35,12 +36,15 @@ const DIAGNOSTICS: [string, string][] = [
   ['RECIST · response', 'RecistRoom'],
 ]
 const STORY: [string, string][] = [
+  ['Bike commute', 'Commute'],
+  ['Ride home', 'CommuteHome'],
   ['Terrace (night)', 'TerraceScene'],
   ['Cafeteria', 'CantinaScene'],
   ['Ward round', 'WardRound'],
 ]
 const ROOMS: [string, string][] = [
   ['Tumor Board', 'TumorBoard'],
+  ['Diagnostics Lab', 'lab'],
   ['Library', 'LibraryRoom'],
   ['Pharmacy', 'PharmacyRoom'],
 ]
@@ -81,7 +85,7 @@ export default class DevMenu extends Phaser.Scene {
     this.layout('TREATMENT', TREATMENT, (k) => this.launchScene(k))
     this.layout('DIAGNOSTICS', DIAGNOSTICS, (k) => this.launchScene(k))
     this.layout('STORY & SCENES', STORY, (k) => this.launchScene(k))
-    this.layout('ROOMS', ROOMS, (k) => this.launchScene(k))
+    this.layout('ROOMS (point & click)', ROOMS, (k) => (k === 'lab' ? this.ward('lab') : this.launchScene(k)))
     this.layout('WARD (walkable hub)', WARD, (k) => this.ward(k))
     this.layout('SAVE', UTILS, (k) => this.util(k))
   }
@@ -119,6 +123,10 @@ export default class DevMenu extends Phaser.Scene {
   }
 
   private launchScene(key: string): void {
+    if (key === 'CommuteHome') {
+      this.scene.start('Commute', { practice: true, returnScene: 'DevMenu', mode: 'home' })
+      return
+    }
     this.scene.start(key, { practice: true, returnScene: 'DevMenu' })
   }
 

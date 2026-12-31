@@ -1,9 +1,9 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
+import { howToCard, coachCallout } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { State } from '../state/GameState'
 import { Audio } from '../systems/audio'
@@ -616,6 +616,19 @@ export default class BiteRoom extends Phaser.Scene {
       this.proceed = undefined
       this.phase = 'playing'
       this.banner(t('bite.banner.start'), PAL.scrub)
+      const firstT = this.tcells[0]
+      if (firstT) {
+        const dismiss = coachCallout(this, {
+          text: 'Step 1: Click a green T-cell, then click a nearby purple lymphoma cell to bridge them!',
+          x: 360,
+          y: 102,
+          ringX: firstT.x,
+          ringY: firstT.y,
+          ringR: 22,
+          accent: PAL.nk,
+        })
+        this.input.once('pointerdown', () => dismiss())
+      }
     }
     howToCard(this, 'bite', () => this.proceed?.())
   }
@@ -726,7 +739,7 @@ export default class BiteRoom extends Phaser.Scene {
     const active = this.bridges.length
     // CRS climbs with the SQUARE of concurrent synapses - one live synapse (serial killing) barely
     // moves it; many at once runs away. This is the whole rhythm of the game.
-    if (active > 0) this.crs = Math.min(CRS_MAX, this.crs + CRS_SYNAPSE_K * active * active * dt)
+    if (active > 0) this.crs = Math.min(CRS_MAX, this.crs + CRS_SYNAPSE_K * active * active * dt * paceScale(this.launch))
 
     for (let i = this.bridges.length - 1; i >= 0; i--) {
       const br = this.bridges[i]
@@ -996,7 +1009,7 @@ export default class BiteRoom extends Phaser.Scene {
     this.clearSelection()
     if (reason === 'crs') this.cameras.main.flash(200, 224, 103, 79)
 
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
@@ -1012,17 +1025,17 @@ export default class BiteRoom extends Phaser.Scene {
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 110, w: 210, h: 46, label: t('bite.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 110,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, reason === 'overrun' ? t('bite.flash.loseOverrun') : t('bite.flash.loseCrs')),
-    }).setDepth(62)
+      retryLabel: t('bite.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.phase = 'playing'
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, reason === 'overrun' ? t('bite.flash.loseOverrun') : t('bite.flash.loseCrs')),
+    })
   }
 
   // ============================================================= helpers

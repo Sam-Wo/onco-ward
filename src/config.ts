@@ -8,7 +8,7 @@ export const TILE = 32 // hub tile size (px)
 
 // Build version - shown small on the title + ward so playtesters can quote what they played.
 // Bump this on every deploy (kept in step with package.json "version").
-export const VERSION = 'v0.7.2'
+export const VERSION = 'v0.8.0'
 
 // Palette (LOCKED). A calm 2.5D hospital - cool clinical teals and slate, warm human accents,
 // and vivid magenta tumor biology so clone blobs pop against the ward.
@@ -72,6 +72,21 @@ export const PAL = {
   good: 0x6fcf7f,
   warn: 0xe6b34d,
   bad: 0xe0674f,
+} as const
+
+// Cozy Ward UI theme - warm espresso, walnut, brass, and chart-parchment used across the walkable
+// hospital (Hub, Cantina, Dialog boxes) so UI chrome harmonizes with the honey-wood rooms instead of
+// clashing in cold clinical slate. Minigames keep `PAL` above so fluorescent biology still pops.
+export const WARM = {
+  ink: 0x221914,
+  panel: 0x2e221b,
+  panelHi: 0x3e2f25,
+  line: 0x6b523e,
+  brass: 0xd9ad73,
+  gold: 0xf3c778,
+  cream: 0xf6efe2,
+  muted: 0xbda892,
+  shadow: 0x23160e,
 } as const
 
 // Numeric 0xRRGGBB → CSS "#rrggbb" for Phaser text styles.

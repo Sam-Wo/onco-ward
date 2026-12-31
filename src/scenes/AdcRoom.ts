@@ -6,6 +6,7 @@ import { Button, label } from '../ui/widgets'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { addHelpButton, coachCallout } from '../ui/howto'
 import { Audio } from '../systems/audio'
 import { Dialog, DialogLine } from '../systems/dialog'
 import { t } from '../i18n'
@@ -71,6 +72,7 @@ export default class AdcRoom extends Phaser.Scene {
   private boundCount = 0
   private playing = false // gated until the player deploys the ADC (after the resistance intro)
   private done = false
+  private dismissCoach?: () => void
   private meterFill!: Phaser.GameObjects.Rectangle
   private counter!: Phaser.GameObjects.Text
   private releaseBtn!: Button
@@ -95,6 +97,7 @@ export default class AdcRoom extends Phaser.Scene {
     this.boundCount = 0
     this.playing = false
     this.done = false
+    this.dismissCoach = undefined
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
@@ -111,8 +114,25 @@ export default class AdcRoom extends Phaser.Scene {
     // Campaign entry now comes through the narrated RebiopsyRoom bridge (which already told the HER2-low
     // resistance story and unlocked the card), so skip the room's own intro and start playing. Standalone
     // launches (Library simulator / #hash practice) still show the self-contained intro.
-    if (this.launch.fromBridge) this.playing = true
-    else this.showResistanceIntro()
+    if (this.launch.fromBridge) {
+      addHelpButton(this, 'adc')
+      this.beginPlay()
+    } else this.showResistanceIntro()
+  }
+
+  private beginPlay(): void {
+    this.playing = true
+    const firstHigh = this.pips.find((p) => p.type === 'her2' && p.cell.her2 === 'high')
+    if (firstHigh) {
+      this.dismissCoach = coachCallout(this, {
+        text: 'Step 1: Click this bright cyan HER2-high receptor (or drag an ADC onto it)',
+        y: 136,
+        ringX: firstHigh.x,
+        ringY: firstHigh.y,
+        ringR: 20,
+        accent: PAL.antigen,
+      })
+    }
   }
 
   // ---- HUD ----
@@ -176,6 +196,9 @@ export default class AdcRoom extends Phaser.Scene {
         const sprite = this.add.image(px, py, 'pip').setDisplaySize(15, 15).setTint(PIP_COLOR[type]).setDepth(4)
         if (type === 'her2') this.tweens.add({ targets: sprite, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 })
         const pip: Pip = { type, x: px, y: py, sprite, bound: false, cell }
+        sprite.setInteractive(new Phaser.Geom.Circle(8, 8, 18), Phaser.Geom.Circle.Contains)
+        sprite.input!.cursor = 'pointer'
+        sprite.on('pointerdown', () => this.flyTokenToPip(pip))
         cell.pips.push(pip)
         this.pips.push(pip)
       })
@@ -186,6 +209,9 @@ export default class AdcRoom extends Phaser.Scene {
       const py = y + Math.sin(ang) * 26
       const sprite = this.add.image(px, py, 'pip').setDisplaySize(9, 9).setTint(PAL.antigen).setAlpha(0.45).setDepth(4)
       const pip: Pip = { type: 'her2', x: px, y: py, sprite, bound: false, cell }
+      sprite.setInteractive(new Phaser.Geom.Circle(8, 8, 18), Phaser.Geom.Circle.Contains)
+      sprite.input!.cursor = 'pointer'
+      sprite.on('pointerdown', () => this.flyTokenToPip(pip))
       cell.pips.push(pip)
       this.pips.push(pip)
     }
@@ -250,7 +276,10 @@ export default class AdcRoom extends Phaser.Scene {
   private setupKeyboard(): void {
     this.keyRelease = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
     this.pilot = undefined
-    if (isTouch()) return // keyboard-only ship: skip it (and its key legend) on touch; drag-to-bind wins the room
+    if (isTouch() || State.difficulty === 'general') {
+      if (!isTouch()) label(this, GAME_W / 2, GAME_H - 12, 'Drag an ADC onto a bright HER2-high receptor (or click it directly) · Enter releases payload', 12, PAL.muted)
+      return
+    }
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
     this.pilot = new AsteroidsPilot(
       this,
@@ -316,6 +345,8 @@ export default class AdcRoom extends Phaser.Scene {
   }
 
   private bind(pip: Pip): void {
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     pip.bound = true
     Audio.sfx('bind')
     this.tweens.killTweensOf(pip.sprite)
@@ -332,7 +363,29 @@ export default class AdcRoom extends Phaser.Scene {
       this.tweens.add({ targets: cell.ring, scale: { from: 1.15, to: 1 }, duration: 220, ease: 'Back.out' })
     }
     this.releaseBtn.setDisabled(this.boundCount === 0)
+    this.releaseBtn.setPulse(this.boundCount > 0)
     this.updateHud()
+  }
+
+  private flyTokenToPip(pip: Pip): void {
+    if (!this.playing || this.done || !pip.cell.alive) return
+    Audio.unlock()
+    const start = this.tokenHome[0] ?? { x: 140, y: GAME_H - 44 }
+    const fly = this.add.image(start.x, start.y, 'antibody').setDisplaySize(28, 28).setTint(PAL.antibody).setDepth(38)
+    const dot = this.add.circle(start.x + 7, start.y + 7, 3, PAL.bad).setDepth(39)
+    this.tweens.add({
+      targets: fly,
+      x: pip.x,
+      y: pip.y,
+      duration: 210,
+      ease: 'Quad.out',
+      onUpdate: () => dot.setPosition(fly.x + 7, fly.y + 7),
+      onComplete: () => {
+        fly.destroy()
+        dot.destroy()
+        this.applyToPip(pip)
+      },
+    })
   }
 
   // ---- Stage 2: internalise → cleave → payload burst (+ bystander splash) ----
@@ -441,7 +494,8 @@ export default class AdcRoom extends Phaser.Scene {
         scrim.destroy()
         cont.destroy()
         deployBtn.destroy() // the button lives outside `cont`, so remove it explicitly
-        this.playing = true
+        addHelpButton(this, 'adc')
+        this.beginPlay()
       },
     })
     deployBtn.setDepth(52)

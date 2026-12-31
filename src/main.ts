@@ -25,6 +25,8 @@ import BiteRoom from './scenes/BiteRoom'
 import RelapseRoom from './scenes/RelapseRoom'
 import RebiopsyRoom from './scenes/RebiopsyRoom'
 import SarcomaRecurrenceRoom from './scenes/SarcomaRecurrenceRoom'
+import MelanomaVaccineRoom from './scenes/MelanomaVaccineRoom'
+import VaccineRoom from './scenes/VaccineRoom'
 import AboutRoom from './scenes/AboutRoom'
 import SepsisRoom from './scenes/SepsisRoom'
 import WardRoundScene from './scenes/WardRoundScene'
@@ -45,6 +47,19 @@ import RecistRoom from './scenes/RecistRoom'
 document.getElementById('rotate-title')?.replaceChildren(t('touch.rotate'))
 document.getElementById('rotate-sub')?.replaceChildren(t('touch.rotateSub'))
 
+// Phones: go fullscreen on the first tap so the browser bars stop eating the canvas (Android Chrome;
+// iOS Safari has no fullscreen API for pages, there "Add to Home Screen" gives the same via the manifest).
+if (window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled) {
+  const goFull = (): void => {
+    if (document.fullscreenElement) return
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .catch(() => undefined)
+  }
+  document.addEventListener('touchend', goFull, { passive: true })
+}
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -63,7 +78,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
-  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, BrachyRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, KinaseRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, IHCRoom, FishRoom, PdlRoom, NgsRoom, RecistRoom, SarcomaRecurrenceRoom],
+  scene: [Boot, Intro, Commute, Hub, TumorBoard, MabRoom, AdcRoom, ChemoRoom, RltRoom, CheckpointRoom, CarTRoom, SurgeryRoom, RadiationRoom, BrachyRoom, LibraryRoom, PharmacyRoom, DevMenu, VizLab, TkiRoom, KinaseRoom, BiteRoom, RelapseRoom, RebiopsyRoom, AboutRoom, SepsisRoom, WardRoundScene, TerraceScene, CantinaScene, FlowRoom, PcrRoom, IHCRoom, FishRoom, PdlRoom, NgsRoom, RecistRoom, SarcomaRecurrenceRoom, MelanomaVaccineRoom, VaccineRoom],
 })
 
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
@@ -85,7 +100,7 @@ if (import.meta.env.DEV) {
   // SEQUENCE (board → lab → bedside → return → next) without playing each game. Press \ (Backslash) or
   // click the floating tag. Calls the scene's own win() (writes the campaign completion), then its win
   // card's Back returns you to the ward. Dead code in the shipped build.
-  const MINIGAMES = ['MabRoom', 'AdcRoom', 'CarTRoom', 'BiteRoom', 'CheckpointRoom', 'ChemoRoom', 'RltRoom', 'SurgeryRoom', 'RadiationRoom', 'TkiRoom', 'SepsisRoom', 'FlowRoom', 'PcrRoom', 'IHCRoom', 'FishRoom', 'PdlRoom', 'NgsRoom', 'RecistRoom']
+  const MINIGAMES = ['MabRoom', 'AdcRoom', 'CarTRoom', 'BiteRoom', 'CheckpointRoom', 'VaccineRoom', 'ChemoRoom', 'RltRoom', 'SurgeryRoom', 'RadiationRoom', 'TkiRoom', 'SepsisRoom', 'FlowRoom', 'PcrRoom', 'IHCRoom', 'FishRoom', 'PdlRoom', 'NgsRoom', 'RecistRoom']
   const activeMinigame = (): Phaser.Scene | undefined => game.scene.getScenes(true).find((s) => MINIGAMES.includes(s.scene.key))
   const devWin = (): void => {
     const s = activeMinigame() as (Phaser.Scene & { win?: () => void }) | undefined

@@ -3,7 +3,7 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
+import { howToCard, coachCallout } from '../ui/howto'
 import { AsteroidsPilot } from '../systems/AsteroidsPilot'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
@@ -69,6 +69,7 @@ export default class MabRoom extends Phaser.Scene {
   private ending = false // durable threshold reached; freeze further kills → the rest survive
   private done = false
   private started = false // held false behind the How-to-play card
+  private dismissCoach?: () => void
 
   // Asteroids-style keyboard pilot: fly + fire antibodies. Mouse drag still works in parallel.
   // Not created on touch devices (no keyboard): drag is the whole control scheme there.
@@ -89,6 +90,7 @@ export default class MabRoom extends Phaser.Scene {
     this.flaggedCount = 0
     this.done = false
     this.started = false
+    this.dismissCoach = undefined
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
@@ -108,14 +110,28 @@ export default class MabRoom extends Phaser.Scene {
     // Onboarding: hold the field behind the shared How-to-play card until the player hits Begin.
     howToCard(this, 'mab', () => {
       this.started = true
+      const firstHer2 = this.pips.find((p) => p.type === 'her2')
+      if (firstHer2) {
+        this.dismissCoach = coachCallout(this, {
+          text: 'Step 1: Click this glowing cyan HER2 receptor (or drag an antibody onto it)',
+          y: 136,
+          ringX: firstHer2.x,
+          ringY: firstHer2.y,
+          ringR: 20,
+          accent: PAL.antigen,
+        })
+      }
     })
   }
 
-  // ---- Asteroids-style keyboard pilot (coexists with the mouse) ----
+  // ---- Asteroids-style keyboard pilot (Attending Mode only; General Audience keeps pure drag/click clarity) ----
   private setupKeyboard(): void {
     this.keyAdcc = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER)
     this.pilot = undefined
-    if (isTouch()) return // keyboard-only ship: skip it (and its key legend) on touch; drag-to-bind wins the room
+    if (isTouch() || State.difficulty === 'general') {
+      if (!isTouch()) label(this, GAME_W / 2, GAME_H - 12, 'Drag an antibody onto a cyan HER2 receptor (or click a receptor directly) · Enter triggers NK kill', 12, PAL.muted)
+      return
+    }
     const bounds = { x: 20, y: 92, w: GAME_W - 40, h: GAME_H - 92 - 66 }
     this.pilot = new AsteroidsPilot(
       this,
@@ -208,6 +224,10 @@ export default class MabRoom extends Phaser.Scene {
       const sprite = this.add.image(px, py, 'pip').setDisplaySize(15, 15).setTint(PIP_COLOR[type]).setDepth(4)
       if (type === 'her2') this.tweens.add({ targets: sprite, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 })
       const pip: Pip = { type, x: px, y: py, sprite, bound: false, cell }
+      // Click-to-send fallback for trackpad/non-gamer players who find drag-and-drop finicky.
+      sprite.setInteractive(new Phaser.Geom.Circle(8, 8, 18), Phaser.Geom.Circle.Contains)
+      sprite.input!.cursor = 'pointer'
+      sprite.on('pointerdown', () => this.flyTokenToPip(pip))
       cell.pips.push(pip)
       this.pips.push(pip)
     })
@@ -302,6 +322,8 @@ export default class MabRoom extends Phaser.Scene {
   }
 
   private bind(pip: Pip): void {
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     Audio.sfx('bind')
     pip.bound = true
     this.tweens.killTweensOf(pip.sprite)
@@ -321,7 +343,27 @@ export default class MabRoom extends Phaser.Scene {
       this.tweens.add({ targets: cell.ring, scale: { from: 1.15, to: 1 }, duration: 220, ease: 'Back.out' })
     }
     this.adccBtn.setDisabled(this.flaggedCount === 0)
+    this.adccBtn.setPulse(this.flaggedCount > 0)
     this.updateHud()
+  }
+
+  // Send a visual antibody from the tray to a clicked receptor so simple clicking works alongside drag-and-drop.
+  private flyTokenToPip(pip: Pip): void {
+    if (!this.started || this.done || this.ending || !pip.cell.alive) return
+    Audio.unlock()
+    const start = this.tokenHome[0] ?? { x: 150, y: GAME_H - 44 }
+    const fly = this.add.image(start.x, start.y, 'antibody').setDisplaySize(28, 28).setTint(PAL.antibody).setDepth(38)
+    this.tweens.add({
+      targets: fly,
+      x: pip.x,
+      y: pip.y,
+      duration: 210,
+      ease: 'Quad.out',
+      onComplete: () => {
+        fly.destroy()
+        this.applyToPip(pip)
+      },
+    })
   }
 
   // ---- Stage 2: ADCC ----

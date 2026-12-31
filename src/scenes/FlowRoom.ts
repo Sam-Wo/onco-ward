@@ -19,6 +19,8 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { isPractice, leaveRoom, exitLabel, type LaunchData } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 import { t } from '../i18n'
 
@@ -104,17 +106,8 @@ export default class FlowRoom extends Phaser.Scene {
     label(this, GAME_W / 2, 30, t('flow.header.title'), 18, PAL.scrub)
     label(this, GAME_W / 2, 52, t('flow.header.sub'), 12, PAL.muted)
 
-    // persistent quit (top-left)
-    new Button(this, {
-      x: 96,
-      y: 26,
-      w: 170,
-      h: 30,
-      label: exitLabel(this.launch),
-      color: PAL.panel,
-      textColor: PAL.muted,
-      onClick: () => leaveRoom(this, this.launch),
-    }).setDepth(300)
+    // persistent quit + help (top-left)
+    addExitHatch(this, this.launch)
 
     this.buildPlot()
     this.buildDots()
@@ -463,49 +456,21 @@ export default class FlowRoom extends Phaser.Scene {
 
   // ================================================================ intro
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const D = 500
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(D).setInteractive())
-
-    const cw = 640
-    const ch = 340
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const left = cx - cw / 2 + 30
-    const top = cy - ch / 2 + 26
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.line).setDepth(D + 1))
-    objs.push(this.add.text(left, top, t('flow.intro.tag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(D + 1))
-    objs.push(this.add.text(left, top + 18, t('flow.intro.title'), { fontFamily: FONT, fontSize: '23px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(D + 1))
-    objs.push(this.add.rectangle(left, top + 54, 130, 2, PAL.scrub).setOrigin(0).setDepth(D + 1))
-
-    const rows: Array<[string, string]> = [
-      [t('flow.intro.why.label'), t('flow.intro.why.body')],
-      [t('flow.intro.do.label'), t('flow.intro.do.body')],
-      [t('flow.intro.goal.label'), t('flow.intro.goal.body')],
-    ]
-    let ry = top + 74
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(left, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(D + 1))
-      const b = this.add.text(left + 56, ry - 1, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: cw - 60 - 56 }, lineSpacing: 4 }).setDepth(D + 1)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
-    const begin = new Button(this, {
-      x: cx + cw / 2 - 96,
-      y: cy + ch / 2 - 32,
-      w: 152,
-      h: 40,
-      label: t('flow.intro.begin'),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => {
-        objs.forEach((o) => o.destroy())
-        begin.destroy()
-        this.start()
+    howToCustom(
+      this,
+      {
+        kicker: t('flow.intro.tag'),
+        title: t('flow.intro.title'),
+        accent: PAL.scrub,
+        beginLabel: t('flow.intro.begin'),
+        rows: [
+          [t('flow.intro.why.label'), t('flow.intro.why.body')],
+          [t('flow.intro.do.label'), t('flow.intro.do.body')],
+          [t('flow.intro.goal.label'), t('flow.intro.goal.body')],
+        ],
       },
-    })
-    begin.setDepth(D + 2)
+      () => this.start(),
+    )
   }
 
   private start(): void {

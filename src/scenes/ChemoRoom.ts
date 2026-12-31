@@ -11,9 +11,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
+import { howToCard, coachCallout } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
@@ -97,6 +97,8 @@ export default class ChemoRoom extends Phaser.Scene {
   private keySpace!: Phaser.Input.Keyboard.Key
   private phaseG!: Phaser.GameObjects.Graphics
   private prolifT = 0
+  private pulsedOnce = false
+  private dismissCoach?: () => void
   private tumZone = { x: 0, y: 0, w: 0, h: 0 }
   private launch: LaunchData = {}
 
@@ -115,6 +117,8 @@ export default class ChemoRoom extends Phaser.Scene {
     this.bestCombo = 0
     this.pulseCd = 0
     this.prolifT = 0
+    this.pulsedOnce = false
+    this.dismissCoach = undefined
     this.playing = false
     this.done = false
     this.winPending = false
@@ -315,11 +319,13 @@ export default class ChemoRoom extends Phaser.Scene {
     if (this.pulseCd > 0) this.pulseCd -= dt
     if (Phaser.Input.Keyboard.JustDown(this.keySpace)) this.pulse()
 
-    // proliferation: uncleared tumor cells divide - out-kill them or the burden grows
-    this.prolifT += dt
-    if (this.prolifT > PROLIF_INTERVAL) {
-      this.prolifT = 0
-      this.divideTumor()
+    // proliferation: hold paused until first pulse so non-gamers can read the cell-cycle glow calmly
+    if (this.pulsedOnce) {
+      this.prolifT += dt * paceScale(this.launch)
+      if (this.prolifT > PROLIF_INTERVAL) {
+        this.prolifT = 0
+        this.divideTumor()
+      }
     }
 
     // healthy tissue recovers (nadir → recovery)
@@ -331,6 +337,9 @@ export default class ChemoRoom extends Phaser.Scene {
 
   private pulse(): void {
     if (!this.playing || this.done || this.pulseCd > 0) return
+    this.pulsedOnce = true
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     this.pulseCd = PULSE_CD
     Audio.sfx('pulse')
     const mult = 1 + Math.min(this.combo, COMBO_CAP) * COMBO_STEP
@@ -399,10 +408,11 @@ export default class ChemoRoom extends Phaser.Scene {
   }
 
   private addTox(kind: 'marrow' | 'gut' | 'hair', x: number, y: number): void {
+    const scale = paceScale(this.launch)
     const before = kind === 'marrow' ? this.marrow : kind === 'gut' ? this.gut : this.hair
-    if (kind === 'marrow') this.marrow = Math.min(100, this.marrow + TOX.marrow)
-    else if (kind === 'gut') this.gut = Math.min(100, this.gut + TOX.gut)
-    else this.hair = Math.min(100, this.hair + TOX.hair)
+    if (kind === 'marrow') this.marrow = Math.min(100, this.marrow + TOX.marrow * scale)
+    else if (kind === 'gut') this.gut = Math.min(100, this.gut + TOX.gut * scale)
+    else this.hair = Math.min(100, this.hair + TOX.hair * scale)
     const after = kind === 'marrow' ? this.marrow : kind === 'gut' ? this.gut : this.hair
     // dose-limiting warning: a DLT tissue (marrow/gut) crosses into the danger zone
     if ((kind === 'marrow' || kind === 'gut') && before < 85 && after >= 85) Audio.sfx('alarm')
@@ -448,6 +458,12 @@ export default class ChemoRoom extends Phaser.Scene {
   private showIntro(): void {
     howToCard(this, 'chemo', () => {
       this.playing = true
+      this.dismissCoach = coachCallout(this, {
+        text: 'Step 1: Watch the purple tumor cells on the left — click PULSE (or Space) when several glow!',
+        x: this.tumZone.x + this.tumZone.w / 2 + 40,
+        y: FY + 14,
+        accent: PAL.warn,
+      })
     })
   }
 
@@ -496,7 +512,7 @@ export default class ChemoRoom extends Phaser.Scene {
     Audio.sfx('lose')
     this.outcome = reason
     const organ = reason === 'marrow' ? t('chemo.organ.marrow') : t('chemo.organ.gut')
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 600, 264, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -96, t('chemo.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
@@ -509,17 +525,17 @@ export default class ChemoRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 96, w: 210, h: 46, label: t('chemo.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 96,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('chemo.flashLose')),
-    }).setDepth(62)
+      retryLabel: t('chemo.btn.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('chemo.flashLose')),
+    })
   }
 
   private spark(x: number, y: number, color: number): void {

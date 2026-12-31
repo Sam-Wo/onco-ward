@@ -25,6 +25,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 
 const CASE_ID = 'pdl1_nsclc' // Priya N. - PD-L1 TPS gates first-line pembrolizumab
@@ -178,52 +179,20 @@ export default class PdlRoom extends Phaser.Scene {
 
   // ================================================================ how-to intro (bespoke, no i18n)
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const cw = 640
-    const ch = 356
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = cx - cw / 2 + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'MOLECULAR PATHOLOGY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(
-      this.add
-        .text(x0, top + pad + 20, 'PD-L1 - Tumour Proportion Score', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
-        .setDepth(502),
-    )
-    objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      ['WHY', "Priya's lung tumour may respond to pembrolizumab. Whether she gets it as a single agent, with chemo, or not at all depends on the PD-L1 TPS."],
-      ['DO', 'TPS = the % of TUMOUR cells with membrane staining. Cytoplasm-only staining and stained immune cells do NOT count. Sample the field, then estimate the proportion.'],
-      ['GOAL', 'Land the right band: < 1% negative, 1-49% low, >= 50% high. >= 50% opens first-line pembrolizumab on its own.'],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 56, ry - 1, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 56 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
-    const begin = new Button(this, {
-      x: cx + cw / 2 - 96,
-      y: cy + ch / 2 - 34,
-      w: 152,
-      h: 40,
-      label: 'Begin ▸',
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => {
-        objs.forEach((o) => o.destroy())
-        begin.destroy()
+    howToCustom(
+      this,
+      {
+        kicker: 'MOLECULAR PATHOLOGY',
+        title: 'PD-L1 - Tumour Proportion Score',
+        accent: PAL.scrub,
+        rows: [
+          ['WHY', "Priya's lung tumour may respond to pembrolizumab. Whether she gets it as a single agent, with chemo, or not at all depends on the PD-L1 TPS."],
+          ['DO', 'TPS = the % of TUMOUR cells with membrane staining. Cytoplasm-only staining and stained immune cells do NOT count. Sample the field, then estimate the proportion.'],
+          ['GOAL', 'Land the right band: < 1% negative, 1-49% low, >= 50% high. >= 50% opens first-line pembrolizumab on its own.'],
+        ],
       },
-    })
-    begin.setDepth(503)
+      () => undefined,
+    )
   }
 
   // ================================================================ specimen card

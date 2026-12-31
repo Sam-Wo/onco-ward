@@ -46,17 +46,24 @@ export function onTap(scene: Phaser.Scene, fn: (x: number, y: number) => void, o
   const maxMs = opts.maxMs ?? 650
   let down: { id: number; x: number; y: number; t: number } | null = null
   const ok = (): boolean => !opts.canTap || opts.canTap()
-  scene.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+  const onDown = (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void => {
     down = null
-    if (!fingerish(p) || over.length > 0 || !ok()) return
+    // Accept both touch fingers AND desktop left-clicks on empty canvas so non-gamers can point-and-click everywhere.
+    if ((!p.wasTouch && p.button !== 0) || over.length > 0 || !ok()) return
     down = { id: p.id, x: p.x, y: p.y, t: scene.time.now }
-  })
-  scene.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+  }
+  const onUp = (p: Phaser.Input.Pointer): void => {
     const d = down
     down = null
     if (!d || d.id !== p.id || !ok()) return
     if (Phaser.Math.Distance.Between(d.x, d.y, p.x, p.y) > maxMove || scene.time.now - d.t > maxMs) return
     fn(p.x, p.y)
+  }
+  scene.input.on('pointerdown', onDown)
+  scene.input.on('pointerup', onUp)
+  scene.events.once('shutdown', () => {
+    scene.input.off('pointerdown', onDown)
+    scene.input.off('pointerup', onUp)
   })
 }
 

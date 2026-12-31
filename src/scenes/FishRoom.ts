@@ -22,6 +22,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 
 const CASE_ID = 'her2_breast' // Dana (reflex FISH after an equivocal IHC)
@@ -116,54 +117,21 @@ export default class FishRoom extends Phaser.Scene {
 
   // ---- how-to intro (bespoke card, no i18n; same shape as IHCRoom / FlowRoom) ----
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const cw = 640
-    const ch = 356
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const left = cx - cw / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = left + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'MOLECULAR PATHOLOGY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(
-      this.add
-        .text(x0, top + pad + 20, 'FISH - HER2 Amplification', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
-        .setDepth(502),
-    )
-    objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      ['WHY', "Dana's HER2 IHC was equivocal (2+). FISH settles it by counting the gene itself: red signals are HER2 copies, green are CEP17 (a chromosome-17 reference)."],
-      ['DO', 'Click every red and every green signal in the field. The worksheet tallies them and computes the HER2:CEP17 ratio.'],
-      ['GOAL', 'Make the call. A ratio of 2.0 or more is amplified = HER2-positive. Watch for the tight red clusters - that is the amplification.'],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 56, ry - 1, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 56 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
-    const begin = new Button(this, {
-      x: cx + cw / 2 - 96,
-      y: cy + ch / 2 - 34,
-      w: 176,
-      h: 40,
-      label: 'Run the stain ▸',
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => {
-        objs.forEach((o) => o.destroy())
-        begin.destroy()
-        this.playHybridizationIntro()
+    howToCustom(
+      this,
+      {
+        kicker: 'MOLECULAR PATHOLOGY',
+        title: 'FISH - HER2 Amplification',
+        accent: PAL.scrub,
+        beginLabel: 'Run the stain ▸',
+        rows: [
+          ['WHY', "Dana's HER2 IHC was equivocal (2+). FISH settles it by counting the gene itself: red signals are HER2 copies, green are CEP17 (a chromosome-17 reference)."],
+          ['DO', 'Click every red and every green signal in the field. The worksheet tallies them and computes the HER2:CEP17 ratio.'],
+          ['GOAL', 'Make the call. A ratio of 2.0 or more is amplified = HER2-positive. Watch for the tight red clusters - that is the amplification.'],
+        ],
       },
-    })
-    begin.setDepth(503)
+      () => this.playHybridizationIntro(),
+    )
   }
 
   // ---- staining / hybridisation animation: denature -> probes bind and light up ----

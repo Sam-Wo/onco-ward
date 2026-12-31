@@ -5,7 +5,7 @@
 
 type Mood = 'calm' | 'focus' | 'melancholy' | 'urgent'
 type Sfx =
-  | 'click' | 'hover' | 'confirm' | 'back' | 'type'
+  | 'click' | 'hover' | 'confirm' | 'back' | 'type' | 'step'
   | 'bind' | 'lyse' | 'pulse' | 'fire' | 'hit' | 'alarm'
   | 'win' | 'lose' | 'unlock'
 
@@ -271,6 +271,9 @@ class AudioEngine {
         break
       case 'type': // faint per-character blip for the typewriter - deliberately tiny & short
         this.tone(1180 + Math.random() * 90, 0.012, 'square', 0.02)
+        break
+      case 'step': // soft cushioned footfall on hospital vinyl/wood - low, warm, unobtrusive
+        this.tone(135 + Math.random() * 18, 0.035, 'sine', 0.038, 78)
         break
       case 'bind': // antibody / ligand docks onto its target
         this.tone(880, 0.09, 'sine', 0.18, 1320)

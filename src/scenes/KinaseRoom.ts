@@ -27,8 +27,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom, coachCallout } from '../ui/howto'
 import { State } from '../state/GameState'
 import { drawKinaseBody, drawPocket, drawKeyToken, keyFits, type Keyway } from '../systems/viz/KinaseFit'
 import { t, type I18nKey } from '../i18n'
@@ -130,6 +131,7 @@ export default class KinaseRoom extends Phaser.Scene {
   private cards: RackCard[] = []
   private rackLabel!: Phaser.GameObjects.Text
   private curBanner?: Phaser.GameObjects.Text
+  private dismissCoach?: () => void
 
   private proceed?: () => void
 
@@ -157,6 +159,7 @@ export default class KinaseRoom extends Phaser.Scene {
     this.hoverKinase = undefined
     this.cards = []
     this.curBanner = undefined
+    this.dismissCoach = undefined
     this.proceed = undefined
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
@@ -329,6 +332,8 @@ export default class KinaseRoom extends Phaser.Scene {
       return
     }
     // snap it shut
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     k.silenced = true
     k.charge = 0
     k.seatColor = d.color
@@ -389,44 +394,24 @@ export default class KinaseRoom extends Phaser.Scene {
 
   // ================================================================ intro gate
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const cw = 660
-    const ch = 372
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const left = cx - cw / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = left + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, t('kinase.intro.tag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(
-      this.add.text(x0, top + pad + 20, t('kinase.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } }).setDepth(502),
-    )
-    objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      [t('kinase.intro.whyLabel'), t('kinase.intro.whyBody')],
-      [t('kinase.intro.doLabel'), t('kinase.intro.doBody')],
-      [t('kinase.intro.switchLabel'), t('kinase.intro.switchBody')],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 70, ry - 1, body, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 70 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
     this.proceed = () => {
       this.proceed = undefined
-      objs.forEach((o) => o.destroy())
       this.startPlay()
     }
-    objs.push(
-      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: t('kinase.intro.begin'), color: PAL.scrub, textColor: PAL.ink, onClick: () => this.proceed?.() }).setDepth(503),
+    howToCustom(
+      this,
+      {
+        kicker: t('kinase.intro.tag'),
+        title: t('kinase.intro.title'),
+        accent: PAL.scrub,
+        beginLabel: t('kinase.intro.begin'),
+        rows: [
+          [t('kinase.intro.whyLabel'), t('kinase.intro.whyBody')],
+          [t('kinase.intro.doLabel'), t('kinase.intro.doBody')],
+          [t('kinase.intro.switchLabel'), t('kinase.intro.switchBody')],
+        ],
+      },
+      () => this.proceed?.(),
     )
   }
 
@@ -436,6 +421,18 @@ export default class KinaseRoom extends Phaser.Scene {
     this.spawnKinase('wt')
     this.spawnKinase('wt')
     this.banner(t('kinase.banner.start'), PAL.antigen)
+    const first = this.kinases[0]
+    if (first) {
+      this.dismissCoach = coachCallout(this, {
+        text: 'Step 1: Drag Imatinib (or drag from anywhere) onto this open ATP pocket!',
+        x: FIELD.x + FIELD.w / 2,
+        y: 96,
+        ringX: first.x,
+        ringY: first.y - 4,
+        ringR: 26,
+        accent: PAL.antigen,
+      })
+    }
   }
 
   // ================================================================ main loop
@@ -443,28 +440,32 @@ export default class KinaseRoom extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05)
 
     if (this.playing && !this.done) {
-      this.elapsed += dt
+      const pace = paceScale(this.launch)
+      // Hold clocks calm until the player snaps their very first kinase (non-gamer guided start).
+      if (this.silencedCount > 0) {
+        this.elapsed += dt * pace
 
-      // spawn pressure - ramps a little across the case
-      this.spawnTimer -= dt
-      if (this.spawnTimer <= 0) {
-        this.spawnTimer = Math.max(1.25, 2.2 - this.elapsed * 0.035)
-        const cap = this.resistanceTriggered ? 5 : 3
-        if (this.kinases.filter((k) => !k.silenced).length < cap) this.spawnKinase()
+        // spawn pressure - ramps a little across the case
+        this.spawnTimer -= dt * pace
+        if (this.spawnTimer <= 0) {
+          this.spawnTimer = Math.max(1.25, 2.2 - this.elapsed * 0.035)
+          const cap = this.resistanceTriggered ? 5 : 3
+          if (this.kinases.filter((k) => !k.silenced).length < cap) this.spawnKinase()
+        }
+
+        // charge the open kinases; fire the ones that fill
+        let openCount = 0
+        for (const k of this.kinases) {
+          if (k.silenced) continue
+          openCount++
+          k.charge += k.chargeRate * dt * pace
+          if (k.charge >= 1) this.fire(k)
+        }
+
+        // burden dynamics: open kinases proliferate; an empty field slides toward remission
+        if (openCount === 0) this.burden = Math.max(0, this.burden - REMISSION_RATE * dt)
+        else this.burden = Math.min(BURDEN_MAX, this.burden + PROLIF_PER_OPEN * openCount * dt * pace)
       }
-
-      // charge the open kinases; fire the ones that fill
-      let openCount = 0
-      for (const k of this.kinases) {
-        if (k.silenced) continue
-        openCount++
-        k.charge += k.chargeRate * dt
-        if (k.charge >= 1) this.fire(k)
-      }
-
-      // burden dynamics: open kinases proliferate; an empty field slides toward remission
-      if (openCount === 0) this.burden = Math.max(0, this.burden - REMISSION_RATE * dt)
-      else this.burden = Math.min(BURDEN_MAX, this.burden + PROLIF_PER_OPEN * openCount * dt)
 
       // resistance: once the clone is well controlled (or enough time passes), T315I surfaces
       if (!this.resistanceTriggered && (this.burden <= RES_TRIGGER || this.elapsed >= RES_TIME_FALLBACK)) {
@@ -643,7 +644,7 @@ export default class KinaseRoom extends Phaser.Scene {
       ? t('kinase.lose.whyResist')
       : t('kinase.lose.whyBase')
 
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -108, t('kinase.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
@@ -652,17 +653,18 @@ export default class KinaseRoom extends Phaser.Scene {
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: t('kinase.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 104,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('kinase.exit.lose')),
-    }).setDepth(62)
+      retryLabel: t('kinase.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.burden = 0
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('kinase.exit.lose')),
+    })
   }
 
   // ================================================================ headless test hook

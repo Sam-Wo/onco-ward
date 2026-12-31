@@ -22,7 +22,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { howToCard } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { caseById } from '../data/campaign'
@@ -422,7 +422,7 @@ export default class RadiationRoom extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05)
     if (this.fireCd > 0) this.fireCd -= dt
     if (this.playing && !this.done) {
-      this.breathT += dt
+      this.breathT += dt * paceScale(this.launch)
       const rot = ROT_SPEED * dt
       if (this.keyL.isDown || this.keyA.isDown) this.gantryAngle -= rot
       if (this.keyR.isDown || this.keyD.isDown) this.gantryAngle += rot
@@ -910,7 +910,7 @@ export default class RadiationRoom extends Phaser.Scene {
             ? t('radiation.lose.organ.bowel')
             : t('radiation.lose.organ.skin')
 
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 624, 284, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -106, t('radiation.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
@@ -923,17 +923,17 @@ export default class RadiationRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 132, y: GAME_H / 2 + 106, w: 214, h: 46, label: t('radiation.lose.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 132,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 106,
-      w: 214,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('radiation.flashLose')),
-    }).setDepth(62)
+      retryLabel: t('radiation.lose.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('radiation.flashLose')),
+    })
   }
 
   // ---- fx helpers ----

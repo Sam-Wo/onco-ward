@@ -21,7 +21,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { howToCard } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { t, type I18nKey } from '../i18n'
@@ -1134,7 +1134,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     if (this.phase === 'ligate') r += openFeeders * FEEDER_OOZE
     else if (this.phase === 'dissect' || this.phase === 'excise' || this.phase === 'inspect') r += openFeeders * FEEDER_DISSECT
     if (this.phase === 'hemostasis' || this.phase === 'close') r += this.bleeders.filter((b) => !b.done).length * BLEEDER_RATE
-    return r
+    return r * paceScale(this.launch)
   }
 
   private updateMeters(): void {
@@ -1444,7 +1444,7 @@ export default class SurgeryRoom extends Phaser.Scene {
     this.playing = false
     this.phase = 'ending'
     this.outcome = reason
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 604, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -114, t('surgery.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
@@ -1461,17 +1461,17 @@ export default class SurgeryRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 116, w: 210, h: 46, label: t('surgery.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 116,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('surgery.exit.lose')),
-    }).setDepth(62)
+      retryLabel: t('surgery.btn.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('surgery.exit.lose')),
+    })
   }
 
   // ---- intro ----

@@ -27,7 +27,7 @@ export const en = {
   'intro.newGame': 'New Game',
   'intro.confirmWipe': 'Confirm - wipe save?',
   'intro.start': '▶ Start',
-  'intro.controls': 'WASD / arrows to move  ·  E to interact  ·  a single-player oncology ward',
+  'intro.controls': 'Click anywhere (or WASD / arrows + E)  ·  a single-player oncology ward',
   'intro.credit': 'made by PFR  ·  {version}',
 
   // How-to-play card (shown before each minigame). Per room: title + why (mechanism) / do (action)
@@ -42,7 +42,7 @@ export const en = {
 
   'howto.mab.title': 'HER2+ Breast - Trastuzumab (ADCC)',
   'howto.mab.why': 'Trastuzumab is an antibody that flags HER2 receptors so NK immune cells destroy the tumor cell.',
-  'howto.mab.action': 'Move the antibody - drag it with the mouse, or fly it with the arrow keys - and dock onto each HER2 receptor.',
+  'howto.mab.action': 'Drag an antibody onto each glowing cyan HER2 receptor (or click the receptor directly).',
   'howto.mab.actionTouch': 'Drag the antibody onto each HER2 receptor to dock it.',
   'howto.mab.goal': 'Coat the receptors to bring in the immune kill.',
 
@@ -63,7 +63,7 @@ export const en = {
 
   'howto.checkpoint.title': 'Melanoma - Checkpoint inhibitor',
   'howto.checkpoint.why': 'Checkpoint inhibitors release the brakes on T-cells so they attack the tumor.',
-  'howto.checkpoint.action': 'Slash the PD-1 / CTLA-4 brakes to free the T-cells, then drop chemokines to herd the swarm onto the tumor.',
+  'howto.checkpoint.action': 'Drag across (or click) the PD-1 / CTLA-4 brake lines to free T-cells, then click a tumor (or use the Chemokine Brush) to call the swarm.',
   'howto.checkpoint.goal': 'Clear every metastatic site before immune side-effects pile up.',
 
   'howto.cart.title': 'B-ALL - CAR-T cells',
@@ -98,7 +98,7 @@ export const en = {
 
   'howto.sepsis.title': 'Febrile neutropenia - a golden-hour emergency',
   'howto.sepsis.why': 'After chemo the patient has almost no neutrophils, so an infection can race to septic shock. Empiric antibiotics within the hour are the one action that changes survival.',
-  'howto.sepsis.action': 'Walk to a station, hold E to act. RECOGNISE first: draw cultures + lactate to gauge the shock, which unlocks the bundle. Then GIVE it: oxygen, antibiotics, fluids, and pressors if fluids will not hold the pressure.',
+  'howto.sepsis.action': 'Click any station to rush over and work it (or walk with WASD + hold E). RECOGNISE first: draw cultures + lactate, then GIVE oxygen, antibiotics, fluids, and pressors if needed.',
   'howto.sepsis.goal': 'Antibiotics FAST - the infection worsens every minute - then keep every vital steady while they take hold. It is the real Sepsis Six: take bloods, then give the bundle.',
 
   // B-ALL two-act bridge (RelapseRoom): CAR-T Act 1 → CD19+ relapse → switch decision → BiTE Act 2.
@@ -196,7 +196,7 @@ export const en = {
   // first playthrough; returning sessions keep the old walk-in narration).
   'story.day1.l1': 'Morning, doctor. Good ride in? I’m Bea, the charge nurse. I’ll be your compass on the ward today.',
   'story.day1.l2': 'Three fresh on the board this morning. Read each one, match the treatment to the biology, and keep an eye on the ones that come back. More names come up over the next few days. Off you go. I’ll be right here.',
-  'story.day1.controls': 'And since it’s your first day here - the arrow keys or WASD walk you around, and E talks to someone or opens the door in front of you. You’ll have it in no time.',
+  'story.day1.controls': 'And since it’s your first day here - just click any door, bed, or person to walk right over (or use WASD / arrows and E). Follow the golden marker if you ever lose your bearings.',
   'story.day1.idle': '“Board’s ready when you are, doctor. Just holler if you need anything.”',
   'story.day1.back': 'Morning again, doctor. The board’s much as you left it. Go on through, the ward’s waiting.',
 
@@ -494,7 +494,7 @@ export const en = {
   'sepsis.pEdema': 'lungs wetting up  ·  ease off the fluids, start pressors',
   'sepsis.pLac': 'Lac {v}',
   // frantic-bedside interaction hints
-  'sepsis.moveHint': 'Move to a station and work it',
+  'sepsis.moveHint': 'Click any station to rush over and work it (or use WASD + E)',
   'sepsis.actHint': '{verb}  ·  {item}',
   'sepsis.verbTap': 'E to step up',
   'sepsis.verbHold': 'hold E to draw',

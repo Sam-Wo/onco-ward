@@ -1,6 +1,9 @@
 node_modules
 dist
+dist-live-backup
+dist-dev
 dist-ssr
+tools/_art_backup
 .env
 *.local
 .DS_Store

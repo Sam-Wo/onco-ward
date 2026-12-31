@@ -17,9 +17,11 @@ import { dirname, resolve } from 'node:path'
 const ROOT = resolve(import.meta.dirname, '..')
 try { process.loadEnvFile(resolve(ROOT, '.env')) } catch {}
 
-const args = { only: null, force: process.argv.includes('--force'), list: process.argv.includes('--list'), fast: process.argv.includes('--fast') }
+const args = { only: null, force: process.argv.includes('--force'), list: process.argv.includes('--list'), fast: process.argv.includes('--fast'), outdir: null }
 const onlyIdx = process.argv.indexOf('--only')
 if (onlyIdx >= 0) args.only = process.argv[onlyIdx + 1].split(',').map((s) => s.trim())
+const outIdx = process.argv.indexOf('--outdir') // write here instead of overwriting the live bg (keeps a separate candidate set)
+if (outIdx >= 0) args.outdir = process.argv[outIdx + 1]
 
 // The STYLE PILLAR. A warm, human hospital (our own flavour — livelier than weathering's hushed
 // palette) rendered as cozy hand-painted pixel art. Locking the palette + light + shapes is what
@@ -36,10 +38,12 @@ const PREFIX =
 // A WIDE, pulled-back top-down 3/4 so the whole room fits with generous walkable floor in the
 // lower-middle. Furniture stays along the walls, nothing cropped at the borders.
 const HINT =
-  '. Seen from a WIDE pulled-back top-down three-quarter view from a distance so the WHOLE room fits ' +
-  'in frame with generous empty floor across the lower-middle to walk on; furniture kept along the ' +
-  'walls and well away from the edges; nothing cropped at the borders; full-bleed interior, no people, ' +
-  'wide 16:9.'
+  '. Seen from a WIDE, high, pulled-back top-down three-quarter view from FAR AWAY, so the room reads as ' +
+  'LARGE and SPACIOUS and the furniture appears SMALL, modest and low, kept along the walls with a big ' +
+  'expanse of open floor across the lower-middle to walk on; scaled so a standing adult would look small ' +
+  'in the space (only about a fifth of the room height) - a roomy scene, NOT a close-up of big furniture; ' +
+  'nothing cropped at the borders; full-bleed interior, completely empty with NO people or human figures ' +
+  'anywhere, wide 16:9.'
 
 // The story cold-open is an EXTERIOR (every other bg is an interior), so it needs its own framing hint
 // — a low street-level establishing shot rather than the top-down room view — and gets a cyclist in the
@@ -232,14 +236,14 @@ if (args.list) { for (const a of list) console.log(`  ${a.key.padEnd(18)} -> ${a
 
 let ok = 0, skipped = 0, failed = 0
 for (const a of list) {
-  const out = resolve(ROOT, a.path)
+  const out = args.outdir ? resolve(ROOT, args.outdir, a.key + '.png') : resolve(ROOT, a.path)
   if (!args.force && (await exists(out))) { console.log(`· skip ${a.key}`); skipped++; continue }
   try {
     process.stdout.write(`… imagen ${a.key} `)
     const png = await imagen(PREFIX + a.prompt + (a.hint ?? HINT))
     await mkdir(dirname(out), { recursive: true })
     await writeFile(out, png)
-    console.log(`✓ (${(png.length / 1024).toFixed(0)} KB) ${a.path}`)
+    console.log(`✓ (${(png.length / 1024).toFixed(0)} KB) ${args.outdir ? out : a.path}`)
     ok++
   } catch (e) { console.log(`✗ ${e.message}`); failed++ }
 }

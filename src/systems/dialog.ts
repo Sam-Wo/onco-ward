@@ -4,7 +4,7 @@
 // optional character portrait sits at the left (per-line, or a default for the whole run). It draws
 // on a high depth so it overlays whatever scene launched it, and cleans up all its own input hooks.
 import Phaser from 'phaser'
-import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
+import { PAL, WARM, css, FONT, GAME_W, GAME_H } from '../config'
 import { Audio } from './audio'
 import { isTouch } from '../ui/touch'
 import { t } from '../i18n'
@@ -90,41 +90,41 @@ export class Dialog {
 
   private build(): void {
     const s = this.scene
-    const scrim = s.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.5).setOrigin(0).setDepth(DEPTH).setInteractive()
+    const scrim = s.add.rectangle(0, 0, GAME_W, GAME_H, WARM.ink, 0.42).setOrigin(0).setDepth(DEPTH).setInteractive()
     const box = s.add
-      .rectangle(CX, TOP + BOX_H / 2, BOX_W, BOX_H, PAL.panel, 0.98)
-      .setStrokeStyle(2, PAL.scrub)
+      .rectangle(CX, TOP + BOX_H / 2, BOX_W, BOX_H, WARM.panel, 0.98)
+      .setStrokeStyle(2, WARM.brass)
       .setDepth(DEPTH + 1)
-    const rail = s.add.rectangle(CX, TOP + 3, BOX_W, 3, PAL.scrub, 0.9).setDepth(DEPTH + 2)
+    const rail = s.add.rectangle(CX, TOP + 3, BOX_W - 4, 3, WARM.gold, 0.85).setDepth(DEPTH + 2)
 
     // portrait (hidden until a line supplies one) - a framed bust on the left
     this.portraitFrame = s.add
-      .rectangle(PORT_CX, PORT_CY, 86, 96, PAL.ink, 0.6)
-      .setStrokeStyle(2, PAL.scrub, 0.8)
+      .rectangle(PORT_CX, PORT_CY, 86, 96, WARM.ink, 0.72)
+      .setStrokeStyle(2, WARM.brass, 0.85)
       .setDepth(DEPTH + 2)
       .setVisible(false)
     this.portraitImg = s.add.image(PORT_CX, PORT_CY, '__DEFAULT').setDepth(DEPTH + 3).setVisible(false)
 
     this.nameObj = s.add
-      .text(TEXT_X_BARE, TOP + 16, '', { fontFamily: FONT, fontSize: '14px', color: css(PAL.antigen) })
+      .text(TEXT_X_BARE, TOP + 16, '', { fontFamily: FONT, fontSize: '14px', color: css(WARM.gold), fontStyle: 'bold' })
       .setDepth(DEPTH + 2)
     this.textObj = s.add
       .text(TEXT_X_BARE, TOP + 42, '', {
         fontFamily: FONT,
         fontSize: '17px',
-        color: css(PAL.cream),
+        color: css(WARM.cream),
         wordWrap: { width: WRAP_BARE },
         lineSpacing: 6,
       })
       .setDepth(DEPTH + 2)
     this.cont = s.add
-      .text(BOX_R - 30, TOP + BOX_H - 18, '▸', { fontFamily: FONT, fontSize: '18px', color: css(PAL.scrub) })
+      .text(BOX_R - 30, TOP + BOX_H - 18, '▸', { fontFamily: FONT, fontSize: '18px', color: css(WARM.gold) })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH + 2)
       .setVisible(false)
     s.tweens.add({ targets: this.cont, alpha: { from: 1, to: 0.25 }, duration: 620, yoyo: true, repeat: -1 })
     const hint = s.add
-      .text(BOX_R - 30, TOP + 15, isTouch() ? t('touch.dialogHint') : 'space · click', { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+      .text(BOX_R - 30, TOP + 15, isTouch() ? t('touch.dialogHint') : 'space · click', { fontFamily: FONT, fontSize: '10px', color: css(WARM.muted) })
       .setOrigin(1, 0)
       .setDepth(DEPTH + 2)
 

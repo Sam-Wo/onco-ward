@@ -61,12 +61,14 @@ export const CAMPAIGN: CaseDef[] = [
     n: 3,
     title: 'Melanoma',
     patient: 'Sofia L.',
-    modality: 'Checkpoint inhibitor',
-    blurb: 'Cut the immune brakes and let the T-cell swarm clean up - pace the irAE risk; MHC-I-loss clones hide.',
+    modality: 'Checkpoint → mRNA Vaccine',
+    blurb: 'Cut the immune brakes first; when unrecognized subclones persist, encode her tumor neoantigens into a personalized mRNA vaccine.',
     entryScene: 'CheckpointRoom',
     color: 0x8bb6dd,
     ready: true,
     admitDay: 2,
+    resistanceDay: 3, // surviving unrecognized subclones surface on ctDNA -> personalized mRNA neoantigen vaccine + anti-PD-1
+    act1Key: 'checkpoint',
   },
   {
     id: 'crc_hcc',

@@ -20,7 +20,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { howToCard } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { t, type I18nKey } from '../i18n'
@@ -342,11 +342,12 @@ export default class RltRoom extends Phaser.Scene {
 
   // tumor progression within a cycle: the cluster creeps toward the line and buds new clones
   private stepPressure(dt: number): void {
-    this.elapsed += dt
-    this.descentSpeed = Math.min(DESCENT_MAX, this.spec.descentBase + this.spec.descentAccel * this.elapsed)
+    const pace = paceScale(this.launch)
+    this.elapsed += dt * pace
+    this.descentSpeed = Math.min(DESCENT_MAX, (this.spec.descentBase + this.spec.descentAccel * this.elapsed) * pace)
     this.descentY += this.descentSpeed * dt
 
-    this.budTimer -= dt
+    this.budTimer -= dt * pace
     const live = this.liveCount()
     if (this.budTimer <= 0 && live > 0) {
       this.budTimer = this.spec.budInterval
@@ -782,7 +783,7 @@ export default class RltRoom extends Phaser.Scene {
     this.outcome = reason
     const renal = reason === 'renal'
     const cycle = this.waveIdx + 1
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(50).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(50).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(51)
     const bg = this.add.rectangle(0, 0, 604, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
@@ -797,17 +798,18 @@ export default class RltRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: t('rlt.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(52)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 108,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, renal ? t('rlt.leave.renal') : t('rlt.leave.progression', { cycle })),
-    }).setDepth(52)
+      depth: 52,
+      retryLabel: t('rlt.btn.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, renal ? t('rlt.leave.renal') : t('rlt.leave.progression', { cycle })),
+    })
   }
 
   // ---- intro ----

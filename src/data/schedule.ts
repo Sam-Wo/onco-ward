@@ -31,9 +31,17 @@ export function caseState(id: string): CaseState {
   const act1Done = def.act1Key ? p.roomsCleared.includes(def.act1Key) : false
   if (!act1Done) return 'act1'
   if (day < def.resistanceDay) return 'pending'
-  // The relapse waits not only for the day, but for that day's fresh cases to be cleared first, so it
-  // re-presents amid the new work rather than the moment the day turns over.
-  if (def.resistanceAfter && !def.resistanceAfter.every((id) => State.case(id).complete)) return 'pending'
+  // The relapse waits not only for the day, but for that day's fresh cases (their Act 1 or completion)
+  // to be cleared first, so it re-presents amid the new work rather than the moment the day turns over.
+  if (
+    def.resistanceAfter &&
+    !def.resistanceAfter.every((depId) => {
+      const dep = caseById(depId)
+      const dp = State.case(depId)
+      return dp.complete || Boolean(dep?.act1Key && dp.roomsCleared.includes(dep.act1Key))
+    })
+  )
+    return 'pending'
   return 'act2'
 }
 

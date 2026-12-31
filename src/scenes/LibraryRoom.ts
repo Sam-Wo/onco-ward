@@ -119,6 +119,21 @@ const CARDS: Card[] = [
       'When it does work, though, the response can be remarkably durable - a long tail of patients in lasting remission.',
   },
   {
+    id: 'mrna_vaccine',
+    title: 'Personalized mRNA cancer vaccines',
+    subtitle: 'Training new T-cell clones on tumor neoantigens',
+    body:
+      'Checkpoint inhibitors only release the brakes on T-cells that already recognize the tumor; when a subclone ' +
+      'lacks pre-existing T-cell recognition, unbraking alone leaves it untouched. An individualized neoantigen ' +
+      'therapy (such as mRNA-4157 / V940) sequences the patient’s tumor DNA and RNA against normal blood to ' +
+      'identify somatic, tumor-only mutant peptides (neoantigens) predicted to bind the patient’s own HLA grooves. ' +
+      'Up to dozens of chosen neoepitopes are encoded onto a single mRNA strand packaged in lipid nanoparticles ' +
+      '(LNPs). Taken up by dendritic cells in draining lymph nodes, the mRNA is translated and presented on MHC ' +
+      'class I and II to prime a fresh, polyclonal T-cell repertoire covering multiple tumor clones at once - ' +
+      'paired with anti-PD-1 blockade so adaptive PD-L1 expression at the tumor bed cannot re-brake the newly ' +
+      'trained T-cells.',
+  },
+  {
     id: 'chemo',
     title: 'Cytotoxic chemotherapy',
     subtitle: 'Hitting cells while they divide',
@@ -237,6 +252,7 @@ const ACCENT: Record<string, number> = {
   adc_bystander: PAL.antibody,
   car_t: PAL.scrub,
   checkpoint: PAL.antigen,
+  mrna_vaccine: PAL.good,
   chemo: PAL.decoyA,
   rlt: PAL.decoyB,
   surgery: PAL.good,
@@ -257,6 +273,7 @@ const CARD_CASE: Record<string, string> = {
   her2_amp: 'her2_breast',
   car_t: 'bcell_all',
   checkpoint: 'melanoma_checkpoint',
+  mrna_vaccine: 'melanoma_checkpoint',
   braf_v600e: 'melanoma_checkpoint',
   chemo: 'crc_hcc',
   kras_mut: 'crc_hcc',
@@ -355,6 +372,7 @@ const SIMS: Sim[] = [
   { id: 'cart', scene: 'CarTRoom', case: 'bcell_all', title: 'CAR-T therapy', sub: 'Living drug vs. CRS', accent: PAL.scrub },
   { id: 'bite', scene: 'BiteRoom', case: 'bcell_all', title: 'Bispecific engager (BiTE)', sub: 'Bridge T-cell to blast', accent: PAL.nk },
   { id: 'checkpoint', scene: 'CheckpointRoom', case: 'melanoma_checkpoint', title: 'Checkpoint inhibitor', sub: 'Release the T-cell brakes', accent: PAL.antigen },
+  { id: 'vaccine', scene: 'VaccineRoom', case: 'melanoma_checkpoint', title: 'Personalized mRNA vaccine', sub: 'Encode neoantigens & prime DCs', accent: PAL.good },
   { id: 'chemo', scene: 'ChemoRoom', case: 'crc_hcc', title: 'Cytotoxic chemotherapy', sub: 'Strike in S-phase', accent: PAL.decoyA },
   { id: 'rlt', scene: 'RltRoom', case: 'nen_sstr', title: 'Radioligand therapy', sub: 'Aim, dose, spare kidneys', accent: PAL.decoyB },
   { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },

@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { PAL, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
+import { PAL, WARM, css, FONT, GAME_W, GAME_H, VERSION } from '../config'
 import { State } from '../state/GameState'
 import { CASE1_ID } from '../data/case1'
 import { CAMPAIGN, caseById } from '../data/campaign'
@@ -62,7 +62,9 @@ const DOOR_META: Record<DoorType, { name: string; color: number; caseId?: string
 
 interface SceneCfg {
   bg: string
+  fallbackBg?: string
   floor: { x: number; y: number; w: number; h: number }
+  obstacles?: [number, number, number, number][] // static furniture colliders [cx, cy, w, h] in feet-space
   stations: { type: StationType; x: number; y: number }[]
 }
 
@@ -90,7 +92,7 @@ const RESEARCH_GATE: Record<string, { card: string; topic: string; line: string 
 // so a shared SCALE factor would make them different heights; scale each sprite by CHAR_H / its own
 // texture height instead. The doctor's LIVE scale is this.playerScale (computed from its sprite height
 // in spawnPlayer, so any art size works); PLAYER_SCALE is only the initial default.
-const CHAR_H = 130 // on-screen character height; a compromise on the current backgrounds (150 read too big, 120 too small)
+const CHAR_H = 118 // slightly pulled-back character height so rooms feel roomier and cosier
 const PLAYER_SCALE = CHAR_H / 48
 // Scripted-cutscene walk pace (px/sec). Deliberately a slow, unhurried stroll - well under the player's
 // own 180 px/s run - so characters walk ONTO a scene rather than sprint. walkSprite derives its tween
@@ -107,6 +109,11 @@ const DIR_IDLE: Record<Facing, number> = { down: 1, left: 5, right: 9, up: 13 }
 const LOBBY: SceneCfg = {
   bg: 'bg_lobby',
   floor: { x: 70, y: 300, w: 820, h: 178 },
+  obstacles: [
+    [575, 305, 330, 74], // curved reception desk
+    [112, 412, 74, 130], // left waiting chairs
+    [880, 412, 64, 130], // right waiting chairs
+  ],
   stations: [
     { type: 'C', x: 250, y: 322 }, // in front of the painted sliding doors (top-left)
     { type: 'N', x: 700, y: 372 }, // the charge nurse, on the open floor by reception
@@ -118,6 +125,10 @@ const LOBBY: SceneCfg = {
 const CORRIDOR: SceneCfg = {
   bg: 'bg_corridor',
   floor: { x: 30, y: 272, w: 900, h: 206 },
+  obstacles: [
+    [430, 488, 54, 28], // foreground potted plants
+    [922, 466, 76, 68], // bottom-right counter corner
+  ],
   stations: [
     { type: 'T', x: 324, y: 292 },
     { type: 'L', x: 515, y: 292 },
@@ -129,22 +140,25 @@ const CORRIDOR: SceneCfg = {
   ],
 }
 
-// Diagnostics lab (off the LEFT of the corridor): two analyser pads on painted equipment - the flow
-// cytometer (FACS) and the PCR thermocycler - plus a pad back to the corridor.
+// Diagnostics lab (off the LEFT of the corridor): three analyser pads on painted equipment + back to corridor.
 const LAB: SceneCfg = {
   bg: 'bg_lab',
   floor: { x: 40, y: 300, w: 880, h: 180 },
+  obstacles: [
+    [64, 412, 84, 136], // left wall bench & centrifuge cart
+    [894, 424, 88, 124], // right wall desk & plant
+  ],
   stations: [
     { type: 'Q', x: 250, y: 316 }, // PCR thermocycler (left bench)
     { type: 'I', x: 448, y: 316 }, // HER2 IHC scope (centre bench, by the microscopes)
     { type: 'F', x: 650, y: 316 }, // flow cytometer (right bench, by the scatter-plot screen)
-    { type: 'B', x: 140, y: 462 }, // ← Corridor (bottom-left open floor, clear of the left-wall equipment)
+    { type: 'B', x: 148, y: 462 }, // ← Corridor (bottom-left open floor, clear of the left-wall equipment)
     { type: '@', x: 470, y: 452 },
   ],
 }
 
-// Patient wing, split so every case lines up one-per-door (bg_wardhall reliably paints 4 doors).
-// Wing A = beds 1–4, Wing B = beds 5–8. Each has "← Corridor"; A has "Beds 5–8 →", B has "← Beds 1–4".
+// Patient wing, split so every case lines up one-per-door.
+// Wing A = beds 1–4, Wing B = beds 5–8 (uses its own distinct sunlit wing background when present).
 const WARD_A: SceneCfg = {
   bg: 'bg_wardhall',
   floor: { x: 30, y: 262, w: 900, h: 216 },
@@ -161,7 +175,8 @@ const WARD_A: SceneCfg = {
   ],
 }
 const WARD_B: SceneCfg = {
-  bg: 'bg_wardhall',
+  bg: 'bg_wardhall_b',
+  fallbackBg: 'bg_wardhall',
   floor: { x: 30, y: 262, w: 900, h: 216 },
   stations: [
     { type: '5', x: 150, y: 288 },
@@ -178,6 +193,7 @@ const WARD_B: SceneCfg = {
 export default class Hub extends Phaser.Scene {
   private mode: Mode = 'corridor'
   private player!: Phaser.Physics.Arcade.Sprite
+  private playerShadow!: Phaser.GameObjects.Ellipse
   private playerScale = PLAYER_SCALE // the doctor's live on-screen scale; set from the sprite height in spawnPlayer
   private doors: Door[] = []
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
@@ -186,10 +202,12 @@ export default class Hub extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Container
   private promptLabel!: Phaser.GameObjects.Text
   private objective!: Phaser.GameObjects.Text
+  private guideBeacon?: Phaser.GameObjects.Container
   private activeDoor: Door | null = null
-  private npc?: { x: number; y: number; name: string }
+  private npc?: { x: number; y: number; name: string; spriteKey: string }
   private npcImg?: Phaser.GameObjects.Image // the roaming NPC's sprite (hidden while Bea does her day-1 walk-over)
-  private npcDeco: Phaser.GameObjects.Components.Visible[] = [] // its nameplate + label, hidden alongside it
+  private npcDeco: Phaser.GameObjects.Components.Visible[] = [] // its shadow + nameplate + label, hidden alongside it
+  private stepSfxT = 0 // cadence timer for soft footstep taps
   private newGameBtn!: Button
   private muteBtn!: Button // music toggle
   private sfxBtn!: Button // SFX toggle (music + SFX mute independently)
@@ -723,15 +741,25 @@ export default class Hub extends Phaser.Scene {
   }
 
   private buildWorld(cfg: SceneCfg): void {
-    // Reset the roaming-colleague state each map load. The Hub scene instance is REUSED across map changes,
-    // so a map with no 'N' station (the Diagnostics Lab) would otherwise inherit the previous map's Okafor
-    // interaction zone - an invisible "Press E - speak to Dr. Okafor" trigger with no sprite on screen. It's
-    // re-set below only if this map actually places a colleague.
+    // Reset roaming-colleague and player refs each map load (the Hub scene instance is reused across modes,
+    // and 'lab' is now a diegetic point-and-click room like LibraryRoom with no walking character sprite).
     this.npc = undefined
     this.npcImg = undefined
     this.npcDeco = []
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
-    this.add.image(0, 0, cfg.bg).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
+    this.player = undefined as unknown as Phaser.Physics.Arcade.Sprite
+    this.playerShadow = undefined as unknown as Phaser.GameObjects.Ellipse
+    this.stepSfxT = 0
+    this.add.rectangle(0, 0, GAME_W, GAME_H, WARM.ink).setOrigin(0)
+    const bgKey = this.textures.exists(cfg.bg) ? cfg.bg : (cfg.fallbackBg ?? cfg.bg)
+    this.add.image(0, 0, bgKey).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
+    this.buildAtmosphere()
+
+    if (this.mode === 'lab') {
+      this.registry.remove('hubReturnDoor')
+      this.buildLabStations()
+      return
+    }
+
     this.physics.world.setBounds(cfg.floor.x, cfg.floor.y, cfg.floor.w, cfg.floor.h)
 
     // Spawn where the player came FROM - the door/bed they last used (set in enter()) - falling back to
@@ -748,16 +776,26 @@ export default class Hub extends Phaser.Scene {
       } else if (s.type === 'N') {
         // The roaming colleague: the charge nurse (Nurse Bea) in the lobby, Dr. Okafor on the wards.
         const who = this.mode === 'lobby' ? { sprite: 'npc_nurse', name: t('story.nurse') } : { sprite: 'npc_onc', name: 'Dr. Okafor' }
-        this.npc = { x: s.x, y: s.y, name: who.name }
-        const npcIdle = this.textures.exists(who.sprite + '_dir') ? DIR_IDLE.down : 0 // legs-together standing pose
-        const npcImg = this.add.image(s.x, s.y - 10, this.bestTex(who.sprite), npcIdle).setDepth(8)
-        npcImg.setScale(CHAR_H / npcImg.height) // same on-screen height as the doctor (source art sizes differ)
+        this.npc = { x: s.x, y: s.y, name: who.name, spriteKey: who.sprite }
+        const npcShadow = this.add.ellipse(s.x, s.y + 40, 42, 13, WARM.shadow, 0.28).setDepth(7)
+        const npcIdle = this.textures.exists(who.sprite + '_dir') ? DIR_IDLE.down : 0
+        // Bottom-origin compensated for the 12px transparent margin under feet (y=116 in 128px cell) so shoes rest squarely on npcShadow.
+        const npcImg = this.add.image(s.x, s.y + 50, this.bestTex(who.sprite), npcIdle).setOrigin(0.5, 1).setDepth(8)
+        const nScale = CHAR_H / npcImg.height
+        npcImg.setScale(nScale)
+        this.tweens.add({
+          targets: npcImg,
+          scaleY: { from: nScale, to: nScale * 1.015 },
+          duration: 2300,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.inOut',
+        })
         this.npcImg = npcImg
-        // Nameplate sits clear ABOVE the head (characters are CHAR_H ~120px tall, so the top is ~s.y-70).
-        const plateY = s.y - Math.round(CHAR_H * 0.62) // clear ABOVE the head, scales with CHAR_H
-        const npcPlate = this.add.rectangle(s.x, plateY, who.name.length * 6 + 14, 14, PAL.ink, 0.82).setStrokeStyle(1, PAL.line).setDepth(9)
-        const npcLabel = label(this, s.x, plateY, who.name, 10, PAL.muted).setDepth(9)
-        this.npcDeco = [npcPlate, npcLabel]
+        const plateY = s.y - Math.round(CHAR_H * 0.62)
+        const npcPlate = this.add.rectangle(s.x, plateY, who.name.length * 6.4 + 16, 16, WARM.panel, 0.92).setStrokeStyle(1, WARM.brass, 0.85).setDepth(9)
+        const npcLabel = label(this, s.x, plateY, who.name, 10, WARM.cream).setDepth(9)
+        this.npcDeco = [npcShadow, npcPlate, npcLabel]
       } else {
         this.makeStation(s.type, s.x, s.y)
       }
@@ -765,12 +803,211 @@ export default class Hub extends Phaser.Scene {
 
     if (spawn) {
       this.spawnPlayer(spawn.x, spawn.y)
+      if (cfg.obstacles) this.buildObstacles(cfg.obstacles)
       // A short "stepping back onto the floor" settle when arriving at a return door (not the pad).
       if (retStation && !this.entering) {
         const fy = this.player.y
         this.player.y = fy - 20
         this.tweens.add({ targets: this.player, y: fy, duration: 320, ease: 'Sine.out' })
       }
+    }
+  }
+
+  // Warm ambient lighting + drifting sunbeam dust motes so rooms breathe instead of feeling like static JPEGs.
+  private buildAtmosphere(): void {
+    const g = this.add.graphics().setDepth(2)
+    if (this.mode === 'lab') {
+      // Gently clinical mint-daylight sheen + subtle pulsing analyser screen glow.
+      g.fillStyle(0xb6f2e6, 0.035).fillRect(0, 0, GAME_W, GAME_H - 60)
+      const screenGlow = this.add.ellipse(664, 214, 96, 62, PAL.antigen, 0.09).setDepth(2)
+      this.tweens.add({ targets: screenGlow, alpha: { from: 0.05, to: 0.14 }, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+      return
+    }
+    // Warm sunlight wash + soft golden shafts slanting in from the upper-left windows.
+    const tint = this.mode === 'wardB' ? 0xffcf8b : 0xffe8be
+    const washA = this.mode === 'wardB' ? 0.065 : 0.038
+    g.fillStyle(tint, washA).fillRect(0, 0, GAME_W, GAME_H - 60)
+    const shafts: [number, number][] =
+      this.mode === 'wardB'
+        ? [[80, 170], [380, 150], [690, 160]]
+        : [[40, 180], [340, 140]]
+    for (const [sx, sw] of shafts) {
+      g.fillStyle(0xfff1cc, this.mode === 'wardB' ? 0.055 : 0.042)
+      g.beginPath()
+      g.moveTo(sx, 0)
+      g.lineTo(sx + sw, 0)
+      g.lineTo(sx + sw + 130, GAME_H - 60)
+      g.lineTo(sx + 130, GAME_H - 60)
+      g.closePath()
+      g.fillPath()
+    }
+    // Soft warm dust motes drifting lazily through the sunbeams.
+    for (let i = 0; i < 16; i++) {
+      const mx = Phaser.Math.Between(40, GAME_W - 40)
+      const my = Phaser.Math.Between(70, GAME_H - 110)
+      const mote = this.add.circle(mx, my, Phaser.Math.FloatBetween(1.1, 2.2), 0xfff3d1, Phaser.Math.FloatBetween(0.16, 0.38)).setDepth(12)
+      this.tweens.add({
+        targets: mote,
+        x: mx + Phaser.Math.Between(-28, 34),
+        y: my + Phaser.Math.Between(-22, 18),
+        alpha: { from: mote.alpha, to: Phaser.Math.FloatBetween(0.06, 0.42) },
+        duration: Phaser.Math.Between(4200, 7600),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.inOut',
+      })
+    }
+  }
+
+  // Diegetic point-and-click station layout for the Diagnostics Lab (matching LibraryRoom, TumorBoard,
+  // and PharmacyRoom so bg_lab's close-up interior scale works naturally without a miniature walking sprite).
+  private buildLabStations(): void {
+    const hx = 508
+    const strip = this.add.rectangle(hx, 34, 512, 46, WARM.ink, 0.86).setStrokeStyle(1, WARM.brass, 0.65).setDepth(4)
+    label(this, hx, 25, 'Diagnostics Lab', 20, WARM.cream).setDepth(5)
+    label(this, hx, 46, 'Click an analyser bench to run a queued specimen — or practice a completed assay', 10.5, WARM.muted).setDepth(5)
+    void strip
+
+    const benches: {
+      type: DoorType
+      caseId: string
+      emoji: string
+      title: string
+      standby: string
+      accent: number
+      zx: number
+      zy: number
+      zw: number
+      zh: number
+      px: number
+      py: number
+    }[] = [
+      {
+        type: 'Q',
+        caseId: 'cml_tki',
+        emoji: '🧬',
+        title: 'PCR Thermocycler · BCR-ABL',
+        standby: 'Standby · awaiting CML blood sample',
+        accent: PAL.antigen,
+        zx: 330,
+        zy: 218,
+        zw: 204,
+        zh: 132,
+        px: 304,
+        py: 366,
+      },
+      {
+        type: 'I',
+        caseId: 'her2_breast',
+        emoji: '🔬',
+        title: 'HER2 IHC Scope',
+        standby: 'Standby · awaiting biopsy slide',
+        accent: PAL.antibody,
+        zx: 546,
+        zy: 218,
+        zw: 192,
+        zh: 132,
+        px: 538,
+        py: 366,
+      },
+      {
+        type: 'F',
+        caseId: 'bcell_all',
+        emoji: '📊',
+        title: 'Flow Cytometer · CD19',
+        standby: 'Standby · awaiting marrow aspirate',
+        accent: PAL.scrub,
+        zx: 744,
+        zy: 218,
+        zw: 136,
+        zh: 132,
+        px: 760,
+        py: 366,
+      },
+    ]
+
+    for (const b of benches) {
+      const lab = LAB_FOR[b.caseId]
+      const c = State.case(b.caseId)
+      const patient = caseById(b.caseId)?.patient ?? 'patient'
+      const cleared = c.complete || c.roomsCleared.includes(lab.token)
+      const queued = !cleared && caseState(b.caseId) === 'act1'
+
+      const sub = queued
+        ? `● Sample ready: ${patient} — click to run`
+        : cleared
+          ? `✓ ${patient} confirmed · Click to practice`
+          : b.standby
+      const subColor = queued ? WARM.gold : cleared ? PAL.good : WARM.muted
+      const borderCol = queued ? WARM.gold : cleared ? PAL.good : WARM.line
+
+      const glow = this.add.rectangle(b.zx, b.zy, b.zw, b.zh, b.accent, queued ? 0.1 : 0).setDepth(4)
+      if (queued) {
+        this.tweens.add({ targets: glow, alpha: { from: 0.06, to: 0.2 }, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+      }
+      const zone = this.add.rectangle(b.zx, b.zy, b.zw, b.zh, b.accent, 0.001).setInteractive({ useHandCursor: true }).setDepth(6)
+
+      const tt = this.add.text(b.px, b.py - 8, `${b.emoji}  ${b.title}`, { fontFamily: FONT, fontSize: '13px', color: css(WARM.cream), fontStyle: 'bold' }).setOrigin(0.5).setDepth(7)
+      const cc = this.add.text(b.px, b.py + 10, sub, { fontFamily: FONT, fontSize: '10.5px', color: css(subColor) }).setOrigin(0.5).setDepth(7)
+      const plateW = Math.max(tt.width, cc.width) + 24
+      const plate = this.add
+        .rectangle(b.px, b.py, plateW, 40, WARM.panel, 0.94)
+        .setStrokeStyle(queued ? 2 : 1.5, borderCol)
+        .setInteractive({ useHandCursor: true })
+        .setDepth(6)
+
+      const hoverOn = (): void => {
+        glow.setFillStyle(b.accent, 0.2)
+        plate.setFillStyle(WARM.panelHi, 0.98).setStrokeStyle(2, queued ? WARM.gold : b.accent)
+      }
+      const hoverOff = (): void => {
+        glow.setFillStyle(b.accent, queued ? 0.12 : 0)
+        plate.setFillStyle(WARM.panel, 0.94).setStrokeStyle(queued ? 2 : 1.5, borderCol)
+      }
+      const open = (): void => {
+        if (this.entering || this.cameras.main.fadeEffect.isRunning) return
+        Audio.sfx('click')
+        this.enterLab(b.caseId)
+      }
+      for (const hit of [zone, plate]) {
+        hit.on('pointerover', hoverOn)
+        hit.on('pointerout', hoverOff)
+        hit.on('pointerdown', open)
+      }
+
+      const sign = this.add.container(b.px, b.py + 22).setDepth(6)
+      this.doors.push({ type: b.type, x: b.px, y: b.py + 22, name: DOOR_META[b.type].name, sign })
+    }
+
+    const backBtn = new Button(this, {
+      x: 118,
+      y: 452,
+      w: 188,
+      h: 38,
+      label: '‹ Back to corridor',
+      color: WARM.panel,
+      hover: WARM.panelHi,
+      textColor: WARM.cream,
+      onClick: () => this.leaveLab(),
+    })
+    backBtn.setDepth(16)
+    const backSign = this.add.container(118, 468).setDepth(6)
+    this.doors.push({ type: 'B', x: 118, y: 468, name: DOOR_META.B.name, sign: backSign })
+  }
+
+  private leaveLab(): void {
+    if (this.entering || this.cameras.main.fadeEffect.isRunning) return
+    this.registry.set('hubReturnDoor', 'M')
+    this.registry.set('hubMode', 'corridor')
+    this.enter('Hub', { mode: 'corridor' })
+  }
+
+  // Static Arcade physics colliders for painted furniture (desk, waiting chairs, benches, plants).
+  private buildObstacles(boxes: [number, number, number, number][]): void {
+    for (const [cx, cy, w, h] of boxes) {
+      const r = this.add.rectangle(cx, cy, w, h).setVisible(false)
+      this.physics.add.existing(r, true)
+      this.physics.add.collider(this.player, r)
     }
   }
 
@@ -804,13 +1041,15 @@ export default class Hub extends Phaser.Scene {
     }
 
     const cont = this.add.container(x, y).setDepth(6)
-    const pad = this.add.ellipse(0, 0, 44, 22, color, 0.22).setStrokeStyle(2, color, 0.85)
-    this.tweens.add({ targets: pad, scaleX: 1.12, scaleY: 1.12, alpha: 0.45, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    // Cozy warm floor light-mat + wooden/parchment door tag (replaces harsh neon sci-fi rings).
+    const matOuter = this.add.ellipse(0, 2, 48, 20, color, dim ? 0.1 : 0.18)
+    const matInner = this.add.ellipse(0, 2, 34, 13, WARM.gold, dim ? 0.08 : 0.2).setStrokeStyle(1.5, color, dim ? 0.45 : 0.78)
+    this.tweens.add({ targets: [matOuter, matInner], scaleX: 1.08, scaleY: 1.08, alpha: '+=0.1', duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
     const nm = st === 'complete' ? `${meta.name} ✓` : `${meta.name}${suffix}`
-    const plateW = nm.length * 6 + 14
-    const plate = this.add.rectangle(0, -26, plateW, 16, PAL.ink, 0.9).setStrokeStyle(1, color)
-    const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10px', color: css(dim ? PAL.muted : PAL.cream) }).setOrigin(0.5)
-    cont.add([pad, plate, txt])
+    const plateW = nm.length * 6.2 + 16
+    const plate = this.add.rectangle(0, -26, plateW, 18, WARM.panel, 0.94).setStrokeStyle(1.5, dim ? WARM.line : color)
+    const txt = this.add.text(0, -26, nm, { fontFamily: FONT, fontSize: '10.5px', color: css(dim ? WARM.muted : WARM.cream) }).setOrigin(0.5)
+    cont.add([matOuter, matInner, plate, txt])
     // Pulsing dots on the Library door. TWO independent signals, shown side by side (not either/or, or
     // the retrospective one masks the prospective one): an accent ◆ = there's a case on the ward you
     // could RESEARCH before treating; a warn ● = a completed case unlocked NEW reading you haven't seen.
@@ -829,47 +1068,48 @@ export default class Hub extends Phaser.Scene {
   }
 
   private spawnPlayer(x: number, y: number): void {
-    // Use the doctor's walk sheet if one is present (frame 0 = idle); else the static sprite. Scale is
-    // derived from the sprite's own height so any art size renders at the shared CHAR_H (matches the NPCs).
-    // Prefer the 4-direction walk sheet (frame 0 = idle facing down); else the old single-facing walk
-    // sheet; else the static sprite. Scale derives from the sprite's own height -> shared CHAR_H.
     const hasDir = this.textures.exists('player_dir')
     const animated = !hasDir && this.anims.exists('player_walk')
     const tex = hasDir ? 'player_dir' : animated ? 'player_walk' : 'player'
+    this.playerShadow = this.add.ellipse(x, y + CHAR_H * 0.4, 42, 13, WARM.shadow, 0.28).setDepth(9)
     this.player = this.physics.add.sprite(x, y, tex, hasDir ? DIR_IDLE.down : 0).setDepth(10)
     this.playerScale = CHAR_H / this.player.height
     this.player.setScale(this.playerScale)
     this.player.setCollideWorldBounds(true)
     this.facing = 'down'
     const body = this.player.body as Phaser.Physics.Arcade.Body
-    // Feet box near the bottom-center, sized in source-frame px per texture: 128px dir frames, 64px _walk
-    // frames, and the 48x56 static each need their own box.
-    if (hasDir) body.setSize(44, 32).setOffset(42, 88)
-    else if (animated) body.setSize(22, 16).setOffset(21, 44)
-    else body.setSize(16, 12).setOffset(16, 42)
+    // Proportional feet collider so 64px and 128px character sheets align identically without magic constants.
+    const fw = this.player.width
+    const fh = this.player.height
+    if (hasDir || animated) {
+      body.setSize(Math.round(fw * 0.34), Math.round(fh * 0.25)).setOffset(Math.round(fw * 0.33), Math.round(fh * 0.69))
+    } else {
+      body.setSize(16, 12).setOffset(16, 42)
+    }
   }
 
   private setupInput(): void {
     this.cursors = this.input.keyboard!.createCursorKeys()
     this.keyWASD = this.input.keyboard!.addKeys('W,A,S,D') as Record<string, Phaser.Input.Keyboard.Key>
     this.keyInteract = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+    this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
+    if (this.mode === 'lab') {
+      this.input.keyboard!.on('keydown-ESC', () => this.leaveLab())
+      return
+    }
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => this.tryInteract())
     this.keyInteract.on('down', () => this.tryInteract())
-
-    this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
-    // Touch: a taller, tappable prompt chip (tapping it = pressing E), plus tap-to-walk on the floor.
-    const bg = this.add.rectangle(0, 0, this.touch ? 210 : 170, this.touch ? 38 : 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
-    this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+    // Clickable on desktop AND touch: warm walnut/brass prompt chip harmonizing with the ward.
+    const bg = this.add.rectangle(0, 0, this.touch ? 214 : 208, this.touch ? 38 : 30, WARM.panel, 0.96).setStrokeStyle(1.5, WARM.gold)
+    this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(WARM.cream) }).setOrigin(0.5)
     this.prompt.add([bg, this.promptLabel])
-    if (this.touch) {
-      bg.setInteractive()
-      // pointerUP, not down: a dialog opened on the down would swallow the same press as its first advance.
-      bg.on('pointerup', () => {
-        if (this.entering || !this.prompt.visible || this.cameras.main.fadeEffect.isRunning) return
-        if (this.promptIsNpc) this.talkToNpc()
-        else this.tryInteract()
-      })
-    }
+    bg.setInteractive({ useHandCursor: true })
+    // pointerUP, not down: a dialog opened on the down would swallow the same press as its first advance.
+    bg.on('pointerup', () => {
+      if (this.entering || !this.prompt.visible || this.cameras.main.fadeEffect.isRunning) return
+      if (this.promptIsNpc) this.talkToNpc()
+      else this.tryInteract()
+    })
     onTap(this, (x, y) => this.onFloorTap(x, y), { canTap: () => !this.entering })
   }
 
@@ -969,29 +1209,42 @@ export default class Hub extends Phaser.Scene {
   }
 
   private buildHud(): void {
-    this.add.rectangle(0, GAME_H - 60, GAME_W, 60, PAL.ink).setOrigin(0).setDepth(15)
-    this.add.rectangle(0, GAME_H - 60, GAME_W, 2, PAL.line).setOrigin(0).setDepth(15)
+    this.add.rectangle(0, GAME_H - 60, GAME_W, 60, WARM.ink).setOrigin(0).setDepth(15)
+    this.add.rectangle(0, GAME_H - 60, GAME_W, 2, WARM.brass, 0.7).setOrigin(0).setDepth(15)
     const dm = State.difficulty === 'attending' ? 'Attending Mode' : 'General Audience'
-    const where = this.mode === 'wardA' ? 'Patient Wing · Beds 1–4' : this.mode === 'wardB' ? 'Patient Wing · Beds 5–8' : this.mode === 'lobby' ? 'Lobby' : 'Corridor'
+    const where =
+      this.mode === 'wardA'
+        ? 'Patient Wing · Beds 1–4'
+        : this.mode === 'wardB'
+          ? 'Patient Wing · Beds 5–8'
+          : this.mode === 'lab'
+            ? 'Diagnostics Lab'
+            : this.mode === 'lobby'
+              ? 'Lobby'
+              : 'Corridor'
     // Touch: the four buttons grow to a thumb-sized 40px, so the strip re-packs - the objective wraps in
     // the left half, the small status line rides the top edge of the strip above the buttons.
     const bh = this.touch ? 40 : 26
     const by = this.touch ? GAME_H - 22 : GAME_H - 17
+    const ctrlHint = this.mode === 'lab' ? 'Click a bench · Esc to leave' : 'Click or WASD · E to enter'
     if (this.touch) {
       const status = this.add
-        .text(GAME_W - 16, GAME_H - 58, `${where}   ·   ${dm}   ·   ${t('touch.hubHint')}`, { fontFamily: FONT, fontSize: '10px', color: css(PAL.muted) })
+        .text(GAME_W - 16, GAME_H - 58, `${where}   ·   ${dm}   ·   ${this.mode === 'lab' ? 'Tap a bench' : t('touch.hubHint')}`, { fontFamily: FONT, fontSize: '10px', color: css(WARM.muted) })
         .setOrigin(1, 0)
         .setDepth(16)
       // wrap the objective short of wherever the (locale-dependent) status line starts, so they never overlap
       const wrapW = Math.min(GAME_W - 420 - 52 - 30, status.x - status.width - 16 - 14)
       this.objective = this.add
-        .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
+        .text(16, GAME_H - 54, '', { fontFamily: FONT, fontSize: '14px', color: css(WARM.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
         .setDepth(16)
     } else {
-      this.objective = this.add.text(20, GAME_H - 44, '', { fontFamily: FONT, fontSize: '16px', color: css(PAL.cream) }).setDepth(16)
-      this.add
-        .text(GAME_W - 20, GAME_H - 46, `${where}   ·   ${dm}   ·   WASD / arrows · E to enter`, { fontFamily: FONT, fontSize: '13px', color: css(PAL.muted) })
+      const status = this.add
+        .text(GAME_W - 20, GAME_H - 50, `${where}   ·   ${dm}   ·   ${ctrlHint}`, { fontFamily: FONT, fontSize: '12.5px', color: css(WARM.muted) })
         .setOrigin(1, 0)
+        .setDepth(16)
+      const wrapW = Math.min(GAME_W - 420 - 52 - 24, status.x - status.width - 20 - 16)
+      this.objective = this.add
+        .text(20, GAME_H - 51, '', { fontFamily: FONT, fontSize: '14.5px', color: css(WARM.cream), wordWrap: { width: wrapW }, lineSpacing: 2 })
         .setDepth(16)
     }
 
@@ -1001,8 +1254,9 @@ export default class Hub extends Phaser.Scene {
       w: 132,
       h: bh,
       label: 'New Game',
-      color: PAL.panel,
-      textColor: PAL.cream,
+      color: WARM.panel,
+      hover: WARM.panelHi,
+      textColor: WARM.cream,
       onClick: () => this.onNewGame(),
     })
     this.newGameBtn.setDepth(17)
@@ -1013,8 +1267,9 @@ export default class Hub extends Phaser.Scene {
       w: 100,
       h: bh,
       label: Audio.musicMuted ? t('common.musicOff') : t('common.musicOn'),
-      color: PAL.panel,
-      textColor: PAL.cream,
+      color: WARM.panel,
+      hover: WARM.panelHi,
+      textColor: WARM.cream,
       onClick: () => this.muteBtn.setLabel(Audio.toggleMusic() ? t('common.musicOff') : t('common.musicOn')),
     })
     this.muteBtn.setDepth(17)
@@ -1025,8 +1280,9 @@ export default class Hub extends Phaser.Scene {
       w: 84,
       h: bh,
       label: Audio.sfxMuted ? t('common.sfxOff') : t('common.sfxOn'),
-      color: PAL.panel,
-      textColor: PAL.cream,
+      color: WARM.panel,
+      hover: WARM.panelHi,
+      textColor: WARM.cream,
       onClick: () => this.sfxBtn.setLabel(Audio.toggleSfx() ? t('common.sfxOff') : t('common.sfxOn')),
     })
     this.sfxBtn.setDepth(17)
@@ -1039,7 +1295,8 @@ export default class Hub extends Phaser.Scene {
       w: 104,
       h: bh,
       label: t('common.save'),
-      color: PAL.panel,
+      color: WARM.panel,
+      hover: WARM.panelHi,
       textColor: PAL.good,
       onClick: () => {
         State.save()
@@ -1051,17 +1308,16 @@ export default class Hub extends Phaser.Scene {
 
     // Build version - small + muted, top-right corner, so playtesters can quote what they played.
     this.add
-      .text(GAME_W - 8, 6, VERSION, { fontFamily: FONT, fontSize: '11px', color: css(PAL.muted) })
+      .text(GAME_W - 8, 6, VERSION, { fontFamily: FONT, fontSize: '11px', color: css(WARM.cream) })
       .setOrigin(1, 0)
       .setDepth(16)
-      .setAlpha(0.7)
+      .setAlpha(0.75)
 
     this.buildProgressMeter()
   }
 
   // A small, glanceable campaign anchor (top-left): one pip per case in its door colour, filled once the
-  // case is fully treated, with an N/total count. Lets a player orient - "how far am I, how much is left" -
-  // without opening anything. Rebuilt each time the Hub is created, so it reflects current progress.
+  // case is fully treated, with an N/total count.
   private buildProgressMeter(): void {
     const total = CAMPAIGN.length
     const done = CAMPAIGN.filter((c) => State.case(c.id).complete).length
@@ -1072,16 +1328,16 @@ export default class Hub extends Phaser.Scene {
     const gap = 14
     const pipStart = x + padX + 52
     const w = pipStart - x + total * gap + 44
-    this.add.rectangle(x, y, w, h, PAL.ink, 0.8).setOrigin(0).setStrokeStyle(1, PAL.line).setDepth(16)
-    this.add.text(x + padX, y + h / 2, 'TREATED', { fontFamily: FONT, fontSize: '9px', color: css(PAL.antigen) }).setOrigin(0, 0.5).setDepth(17)
+    this.add.rectangle(x, y, w, h, WARM.ink, 0.88).setOrigin(0).setStrokeStyle(1, WARM.brass, 0.7).setDepth(16)
+    this.add.text(x + padX, y + h / 2, 'TREATED', { fontFamily: FONT, fontSize: '9px', color: css(WARM.gold), fontStyle: 'bold' }).setOrigin(0, 0.5).setDepth(17)
     for (let i = 0; i < total; i++) {
       const cx = pipStart + i * gap
       const complete = State.case(CAMPAIGN[i].id).complete
-      const dot = this.add.circle(cx, y + h / 2, 5, complete ? CAMPAIGN[i].color : PAL.panel, complete ? 1 : 0.5).setDepth(17)
-      dot.setStrokeStyle(1.5, complete ? CAMPAIGN[i].color : PAL.line)
+      const dot = this.add.circle(cx, y + h / 2, 5, complete ? CAMPAIGN[i].color : WARM.panel, complete ? 1 : 0.65).setDepth(17)
+      dot.setStrokeStyle(1.5, complete ? CAMPAIGN[i].color : WARM.line)
     }
     this.add
-      .text(x + w - padX, y + h / 2, `${done}/${total}`, { fontFamily: FONT, fontSize: '12px', color: css(done === total ? PAL.good : PAL.cream) })
+      .text(x + w - padX, y + h / 2, `${done}/${total}`, { fontFamily: FONT, fontSize: '12px', color: css(done === total ? PAL.good : WARM.cream) })
       .setOrigin(1, 0.5)
       .setDepth(17)
   }
@@ -1103,53 +1359,167 @@ export default class Hub extends Phaser.Scene {
     this.scene.start('Hub', { mode: 'corridor' })
   }
 
+  // Map a campaign caseId to its physical ward wing + door pad.
+  private bedForCase(caseId: string): { mode: 'wardA' | 'wardB'; door: DoorType } | undefined {
+    const map: Record<string, { mode: 'wardA' | 'wardB'; door: DoorType }> = {
+      her2_breast: { mode: 'wardA', door: 'P' },
+      bcell_all: { mode: 'wardA', door: '2' },
+      lymphoma_bite: { mode: 'wardA', door: '9' },
+      melanoma_checkpoint: { mode: 'wardA', door: '3' },
+      crc_hcc: { mode: 'wardA', door: '4' },
+      nen_sstr: { mode: 'wardB', door: '5' },
+      sarcoma_surgery: { mode: 'wardB', door: '6' },
+      pancreatic_rt: { mode: 'wardB', door: '7' },
+      cml_tki: { mode: 'wardB', door: '8' },
+    }
+    return map[caseId]
+  }
+
+  // Which station on the CURRENT map moves the player toward `goalMode` (and `goalStation` once there)?
+  private routeTowards(goalMode: Mode, goalStation?: StationType): StationType | undefined {
+    if (this.mode === goalMode) return goalStation
+    if (this.mode === 'lobby') return this.beaGreeted ? 'C' : 'N'
+    if (goalMode === 'corridor') return this.mode === 'wardB' ? 'A' : 'B'
+    if (goalMode === 'lab') return this.mode === 'corridor' ? 'M' : this.mode === 'wardB' ? 'A' : 'B'
+    if (goalMode === 'wardA') return this.mode === 'corridor' ? 'W' : this.mode === 'wardB' ? 'A' : 'B'
+    if (goalMode === 'wardB') return this.mode === 'wardA' ? 'X' : this.mode === 'corridor' ? 'W' : 'B'
+    return undefined
+  }
+
+  // Partition admitted Act-1 cases by what actually blocks them right now (Lab diagnostic vs Library primer vs ready bedside).
+  private classifyAct1() {
+    const act1 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act1')
+    const needsLab = act1.filter((cd) => LAB_FOR[cd.id] && !State.case(cd.id).roomsCleared.includes(LAB_FOR[cd.id].token))
+    const needsResearch = act1.filter(
+      (cd) => !needsLab.includes(cd) && RESEARCH_GATE[cd.id] && !State.hasResearched(RESEARCH_GATE[cd.id].card),
+    )
+    const readyBeds = act1.filter((cd) => !needsLab.includes(cd) && !needsResearch.includes(cd))
+    return { act1, needsLab, needsResearch, readyBeds }
+  }
+
   private refreshObjective(): void {
     if (this.mode === 'lobby') {
       this.objective.setText(
         this.beaGreeted
-          ? 'The charge nurse waved you through - head to the wards →'
+          ? 'Nurse Bea waved you through - click or walk to the ward doors →'
           : State.day <= 1
-            ? 'Day one - check in with the charge nurse before you start.'
-            : `Day ${State.day} - check in with the charge nurse, then head through.`,
+            ? 'Day one - check in with Nurse Bea before you start.'
+            : `Day ${State.day} - check in with Nurse Bea, then head through.`,
       )
+      this.updateGuideBeacon(this.beaGreeted ? 'C' : 'N')
       return
     }
     const day = State.day
-    const inWard = this.mode === 'wardA' || this.mode === 'wardB'
     let msg: string
+    let target: StationType | undefined
+
     if (allCasesComplete()) {
       msg = 'Every case cleared. ✓  The ward is quiet - nice work.'
     } else {
       const act2 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act2')
-      // A relapse re-presented at the board reappears at its bed to be TREATED; one not yet re-presented
-      // still needs the board. Split them so the steer points to the right place.
       const relapseAtBed = act2.find((cd) => State.hasBeat('represented:' + cd.id))
       const toBoard = act2.filter((cd) => !State.hasBeat('represented:' + cd.id))
       const admit = admittableCases()
-      const act1 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act1')
+      const { needsLab, needsResearch, readyBeds } = this.classifyAct1()
+      const readyHere = readyBeds.find((cd) => this.bedForCase(cd.id)?.mode === this.mode)
+
       if (relapseAtBed) {
-        msg = inWard
-          ? `Day ${day} - ${relapseAtBed.patient} is back in the wing. Treat the relapse at the bedside.`
-          : `Day ${day} - ${relapseAtBed.patient} is readmitted. Head to the Patient Wing to treat the relapse →`
+        const b = this.bedForCase(relapseAtBed.id)
+        target = b ? this.routeTowards(b.mode, b.door) : undefined
+        msg =
+          b && this.mode === b.mode
+            ? `Day ${day} - ${relapseAtBed.patient} is back in this wing. Treat the relapse at the bedside.`
+            : `Day ${day} - ${relapseAtBed.patient} is readmitted. Head to the Patient Wing to treat the relapse →`
       } else if (toBoard.length >= 2) {
+        target = this.routeTowards('corridor', 'T')
         msg = `Day ${day} - two patients are back on the board. Re-present them at the Tumor Board.`
       } else if (toBoard.length === 1) {
-        msg = `Day ${day} - ${toBoard[0].patient} has relapsed and is back on the board. Re-present them at the Tumor Board.`
+        target = this.routeTowards('corridor', 'T')
+        msg = `Day ${day} - ${toBoard[0].patient} has relapsed. Re-present them at the Tumor Board.`
       } else if (admit.length) {
-        msg = `Day ${day} - new admissions on the board. Admit them at the Tumor Board.`
-      } else if (act1.length) {
-        msg = inWard
-          ? `Day ${day} - treat your admitted patients at the bedside.`
-          : `Day ${day} - your patients are admitted. Head to the Patient Wing →`
+        target = this.routeTowards('corridor', 'T')
+        msg = `Day ${day} - new admissions waiting. Review & admit them at the Tumor Board.`
+      } else if (this.mode === 'lab' && needsLab.length > 0) {
+        const first = needsLab[0]
+        const lab = LAB_FOR[first.id]
+        target = lab.station
+        msg = `Day ${day} - run ${lab.name} for ${first.patient} at the ${DOOR_META[lab.station].name}.`
+      } else if (readyHere) {
+        const b = this.bedForCase(readyHere.id)!
+        target = b.door
+        msg = `Day ${day} - ${readyHere.patient} is prepped. Treat at the bedside.`
+      } else if (needsLab.length > 0) {
+        const first = needsLab[0]
+        const lab = LAB_FOR[first.id]
+        target = this.routeTowards('lab', lab.station)
+        msg = `Day ${day} - run ${lab.name} for ${first.patient} in the Diagnostics Lab (← left off Corridor).`
+      } else if (needsResearch.length > 0) {
+        const first = needsResearch[0]
+        const gate = RESEARCH_GATE[first.id]
+        target = this.routeTowards('corridor', 'L')
+        msg = `Day ${day} - read the ${gate.topic} primer in the Library before treating ${first.patient}.`
+      } else if (readyBeds.length > 0) {
+        const first = readyBeds[0]
+        const b = this.bedForCase(first.id)
+        target = b ? this.routeTowards(b.mode, b.door) : undefined
+        msg = `Day ${day} - ${first.patient} is prepped. Head to the Patient Wing →`
       } else {
         msg = `Day ${day} - the ward settles. Look in on anyone recovering, then rest for tomorrow.`
       }
     }
     this.objective.setText(msg)
+    this.updateGuideBeacon(target)
+  }
+
+  // A gentle warm-gold floating chevron above whichever door, analyser, bed, or person advances the
+  // player's current objective - orienting non-gamers visually without taking away free exploration.
+  private updateGuideBeacon(target?: StationType): void {
+    this.guideBeacon?.destroy()
+    this.guideBeacon = undefined
+    if (!target) return
+    let tx: number | undefined
+    let ty: number | undefined
+    if (target === 'N' && this.npc) {
+      tx = this.npc.x
+      ty = this.npc.y - Math.round(CHAR_H * 0.62) - 22
+    } else {
+      const d = this.doors.find((x) => x.type === target)
+      if (d) {
+        tx = d.x
+        ty = d.y - 48
+      }
+    }
+    if (tx === undefined || ty === undefined) return
+    const c = this.add.container(tx, ty).setDepth(14)
+    const glow = this.add.ellipse(0, 2, 34, 18, 0xf3c778, 0.24)
+    const pill = this.add.rectangle(0, 0, 26, 16, 0x2b1f16, 0.92).setStrokeStyle(1.5, 0xf3c778)
+    const chev = this.add.text(0, 0, '▾', { fontFamily: FONT, fontSize: '14px', color: '#f7d58b', fontStyle: 'bold' }).setOrigin(0.5)
+    c.add([glow, pill, chev])
+    this.tweens.add({ targets: c, y: ty - 6, duration: 720, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+    this.guideBeacon = c
   }
 
   update(_t: number, delta: number): void {
     if (!this.player) return
+    this.playerShadow?.setPosition(this.player.x, this.player.y + CHAR_H * 0.4)
+    // Y-sort the doctor relative to the standing colleague so passing in front/behind reads naturally.
+    if (this.npc && this.npcImg) {
+      const front = this.player.y >= this.npc.y
+      this.playerShadow?.setDepth(front ? 9.5 : 7.2)
+      this.player.setDepth(front ? 10 : 7.5)
+      // Colleague subtly turns toward the doctor when she walks up close.
+      if (!this.entering && this.textures.exists(`${this.npc.spriteKey}_dir`)) {
+        const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y)
+        if (d < 120) {
+          const dx = this.player.x - this.npc.x
+          const dy = this.player.y - this.npc.y
+          const look: Facing = Math.abs(dx) > Math.abs(dy) + 12 ? (dx < 0 ? 'left' : 'right') : 'down'
+          this.npcImg.setFrame(DIR_IDLE[look])
+        } else {
+          this.npcImg.setFrame(DIR_IDLE.down)
+        }
+      }
+    }
     const b = this.player.body as Phaser.Physics.Arcade.Body
     if (this.entering) {
       // A dialogue / scripted beat owns input. Freeze the doctor once on the rising edge so she comes to
@@ -1186,6 +1556,15 @@ export default class Hub extends Phaser.Scene {
     if (keyMoving) this.walkTo = null // any key takes over from a tap-walk
     const tapMoving = !keyMoving && this.walkTo !== null && this.steerWalk(b, speed, delta) // sets facing itself
     const moving = keyMoving || tapMoving
+    if (moving) {
+      this.stepSfxT -= delta
+      if (this.stepSfxT <= 0) {
+        this.stepSfxT = 320
+        Audio.sfx('step')
+      }
+    } else {
+      this.stepSfxT = 90
+    }
     // Update heading. Horizontal wins on a diagonal (reads better than up/down while strafing).
     if (left) this.facing = 'left'
     else if (right) this.facing = 'right'
@@ -1233,7 +1612,7 @@ export default class Hub extends Phaser.Scene {
     }
     this.activeDoor = near
     const npcNear = !!this.npc && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.npc.x, this.npc.y) < 46
-    const press = this.touch ? t('touch.tap') : 'Press E' // touch: "Tap - ..." (the chip itself is tappable)
+    const press = this.touch ? t('touch.tap') : 'Click / E' // clickable on both touch and desktop mouse!
     this.promptIsNpc = !near && npcNear
     if (near) {
       const meta = DOOR_META[near.type]
@@ -1262,11 +1641,11 @@ export default class Hub extends Phaser.Scene {
         text = ok ? `${press} - ${near.name}` : `${near.name} · review at the board first`
       }
       this.promptLabel.setText(text)
-      this.promptLabel.setColor(css(ok ? PAL.cream : PAL.muted))
-      this.prompt.setPosition(Phaser.Math.Clamp(near.x, 90, GAME_W - 90), near.y + 34).setVisible(true)
+      this.promptLabel.setColor(css(ok ? WARM.cream : WARM.muted))
+      this.prompt.setPosition(Phaser.Math.Clamp(near.x, 108, GAME_W - 108), near.y + 34).setVisible(true)
     } else if (npcNear && this.npc) {
-      this.promptLabel.setText(`${press} - speak to ${this.npc.name}`).setColor(css(PAL.cream))
-      this.prompt.setPosition(Phaser.Math.Clamp(this.npc.x, 90, GAME_W - 90), this.npc.y + 24).setVisible(true)
+      this.promptLabel.setText(`${press} - speak to ${this.npc.name}`).setColor(css(WARM.cream))
+      this.prompt.setPosition(Phaser.Math.Clamp(this.npc.x, 108, GAME_W - 108), this.npc.y + 24).setVisible(true)
     } else {
       this.prompt.setVisible(false)
     }
@@ -1421,7 +1800,25 @@ export default class Hub extends Phaser.Scene {
         }
         break
       }
-      case '3':
+      case '3': {
+        // Two-act case (day-gated): Checkpoint (Act 1) → [next day] → subclonal ctDNA rise, re-presented at
+        // the Tumor Board (MelanomaVaccineRoom → VaccineRoom personalized mRNA neoantigen vaccine + anti-PD-1).
+        switch (caseState('melanoma_checkpoint')) {
+          case 'complete':
+            this.replay('CheckpointRoom') // replay Act 1 (the mRNA vaccine is replayable from the Library)
+            break
+          case 'act2':
+            this.registry.set('hubPendingCase', 'melanoma_checkpoint')
+            this.enter('MelanomaVaccineRoom')
+            break
+          case 'pending':
+            this.patientLine('melanoma_checkpoint', 'Resting after checkpoint therapy — her primary bulk shrank, and we’re tracking follow-up ctDNA closely.')
+            break
+          default: // act1
+            this.enterCase('melanoma_checkpoint')
+        }
+        break
+      }
       case '4':
       case '5':
       case '7':
@@ -1530,6 +1927,7 @@ export default class Hub extends Phaser.Scene {
   // generic re-present line for any future two-act case without a bespoke one).
   private static readonly RELAPSE_STEER: Record<string, string> = {
     her2_breast: '“Dana’s back - a new nodule, and the rebiopsy’s HER2-low. She’s up on the Tumor Board; re-present her and we’ll switch to the ADC.”',
+    melanoma_checkpoint: '“Sofia’s ctDNA ticked back up - three quiet subclones slipped past the checkpoint blockade. Her biopsy sequencing is on the Tumor Board; re-present her and we’ll design a personalized mRNA vaccine.”',
     sarcoma_surgery: '“Mara’s back - the sarcoma’s recurred right in the surgical bed. She’s on the Tumor Board again; re-present her and we’ll take it on with radiotherapy.”',
   }
 
@@ -1545,7 +1943,7 @@ export default class Hub extends Phaser.Scene {
     const relapse = CAMPAIGN.find((cd) => caseState(cd.id) === 'act2')
     const pending = CAMPAIGN.find((cd) => caseState(cd.id) === 'pending')
     const admit = admittableCases()
-    const act1 = CAMPAIGN.find((cd) => caseState(cd.id) === 'act1')
+    const { needsLab, needsResearch, readyBeds } = this.classifyAct1()
     let line: string
     if (allCasesComplete()) {
       line = '“Board’s clear. Every clone accounted for - go home, doctor.”'
@@ -1553,12 +1951,18 @@ export default class Hub extends Phaser.Scene {
       line = State.hasBeat('represented:' + relapse.id)
         ? `“${relapse.patient} is readmitted and waiting in the wing - go and start the next line at the bedside.”`
         : (Hub.RELAPSE_STEER[relapse.id] ?? `“${relapse.patient} is back on the Tumor Board - re-present them and we’ll plan the next line.”`)
+    } else if (admit.length) {
+      line = `“Fresh names on the board this morning - ${admit[0].patient} among them. Admit at the Tumor Board first.”`
+    } else if (needsLab.length) {
+      const first = needsLab[0]
+      line = `“Before you treat ${first.patient}, step into the Diagnostics Lab off the left of the corridor and run ${LAB_FOR[first.id].name} to confirm the target.”`
+    } else if (needsResearch.length) {
+      const first = needsResearch[0]
+      line = `“Before you treat ${first.patient}, read up on the ${RESEARCH_GATE[first.id].topic} mechanism in the Library - nobody on my ward treats blind.”`
+    } else if (readyBeds.length) {
+      line = `“${readyBeds[0].patient} is prepped in the Patient Wing whenever you’re ready.”`
     } else if (pending) {
       line = '“A couple of them are only a day out from treatment - resting, but I’d look in. These are the ones that come back.”'
-    } else if (admit.length) {
-      line = `“Fresh names on the board this morning - ${admit[0].patient} among them. Admit at the Tumor Board, then treat them here.”`
-    } else if (act1) {
-      line = `“${act1.patient} is prepped in the Patient Wing whenever you’re ready.”`
     } else {
       line = '“Quiet for now - everyone’s settled. Call it a day, and we’ll see what the morning brings.”'
     }
@@ -1583,8 +1987,8 @@ export default class Hub extends Phaser.Scene {
 
   private toast(text: string, ms = 2400): void {
     const t = this.add.container(GAME_W / 2, 90).setDepth(30)
-    const bg = this.add.rectangle(0, 0, Math.min(GAME_W - 60, text.length * 8.5 + 40), 40, PAL.ink, 0.96).setStrokeStyle(1, PAL.scrub)
-    const txt = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: '15px', color: css(PAL.cream), align: 'center' }).setOrigin(0.5)
+    const bg = this.add.rectangle(0, 0, Math.min(GAME_W - 60, text.length * 8.5 + 44), 40, WARM.panel, 0.96).setStrokeStyle(1.5, WARM.brass)
+    const txt = this.add.text(0, 0, text, { fontFamily: FONT, fontSize: '15px', color: css(WARM.cream), align: 'center' }).setOrigin(0.5)
     t.add([bg, txt])
     t.setAlpha(0)
     this.tweens.add({ targets: t, alpha: 1, y: 100, duration: 180 })

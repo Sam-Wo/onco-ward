@@ -25,6 +25,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 
 const CASE_ID = 'ngs_panel'
@@ -992,47 +993,20 @@ export default class NgsRoom extends Phaser.Scene {
   // ---- how-to intro (bespoke, no i18n) ----
   private showIntro(): void {
     this.setHeader('NEXT-GENERATION SEQUENCING', 'From light on a flow cell to a treatment decision.')
-    const objs = this.introObjs
-    const cw = 680
-    const ch = 380
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = cx - cw / 2 + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, 'MOLECULAR PATHOLOGY', { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(this.add.text(x0, top + pad + 20, 'NGS - Read the Tumour', { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-    objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.scrub).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      ['WHY', "A melanoma biopsy is being sequenced. The machine reads millions of short DNA fragments in parallel - turning that light into a treatment is the job."],
-      ['DO', '1  Call the bases as your cluster lights up.\n2  Line the reads up on the reference and judge each column that disagrees.\n3  Match the driver you found to its drug.'],
-      ['GOAL', 'Find the real tumour mutation among the noise - and know what it calls for.'],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 56, ry - 1, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 56 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
-    const begin = new Button(this, {
-      x: cx + cw / 2 - 96,
-      y: cy + ch / 2 - 34,
-      w: 152,
-      h: 40,
-      label: 'Begin ▸',
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => this.closeIntro(),
-    })
-    begin.setDepth(503)
-    begin.setPulse(true)
-    objs.push(begin)
+    howToCustom(
+      this,
+      {
+        kicker: 'MOLECULAR PATHOLOGY',
+        title: 'NGS - Read the Tumour',
+        accent: PAL.scrub,
+        rows: [
+          ['WHY', 'A melanoma biopsy is being sequenced. The machine reads millions of short DNA fragments in parallel - turning that light into a treatment is the job.'],
+          ['DO', '1  Call the bases as your cluster lights up.\n2  Line the reads up on the reference and judge each column that disagrees.\n3  Match the driver you found to its drug.'],
+          ['GOAL', 'Find the real tumour mutation among the noise - and know what it calls for.'],
+        ],
+      },
+      () => this.closeIntro(),
+    )
   }
 
   private closeIntro(): void {

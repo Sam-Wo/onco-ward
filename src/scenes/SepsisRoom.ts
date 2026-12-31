@@ -10,10 +10,10 @@
 import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
-import { type LaunchData, leaveRoom, exitLabel } from '../systems/practice'
+import { howToCard, coachCallout } from '../ui/howto'
+import { type LaunchData, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
-import { isTouch, VirtualStick, HoldButton } from '../ui/touch'
+import { isTouch, onTap, tapMarker, VirtualStick, HoldButton } from '../ui/touch'
 import { Audio } from '../systems/audio'
 import { t } from '../i18n'
 
@@ -129,7 +129,10 @@ export default class SepsisRoom extends Phaser.Scene {
   private bpAlerted = false
   private spo2Alerted = false
 
-  private cast: { st: StationObj; t: number; dur: number } | null = null
+  private cast: { st: StationObj; t: number; dur: number; auto?: boolean } | null = null
+  private walkGoal: { st?: StationObj; x: number; y: number; stallT: number; bestD: number } | null = null
+  private docShadow!: Phaser.GameObjects.Ellipse
+  private dismissCoach?: () => void
 
   private vitals: Vital[] = []
   private stations: StationObj[] = []
@@ -175,6 +178,8 @@ export default class SepsisRoom extends Phaser.Scene {
     this.fluidRec = this.fluidLoad = this.lactate = 0
     this.edemaWarned = this.bpAlerted = this.spo2Alerted = false
     this.cast = null
+    this.walkGoal = null
+    this.dismissCoach = undefined
     this.vitals = []
     this.stations = []
     this.checkRows = []
@@ -210,6 +215,18 @@ export default class SepsisRoom extends Phaser.Scene {
     this.playing = true
     Audio.sfx('alarm')
     Audio.music('urgent') // fast, tense bed + a driving heartbeat while the resus is live
+    const cult = this.stations.find((s) => s.kind === 'cultures')
+    if (cult) {
+      this.dismissCoach = coachCallout(this, {
+        text: 'Step 1: Click 🧪 Blood cultures first (TAKE bloods before GIVING antibiotics!)',
+        x: 450,
+        y: 124,
+        ringX: cult.x,
+        ringY: cult.y - 12,
+        ringR: 30,
+        accent: PAL.nk,
+      })
+    }
   }
 
   private buildArun(): void {
@@ -296,7 +313,13 @@ export default class SepsisRoom extends Phaser.Scene {
       const bg = this.add.rectangle(0, 0, Math.max(txt.width + 30, 60), 18, PAL.ink, 0.9).setStrokeStyle(1, s.color)
       plate.add([bg, icon, txt])
       const badge = this.add.text(s.x + 30, s.y - 4, '', { fontFamily: FONT, fontSize: '11px', color: css(PAL.cream) }).setOrigin(0.5).setDepth(7)
-      this.stations.push({ ...s, glow, badge })
+      const stObj: StationObj = { ...s, glow, badge }
+      // Point-and-click friendly: clicking any station pad or nameplate rushes the doctor over and performs it.
+      for (const hit of [glow, bg]) {
+        hit.setInteractive({ useHandCursor: true })
+        hit.on('pointerdown', () => this.onStationClick(stObj))
+      }
+      this.stations.push(stObj)
     }
   }
 
@@ -317,6 +340,7 @@ export default class SepsisRoom extends Phaser.Scene {
     const hasDir = this.textures.exists('player_dir')
     const animated = !hasDir && this.anims.exists('player_walk')
     const tex = hasDir ? 'player_dir' : animated ? 'player_walk' : 'player'
+    this.docShadow = this.add.ellipse(430, 452 + 56, 46, 14, 0x060b16, 0.35).setDepth(9)
     this.doc = this.physics.add.sprite(430, 452, tex, hasDir ? DIR_IDLE.down : 0).setDepth(10)
     this.facing = 'down'
     this.docScale = CHAR_H / this.doc.height
@@ -363,6 +387,46 @@ export default class SepsisRoom extends Phaser.Scene {
       this.stick = new VirtualStick(this, { zone: 0.4, depth: 50, enabled: live, ghost: { x: 96, y: GAME_H - 96 } })
       this.actBtn = new HoldButton(this, { x: MON.x - 62, y: GAME_H - 62, r: 46, label: t('touch.act'), color: PAL.good, depth: 50, onPress: () => this.onEDown() })
     }
+    // Universal click/tap-to-move: clicking near a station rushes over and triggers it; clicking open floor moves there.
+    onTap(
+      this,
+      (x, y) => {
+        if (!this.playing || this.done) return
+        let hitSt: StationObj | null = null
+        let best = 64
+        for (const s of this.stations) {
+          const d = Phaser.Math.Distance.Between(x, y, s.x, s.y - 10)
+          if (d < best) {
+            best = d
+            hitSt = s
+          }
+        }
+        if (hitSt) this.onStationClick(hitSt)
+        else {
+          if (this.cast?.auto) this.cast = null
+          this.walkGoal = { x: Phaser.Math.Clamp(x, FLOOR.x + 26, FLOOR.x + FLOOR.w - 26), y: Phaser.Math.Clamp(y, FLOOR.y + 10, FLOOR.y + FLOOR.h - 26), stallT: 0, bestD: Infinity }
+          tapMarker(this, x, y)
+        }
+      },
+      { canTap: () => this.playing && !this.done },
+    )
+  }
+
+  private onStationClick(st: StationObj): void {
+    if (!this.playing || this.done) return
+    Audio.unlock()
+    // Clicking a different station cancels an auto-cast in progress so the player can redirect immediately.
+    if (this.cast) {
+      if (this.cast.st === st) return
+      if (this.cast.auto) this.cast = null
+      else return
+    }
+    if (Phaser.Math.Distance.Between(this.doc.x, this.doc.y, st.x, st.y) < REACH) {
+      this.walkGoal = null
+      this.triggerStation(st, true)
+      return
+    }
+    this.walkGoal = { st, x: st.x, y: Math.max(st.y, FLOOR.y + 12), stallT: 0, bestD: Infinity }
   }
 
   // Held = the E key or (touch) the ACT button.
@@ -403,12 +467,17 @@ export default class SepsisRoom extends Phaser.Scene {
     if (!this.playing || this.done || this.cast) return
     const near = this.nearestStation()
     if (!near) return
+    this.walkGoal = null
+    this.triggerStation(near, false)
+  }
+
+  private triggerStation(near: StationObj, auto: boolean): void {
     if (this.isDone(near.kind)) return void this.flash(this.doc.x, this.doc.y - 66, t('sepsis.pDone'), PAL.muted)
     const lock = this.lockReason(near.kind)
     if (lock) return void this.flash(this.doc.x, this.doc.y - 66, lock, PAL.warn)
     if (CAST[near.kind] <= 0) this.applyIntervention(near.kind)
     else {
-      this.cast = { st: near, t: 0, dur: CAST[near.kind] }
+      this.cast = { st: near, t: 0, dur: CAST[near.kind], auto }
       Audio.sfx('hover')
     }
   }
@@ -420,12 +489,16 @@ export default class SepsisRoom extends Phaser.Scene {
     const temp = this.get('temp')
     switch (kind) {
       case 'cultures':
+        this.dismissCoach?.()
+        this.dismissCoach = undefined
         this.culturesDone = true
         if (!this.abxGiven) this.culturesBeforeAbx = true
         Audio.sfx('confirm')
         this.flash(BED.x, BED.y - 34, t('sepsis.flashCultures'), PAL.antigen)
         break
       case 'lactate':
+        this.dismissCoach?.()
+        this.dismissCoach = undefined
         this.lactateDone = true
         this.lactate = this.currentLactate()
         this.recognise() // the reveal - unlocks the bundle
@@ -494,7 +567,7 @@ export default class SepsisRoom extends Phaser.Scene {
     if (this.playing && !this.done) {
       this.elapsed += dt
       this.updateCast(dt)
-      this.moveDoctor()
+      this.moveDoctor(dt)
       this.stepSim(dt)
     }
     this.renderAll()
@@ -503,8 +576,8 @@ export default class SepsisRoom extends Phaser.Scene {
   private updateCast(dt: number): void {
     const c = this.cast
     if (!c) return
-    if (!this.actHeld()) {
-      // released before it finished - the procedure is abandoned
+    if (!c.auto && !this.actHeld()) {
+      // released E/ACT before it finished - the procedure is abandoned
       this.cast = null
       this.flash(this.doc.x, this.doc.y - 66, t('sepsis.interrupted'), PAL.muted)
       return
@@ -516,9 +589,22 @@ export default class SepsisRoom extends Phaser.Scene {
     }
   }
 
-  private moveDoctor(): void {
+  private moveDoctor(dt = 0.016): void {
     const b = this.doc.body as Phaser.Physics.Arcade.Body
     b.setVelocity(0)
+    this.docShadow.setPosition(this.doc.x, this.doc.y + 56)
+    const left = this.cursors.left.isDown || this.keyWASD.A.isDown
+    const right = this.cursors.right.isDown || this.keyWASD.D.isDown
+    const up = this.cursors.up.isDown || this.keyWASD.W.isDown
+    const down = this.cursors.down.isDown || this.keyWASD.S.isDown
+    const keyMoving = left || right || up || down
+    const sv = !keyMoving && this.stick ? this.stick.read() : { x: 0, y: 0 }
+    const stickMoving = sv.x !== 0 || sv.y !== 0
+
+    // Manual movement cancels an auto-cast or click-walk so the player stays in instant control.
+    if ((keyMoving || stickMoving) && this.cast?.auto) this.cast = null
+    if (keyMoving || stickMoving) this.walkGoal = null
+
     if (this.cast) {
       if (this.doc.anims.isPlaying) {
         this.doc.anims.stop()
@@ -526,24 +612,59 @@ export default class SepsisRoom extends Phaser.Scene {
       }
       return
     }
-    const left = this.cursors.left.isDown || this.keyWASD.A.isDown
-    const right = this.cursors.right.isDown || this.keyWASD.D.isDown
-    const up = this.cursors.up.isDown || this.keyWASD.W.isDown
-    const down = this.cursors.down.isDown || this.keyWASD.S.isDown
+
     if (left) b.setVelocityX(-SPEED)
     else if (right) b.setVelocityX(SPEED)
     if (up) b.setVelocityY(-SPEED)
     else if (down) b.setVelocityY(SPEED)
-    b.velocity.normalize().scale(SPEED)
-    const keyMoving = left || right || up || down
-    // Touch stick (only when no key is down): analog speed, heading = the dominant axis of the push.
-    const sv = !keyMoving && this.stick ? this.stick.read() : { x: 0, y: 0 }
-    const stickMoving = sv.x !== 0 || sv.y !== 0
+    if (keyMoving) b.velocity.normalize().scale(SPEED)
+
     if (stickMoving) {
       b.setVelocity(sv.x * SPEED, sv.y * SPEED)
       this.facing = Math.abs(sv.x) >= Math.abs(sv.y) ? (sv.x < 0 ? 'left' : 'right') : sv.y < 0 ? 'up' : 'down'
     }
-    const moving = keyMoving || stickMoving
+
+    // Click-to-walk steering (detours cleanly below Arun's bed when crossing left<->right high up).
+    let clickMoving = false
+    if (!keyMoving && !stickMoving && this.walkGoal) {
+      const g = this.walkGoal
+      if (g.st && Phaser.Math.Distance.Between(this.doc.x, this.doc.y, g.st.x, g.st.y) < REACH - 10) {
+        const targetSt = g.st
+        this.walkGoal = null
+        this.triggerStation(targetSt, true)
+      } else {
+        let wx = g.x
+        let wy = g.y
+        const crossingBed = (this.doc.x < 465 && g.x > 465) || (this.doc.x > 605 && g.x < 605)
+        if (crossingBed && Math.min(this.doc.y, g.y) < 344) {
+          wx = this.doc.x < g.x ? (this.doc.y < 340 ? 450 : 618) : this.doc.y < 340 ? 618 : 450
+          wy = 356
+        }
+        const dx = wx - this.doc.x
+        const dy = wy - this.doc.y
+        const dist = Math.hypot(dx, dy)
+        const goalDist = Math.hypot(g.x - this.doc.x, g.y - this.doc.y)
+        if (goalDist < g.bestD - 0.5) {
+          g.bestD = goalDist
+          g.stallT = 0
+        } else {
+          g.stallT += dt
+        }
+        if (goalDist <= 8 || g.stallT > 0.4) {
+          const targetSt = g.st
+          this.walkGoal = null
+          if (targetSt && Phaser.Math.Distance.Between(this.doc.x, this.doc.y, targetSt.x, targetSt.y) < REACH) {
+            this.triggerStation(targetSt, true)
+          }
+        } else if (dist > 1) {
+          b.setVelocity((dx / dist) * SPEED, (dy / dist) * SPEED)
+          this.facing = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'
+          clickMoving = true
+        }
+      }
+    }
+
+    const moving = keyMoving || stickMoving || clickMoving
     // heading - horizontal wins on a diagonal (reads better while strafing), mirrors the Hub
     if (left) this.facing = 'left'
     else if (right) this.facing = 'right'
@@ -571,9 +692,11 @@ export default class SepsisRoom extends Phaser.Scene {
   }
 
   private stepSim(dt: number): void {
+    // Hold deterioration paused for the first 3.5s until the player makes their first clinical move.
+    const pace = !this.culturesDone && !this.lactateDone && this.elapsed < 3.5 ? 0 : paceScale(this.launch)
     // infection factor: climbs while abx are not in (door-to-needle), then decays once they are
     if (this.abxGiven) this.infF = Math.max(INF_FLOOR, this.infF - ABX_CLEAR * dt)
-    else this.infF = Math.min(INF_MAX, 1 + INF_RAMP * this.elapsedMin())
+    else this.infF = Math.min(INF_MAX, 1 + INF_RAMP * this.elapsedMin() * pace)
 
     this.fluidRec = this.fluidRec > 0.0005 ? this.fluidRec * Math.exp(-dt / FLUID_TAU) : 0
     this.fluidLoad = Math.max(0, this.fluidLoad - LOAD_DECAY * dt)
@@ -586,9 +709,9 @@ export default class SepsisRoom extends Phaser.Scene {
     const edema = Math.max(0, this.fluidLoad - OVERLOAD_KNEE) * OVERLOAD_RATE * Math.max(0.3, 1 - this.o2Level * 0.25)
     const vaso = this.vasoOn ? VASO_BP * (this.fluidBoluses >= 2 ? 1 : 0.5) : 0
 
-    temp.sev += (DET.temp * this.infF - (this.abxGiven ? ABX_FEVER : 0)) * dt
-    bp.sev += (DET.bp * this.infF - this.fluidRec - vaso) * dt
-    spo2.sev += (DET.spo2 * this.infF + edema - this.o2Level * O2_REC) * dt
+    temp.sev += (DET.temp * this.infF * pace - (this.abxGiven ? ABX_FEVER : 0)) * dt
+    bp.sev += (DET.bp * this.infF * pace - this.fluidRec - vaso) * dt
+    spo2.sev += (DET.spo2 * this.infF * pace + edema - this.o2Level * O2_REC) * dt
     const hrTarget = Phaser.Math.Clamp(0.1 + 0.5 * bp.sev + 0.45 * temp.sev, 0, 1.2)
     hr.sev += (hrTarget - hr.sev) * Math.min(1, dt * HR_RATE)
 
@@ -821,14 +944,24 @@ export default class SepsisRoom extends Phaser.Scene {
     Audio.stopMusic() // the heartbeat stops
     Audio.sfx('lose')
     const body = this.abxGiven ? t('sepsis.loseLate', { min: this.abxMin, vital: culprit.name.toLowerCase() }) : t('sepsis.loseNoAbx', { vital: culprit.name.toLowerCase() })
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.82).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 280, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -104, t('sepsis.loseTitle'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
     const bodyTxt = this.add.text(0, -66, body, { fontFamily: FONT, fontSize: '14px', color: css(PAL.cream), align: 'center', wordWrap: { width: 560 }, lineSpacing: 5 }).setOrigin(0.5, 0)
     cont.add([bg, title, bodyTxt])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: t('sepsis.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, { x: GAME_W / 2 + 130, y: GAME_H / 2 + 104, w: 210, h: 46, label: exitLabel(this.launch), color: PAL.scrub, textColor: PAL.ink, onClick: () => leaveRoom(this, this.launch, t('sepsis.flashLose')) }).setDepth(62)
+    renderLoseActions(this, this.launch, {
+      y: GAME_H / 2 + 104,
+      retryLabel: t('sepsis.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        if (!this.abxMin) this.abxMin = Math.max(1, Math.round(this.elapsedMin()))
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('sepsis.flashLose')),
+    })
   }
 
   private flash(x: number, y: number, text: string, color: number): void {

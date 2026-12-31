@@ -22,6 +22,8 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, leaveRoom, exitLabel, isPractice } from '../systems/practice'
+import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 import { t } from '../i18n'
 
@@ -302,16 +304,7 @@ export default class PcrRoom extends Phaser.Scene {
   }
 
   private buildQuit(): void {
-    new Button(this, {
-      x: 86,
-      y: 22,
-      w: 150,
-      h: 30,
-      label: exitLabel(this.launch),
-      color: PAL.panel,
-      textColor: PAL.muted,
-      onClick: () => leaveRoom(this, this.launch),
-    }).setDepth(550)
+    addExitHatch(this, this.launch)
   }
 
   private setupInput(): void {
@@ -326,45 +319,20 @@ export default class PcrRoom extends Phaser.Scene {
 
   // ======================================================== self-contained intro overlay
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const cw = 640
-    const ch = 384
-    const left = cx - cw / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = left + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.antigen).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, t('pcr.introTag'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(
-      this.add
-        .text(x0, top + pad + 20, t('pcr.introTitle'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.antigen), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
-        .setDepth(502),
-    )
-    objs.push(this.add.rectangle(x0, top + pad + 58, 120, 2, PAL.antigen).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      [t('pcr.introWhyLabel'), t('pcr.introWhyBody')],
-      [t('pcr.introDoLabel'), t('pcr.introDoBody')],
-      [t('pcr.introGoalLabel'), t('pcr.introGoalBody')],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.antigen), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 56, ry - 1, body, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 56 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 14
-    }
-
-    const begin = (): void => {
-      objs.forEach((o) => o.destroy())
-      this.start()
-    }
-    objs.push(
-      new Button(this, { x: cx + cw / 2 - 96, y: cy + ch / 2 - 34, w: 152, h: 40, label: t('pcr.begin'), color: PAL.antigen, textColor: PAL.ink, onClick: begin }).setDepth(503),
+    howToCustom(
+      this,
+      {
+        kicker: t('pcr.introTag'),
+        title: t('pcr.introTitle'),
+        accent: PAL.antigen,
+        beginLabel: t('pcr.begin'),
+        rows: [
+          [t('pcr.introWhyLabel'), t('pcr.introWhyBody')],
+          [t('pcr.introDoLabel'), t('pcr.introDoBody')],
+          [t('pcr.introGoalLabel'), t('pcr.introGoalBody')],
+        ],
+      },
+      () => this.start(),
     )
   }
 

@@ -2,9 +2,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
+import { howToCard, coachCallout } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { t, type I18nKey } from '../i18n'
@@ -189,6 +189,7 @@ export default class CarTRoom extends Phaser.Scene {
   private crsHint!: Phaser.GameObjects.Text // dynamic "why tocilizumab" explainer next to the patient
   private crsHintGrade = -1
   private modalObjs: Phaser.GameObjects.GameObject[] = []
+  private dismissCoach?: () => void
   private launch: LaunchData = {}
 
   constructor() {
@@ -223,6 +224,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.spawnTimer = 0
     this.taughtKinds.clear()
     this.modalObjs = []
+    this.dismissCoach = undefined
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.path = new Phaser.Curves.Spline(PATH_PTS)
@@ -413,6 +415,13 @@ export default class CarTRoom extends Phaser.Scene {
     pad.img.setTint(PAL.line).setAlpha(0.22)
     this.hoverRing.setVisible(false)
     this.placeTower(pad.x, pad.y)
+    if (this.dismissCoach) {
+      this.dismissCoach()
+      this.dismissCoach = undefined
+      if (this.betweenWaves && this.currentWave < 0) {
+        this.nextBtn.setDisabled(false).setPulse(true)
+      }
+    }
     this.updateHud()
   }
 
@@ -592,7 +601,22 @@ export default class CarTRoom extends Phaser.Scene {
     this.phase = 'defense'
     this.betweenWaves = true
     this.budget = INIT_BUDGET
-    this.nextBtn.setDisabled(false).setLabel(t('cart.btn.wave', { n: 1 })).setPulse(true) // pulse the start control so it isn't missed
+    // Coach first: guide non-gamers to place at least 1 CAR-T on a pad before unlocking Wave 1!
+    const samplePad = this.pads[Math.min(3, this.pads.length - 1)]
+    if (samplePad) {
+      this.nextBtn.setDisabled(true).setLabel(t('cart.btn.wave', { n: 1 }))
+      this.dismissCoach = coachCallout(this, {
+        text: 'Step 1: Click glowing pads along the vessel to deploy CAR-T cells, then click Wave 1!',
+        x: 380,
+        y: 108,
+        ringX: samplePad.x,
+        ringY: samplePad.y,
+        ringR: 26,
+        accent: cfg.tint,
+      })
+    } else {
+      this.nextBtn.setDisabled(false).setLabel(t('cart.btn.wave', { n: 1 })).setPulse(true)
+    }
     this.banner(t('cart.banner.built', { label: cfg.label }), cfg.tint)
     this.updateHud()
   }
@@ -600,11 +624,13 @@ export default class CarTRoom extends Phaser.Scene {
   // ---- Waves ----
   private startNextWave(): void {
     if (!this.betweenWaves || this.waveActive) return
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     this.currentWave++
     const w = WAVES[this.currentWave]
     this.spawnQueue = this.buildQueue(w)
     this.spawnInterval = w.interval
-    this.waveSpeed = w.speed
+    this.waveSpeed = w.speed * paceScale(this.launch)
     this.spawnTimer = 0.6
     this.waveActive = true
     this.betweenWaves = false
@@ -995,7 +1021,7 @@ export default class CarTRoom extends Phaser.Scene {
     this.phase = 'done'
     this.outcome = reason
     const marrowFail = reason === 'marrow'
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 604, 292, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add
@@ -1010,17 +1036,17 @@ export default class CarTRoom extends Phaser.Scene {
       )
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 108, w: 210, h: 46, label: t('cart.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 108,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, marrowFail ? t('cart.lose.marrow.leave') : t('cart.lose.crs.leave')),
-    }).setDepth(62)
+      retryLabel: t('cart.btn.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.phase = 'defense'
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, marrowFail ? t('cart.lose.marrow.leave') : t('cart.lose.crs.leave')),
+    })
   }
 
   // ---- helpers ----

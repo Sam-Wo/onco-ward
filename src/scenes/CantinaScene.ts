@@ -26,19 +26,22 @@ const WALK_SPEED = 165 // px/s - an unhurried break-room stroll, not a sprint
 
 // The open floor the doctor may roam - the light-tiled clearing in front of the counter, clear of the
 // tables. Feet are clamped to this box.
-const FLOOR = { minX: 172, maxX: 812, minY: 330, maxY: 452 }
-// The coffee-machine pad: on the floor right at the counter base, directly below the painted espresso
-// machines, so it reads as being AT the machine rather than out in the middle of the floor.
-const COFFEE = { x: 448, y: 314 }
+const FLOOR = { minX: 164, maxX: 796, minY: 304, maxY: 462 }
+// The coffee-machine pad: on the floor right at the counter base, directly below the centered espresso
+// machine in the new orthographic canteen.
+const COFFEE = { x: 452, y: 308 }
 
 export default class CantinaScene extends Phaser.Scene {
   private returnScene = 'DevMenu'
   private returnData: object = {}
 
-  private doctor!: Phaser.GameObjects.Image
+  private doctor!: Phaser.GameObjects.Sprite
+  private doctorShadow!: Phaser.GameObjects.Ellipse
   private doctorScale = 1
   private docDir = false // true when the 128px 4-direction sheet is loaded (use frames, not flipX)
+  private docFace: keyof typeof DIR_IDLE = 'right'
   private bobT = 0
+  private stepSfxT = 0
   private canWalk = false
   private brewed = false
 
@@ -72,6 +75,22 @@ export default class CantinaScene extends Phaser.Scene {
 
     if (this.textures.exists('bg_cantina')) {
       this.add.image(0, 0, 'bg_cantina').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0)
+      // Warm afternoon window glow + floating dust motes
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0xffe4b8, 0.045).setOrigin(0).setDepth(1)
+      for (let i = 0; i < 12; i++) {
+        const mx = Phaser.Math.Between(80, GAME_W - 80)
+        const my = Phaser.Math.Between(80, GAME_H - 90)
+        const mote = this.add.circle(mx, my, Phaser.Math.FloatBetween(1.1, 2.1), 0xfff3d1, Phaser.Math.FloatBetween(0.15, 0.36)).setDepth(11)
+        this.tweens.add({
+          targets: mote,
+          x: mx + Phaser.Math.Between(-24, 28),
+          y: my + Phaser.Math.Between(-18, 16),
+          duration: Phaser.Math.Between(4200, 7200),
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.inOut',
+        })
+      }
     } else {
       this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0)
     }
@@ -92,6 +111,7 @@ export default class CantinaScene extends Phaser.Scene {
   // 128px 4-direction sheet (the current cast) at its facing idle frame; left/right are their own rows,
   // so no flip. Falls back to the legacy single-facing sprite (flipped for facing).
   private placeStatic(key: string, x: number, y: number, faceLeft: boolean): void {
+    this.add.ellipse(x, y - 4, 42, 13, 0x261a12, 0.28).setDepth(4)
     const hasDir = this.textures.exists(`${key}_dir`)
     const tex = hasDir ? `${key}_dir` : this.textures.exists(key) ? key : '__DEFAULT'
     const frame = hasDir ? (faceLeft ? DIR_IDLE.left : DIR_IDLE.right) : 0
@@ -107,15 +127,15 @@ export default class CantinaScene extends Phaser.Scene {
     })
   }
 
-  // The doctor as a walkable figure (a plain image moved by hand in update - the scene needs no
-  // collision, only bounds and a distance check, so it skips the physics body). Feet-origin, so scaling
-  // for the step-bob keeps her planted.
+  // The doctor as a walkable sprite (plays her real 4-direction walk animation, plus a warm ground shadow).
   private spawnDoctor(x: number, y: number): void {
     this.docDir = this.textures.exists('player_dir')
+    this.docFace = 'right'
     const tex = this.docDir ? 'player_dir' : this.textures.exists('player') ? 'player' : '__DEFAULT'
-    this.doctor = this.add.image(x, y, tex, this.docDir ? DIR_IDLE.right : 0).setOrigin(0.5, 1).setDepth(10)
+    this.doctorShadow = this.add.ellipse(x, y - 4, 42, 13, 0x261a12, 0.28).setDepth(9)
+    this.doctor = this.add.sprite(x, y, tex, this.docDir ? DIR_IDLE.right : 0).setOrigin(0.5, 1).setDepth(10)
     this.doctorScale = CHAR_H / this.doctor.height
-    this.doctor.setScale(this.doctorScale).setFlipX(false) // faces right (toward Okafor); dir sheet uses frames, not flip
+    this.doctor.setScale(this.doctorScale).setFlipX(false)
   }
 
   // A glowing amber floor pad + name plate in front of the coffee machine, mirroring the hub's station
@@ -134,18 +154,16 @@ export default class CantinaScene extends Phaser.Scene {
   // The near-pad "Press E" prompt and the one-line steer, both hidden until the break begins.
   private buildOverlays(): void {
     this.prompt = this.add.container(0, 0).setDepth(20).setVisible(false)
-    const pbg = this.add.rectangle(0, 0, this.touch ? 200 : 176, this.touch ? 38 : 28, PAL.ink, 0.95).setStrokeStyle(1, PAL.cream)
-    this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+    const pbg = this.add.rectangle(0, 0, this.touch ? 200 : 188, this.touch ? 38 : 30, 0x261c16, 0.95).setStrokeStyle(1.5, 0xe8c38e)
+    this.promptLabel = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '13px', color: '#f6efe2' }).setOrigin(0.5)
     this.prompt.add([pbg, this.promptLabel])
-    if (this.touch) {
-      pbg.setInteractive()
-      pbg.on('pointerup', () => this.canWalk && this.prompt.visible && this.brew())
-    }
+    pbg.setInteractive({ useHandCursor: true })
+    pbg.on('pointerup', () => this.canWalk && this.prompt.visible && this.brew())
 
-    const msg = this.touch ? t('touch.cantinaHint') : 'Take five - walk to the coffee machine (WASD) and press E' // TODO i18n (desktop line)
+    const msg = this.touch ? t('touch.cantinaHint') : 'Take five - click the coffee machine (or walk over with WASD + E)'
     this.hint = this.add.container(GAME_W / 2, 52).setDepth(30).setVisible(false)
-    const hbg = this.add.rectangle(0, 0, msg.length * 7 + 30, 30, PAL.ink, 0.9).setStrokeStyle(1, PAL.warn)
-    const htx = this.add.text(0, 0, msg, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream) }).setOrigin(0.5)
+    const hbg = this.add.rectangle(0, 0, msg.length * 7 + 30, 30, 0x261c16, 0.92).setStrokeStyle(1.5, PAL.warn)
+    const htx = this.add.text(0, 0, msg, { fontFamily: FONT, fontSize: '13px', color: '#f6efe2' }).setOrigin(0.5)
     this.hint.add([hbg, htx])
   }
 
@@ -228,30 +246,41 @@ export default class CantinaScene extends Phaser.Scene {
       }
       this.doctor.x = Phaser.Math.Clamp(this.doctor.x + dx * step, FLOOR.minX, FLOOR.maxX)
       this.doctor.y = Phaser.Math.Clamp(this.doctor.y + dy * step, FLOOR.minY, FLOOR.maxY)
-      if (this.docDir && tapFace) {
-        this.doctor.setFrame(DIR_IDLE[tapFace])
-      } else if (this.docDir) {
-        if (dx > 0) this.doctor.setFrame(DIR_IDLE.right)
-        else if (dx < 0) this.doctor.setFrame(DIR_IDLE.left)
-        else if (dy > 0) this.doctor.setFrame(DIR_IDLE.down)
-        else if (dy < 0) this.doctor.setFrame(DIR_IDLE.up)
+      this.doctorShadow.setPosition(this.doctor.x, this.doctor.y - 4)
+      this.stepSfxT -= delta
+      if (this.stepSfxT <= 0) {
+        this.stepSfxT = 320
+        Audio.sfx('step')
+      }
+      if (this.docDir) {
+        this.docFace = tapFace ?? (dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up')
+        if (this.anims.exists(`player_walk_${this.docFace}`)) {
+          this.doctor.anims.play(`player_walk_${this.docFace}`, true)
+        } else {
+          this.doctor.setFrame(DIR_IDLE[this.docFace])
+        }
       } else {
         if (dx > 0) this.doctor.setFlipX(false)
         else if (dx < 0) this.doctor.setFlipX(true)
+        this.bobT += delta
+        const s = Math.abs(Math.sin(this.bobT * 0.017))
+        this.doctor.setScale(this.doctorScale, this.doctorScale * (1 - s * 0.03))
       }
-      // A subtle vertical step-bob (feet stay planted thanks to the bottom origin).
-      this.bobT += delta
-      const s = Math.abs(Math.sin(this.bobT * 0.017))
-      this.doctor.setScale(this.doctorScale, this.doctorScale * (1 - s * 0.03))
-    } else if (this.bobT !== 0) {
-      this.bobT = 0
-      this.doctor.setScale(this.doctorScale)
+    } else {
+      if (this.docDir && this.doctor.anims.isPlaying) {
+        this.doctor.anims.stop()
+        this.doctor.setFrame(DIR_IDLE[this.docFace])
+      }
+      if (this.bobT !== 0) {
+        this.bobT = 0
+        this.doctor.setScale(this.doctorScale)
+      }
     }
 
-    // Nearest-station prompt + trigger: walking onto the pad brews; so does pressing E while near it.
+    // Nearest-station prompt + trigger: walking onto the pad brews; so does clicking/pressing E while near it.
     const d = Phaser.Math.Distance.Between(this.doctor.x, this.doctor.y, COFFEE.x, COFFEE.y)
     if (d < 46) {
-      this.promptLabel.setText(this.touch ? t('touch.cantinaPrompt') : 'Press E - brew a coffee') // TODO i18n (desktop line)
+      this.promptLabel.setText(this.touch ? t('touch.cantinaPrompt') : 'Click / E - brew a coffee')
       this.prompt.setPosition(Phaser.Math.Clamp(COFFEE.x, 90, GAME_W - 90), COFFEE.y + 34).setVisible(true)
       if (d < 18 || Phaser.Input.Keyboard.JustDown(this.keyE)) this.brew()
     } else {
@@ -267,9 +296,11 @@ export default class CantinaScene extends Phaser.Scene {
     this.canWalk = false
     this.prompt.setVisible(false)
     this.tweens.add({ targets: this.hint, alpha: 0, duration: 200, onComplete: () => this.hint.setVisible(false) })
-    // settle her, turned to the machine (to her left)
-    if (this.docDir) this.doctor.setScale(this.doctorScale).setFrame(DIR_IDLE.left)
-    else this.doctor.setScale(this.doctorScale).setFlipX(true)
+    // settle her, turned up to face the counter & espresso machine directly ahead of her
+    if (this.docDir) {
+      if (this.doctor.anims.isPlaying) this.doctor.anims.stop()
+      this.doctor.setScale(this.doctorScale).setFrame(DIR_IDLE.up)
+    } else this.doctor.setScale(this.doctorScale).setFlipX(true)
     Audio.sfx('pulse') // the machine thunks on
 
     const cx = COFFEE.x

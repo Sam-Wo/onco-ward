@@ -11,9 +11,9 @@ import Phaser from 'phaser'
 import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
-import { howToCard } from '../ui/howto'
+import { howToCard, coachCallout } from '../ui/howto'
 import { PatientVitals } from '../systems/PatientVitals'
-import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
+import { type LaunchData, isPractice, leaveRoom, exitLabel, paceScale, renderLoseActions } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
 import { Audio } from '../systems/audio'
 import { t, type I18nKey } from '../i18n'
@@ -170,6 +170,7 @@ export default class CheckpointRoom extends Phaser.Scene {
   private resistTotal = 0 // MHC-I-loss survivors banked as sites are cleared
   private totalKilled = 0
   private proceed?: () => void // the next gated action (begin site 1 / advance to next site)
+  private dismissCoach?: () => void
 
   // slash tracking
   private slashing = false
@@ -231,6 +232,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.flareBurden = FLARE_BURDEN_BASE
     this.seekW = W_SEEK
     this.proceed = undefined
+    this.dismissCoach = undefined
     this.taughtInvisible = false
     this.taughtChemo = false
     this.taughtDirect = false
@@ -346,10 +348,11 @@ export default class CheckpointRoom extends Phaser.Scene {
     this.spec = SITES[idx]
     this.clearSite()
 
-    // per-site escalation - the immune system is more revved (and slower to cool) at later sites
-    this.cutCost = CUT_IRAE_BASE + CUT_IRAE_STEP * idx
+    // per-site escalation - scaled gently by General Audience / Calmer Pace
+    const pace = paceScale(this.launch)
+    this.cutCost = (CUT_IRAE_BASE + CUT_IRAE_STEP * idx) * pace
     this.iraeDecay = IRAE_DECAY_BASE - IRAE_DECAY_STEP * idx
-    this.flareBurden = FLARE_BURDEN_BASE + FLARE_BURDEN_STEP * idx
+    this.flareBurden = (FLARE_BURDEN_BASE + FLARE_BURDEN_STEP * idx) * pace
     // hot lesions let the swarm hunt more on its own; cold ones must be herded
     this.seekW = this.spec.temp === 'hot' ? W_SEEK * 3 : this.spec.temp === 'warm' ? W_SEEK * 1.7 : W_SEEK
 
@@ -625,9 +628,10 @@ export default class CheckpointRoom extends Phaser.Scene {
     }
   }
 
-  // A tap near a brake's midpoint also cuts it (precision alternative to slashing).
+  // A tap near a brake's midpoint cuts it; clicking directly on a tumor when T-cells are free drops a chemokine on it!
   private handleClick(x: number, y: number): void {
-    if (!this.cutLocked) {
+    const onTumor = this.freedCount > 0 && this.tumors.some((tu) => tu.alive && Phaser.Math.Distance.Between(x, y, tu.x, tu.y) <= TUM_R + 8)
+    if (!onTumor && !this.cutLocked) {
       let near: Link | null = null
       let best = 22
       for (const link of this.links) {
@@ -643,7 +647,9 @@ export default class CheckpointRoom extends Phaser.Scene {
         return
       }
     }
-    // tapped open field → drop a chemokine here to steer the swarm (you can't command T-cells directly)
+    // tapped a tumor or open field → drop a chemokine here to steer the swarm
+    this.dismissCoach?.()
+    this.dismissCoach = undefined
     this.dropAttractant(x, y)
     if (!this.taughtDirect) {
       this.taughtDirect = true
@@ -670,6 +676,22 @@ export default class CheckpointRoom extends Phaser.Scene {
       tc.freed = true
       tc.link = null
       this.freedCount++
+      if (this.dismissCoach) {
+        this.dismissCoach()
+        this.dismissCoach = undefined
+        const tu = this.tumors.find((x) => x.alive && !x.mhcLoss)
+        if (tu && !this.taughtDirect) {
+          this.dismissCoach = coachCallout(this, {
+            text: 'Step 2: Now click a purple tumor to drop a chemokine and herd freed T-cells onto it!',
+            x: 340,
+            y: 100,
+            ringX: tu.x,
+            ringY: tu.y,
+            ringR: TUM_R + 8,
+            accent: PAL.scrub,
+          })
+        }
+      }
       Audio.sfx('bind')
       tc.sprite.setTint(PAL.nk).setDisplaySize(24, 24)
       this.tweens.add({ targets: tc.glow, alpha: 0.6, duration: 200 })
@@ -784,6 +806,18 @@ export default class CheckpointRoom extends Phaser.Scene {
       this.proceed = undefined
       this.playing = true
       this.banner(t('checkpoint.banner.site', { n: 1, total: SITES.length, name: t(SITES[0].nameKey) }), PAL.scrub)
+      const firstLink = this.links[0]
+      if (firstLink) {
+        this.dismissCoach = coachCallout(this, {
+          text: 'Step 1: Drag across (or click) a red/amber brake line to release a T-cell!',
+          x: 340,
+          y: 100,
+          ringX: (firstLink.t.x + firstLink.tumor.x) / 2,
+          ringY: (firstLink.t.y + firstLink.tumor.y) / 2,
+          ringR: 22,
+          accent: PAL.warn,
+        })
+      }
     }
     howToCard(this, 'checkpoint', () => this.proceed?.())
   }
@@ -1242,7 +1276,8 @@ export default class CheckpointRoom extends Phaser.Scene {
     if (!isPractice(this.launch)) {
       const c = State.case(CASE_ID)
       if (!c.roomsCleared.includes('checkpoint')) c.roomsCleared.push('checkpoint')
-      c.complete = true
+      // Two-act case (KEYNOTE-942 arc): Act 1 clears the inflamed bulk; Act 2 (MelanomaVaccineRoom -> VaccineRoom)
+      // matures on Day 3 to eradicate unrecognized subclones and mark `c.complete = true`.
       c.survivors = this.resistTotal
       State.save()
     }
@@ -1293,7 +1328,7 @@ export default class CheckpointRoom extends Phaser.Scene {
     Audio.sfx('lose')
     this.updateHud()
 
-    this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
+    const scrim = this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.8).setOrigin(0).setDepth(60).setInteractive()
     const cont = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(61)
     const bg = this.add.rectangle(0, 0, 620, 300, PAL.panel).setStrokeStyle(2, PAL.bad)
     const title = this.add.text(0, -116, t('checkpoint.lose.title'), { fontFamily: FONT, fontSize: '21px', color: css(PAL.bad) }).setOrigin(0.5)
@@ -1307,17 +1342,17 @@ export default class CheckpointRoom extends Phaser.Scene {
       .setOrigin(0.5, 0)
     cont.add([bg, title, body])
 
-    new Button(this, { x: GAME_W / 2 - 130, y: GAME_H / 2 + 112, w: 210, h: 46, label: t('checkpoint.btn.retry'), color: PAL.good, textColor: PAL.ink, onClick: () => this.scene.restart(this.launch) }).setDepth(62)
-    new Button(this, {
-      x: GAME_W / 2 + 130,
+    renderLoseActions(this, this.launch, {
       y: GAME_H / 2 + 112,
-      w: 210,
-      h: 46,
-      label: exitLabel(this.launch),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => leaveRoom(this, this.launch, t('checkpoint.lose.leave')),
-    }).setDepth(62)
+      retryLabel: t('checkpoint.btn.retry'),
+      onAssist: () => {
+        scrim.destroy()
+        cont.destroy()
+        this.done = false
+        this.win()
+      },
+      onLeave: () => leaveRoom(this, this.launch, t('checkpoint.lose.leave')),
+    })
   }
 
   // ============================================================= test hooks (headless verification)

@@ -14,9 +14,10 @@ import { t } from '../i18n'
 // scene, which launches the Act-2 game. The bed key lets us drop the player back at that bedside after.
 // The bridge scenes (RebiopsyRoom / SarcomaRecurrenceRoom) that play the relapse workup → act-2 game are
 // now launched from the WARD BED (Hub), not here - re-presenting a relapse just re-admits it to its bed.
-const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', sarcoma_surgery: '6' }
+const RELAPSE_BED: Record<string, string> = { her2_breast: 'P', melanoma_checkpoint: '3', sarcoma_surgery: '6' }
 const RELAPSE_HOOK: Record<string, string> = {
   her2_breast: 'Six weeks on, a new nodule - the rebiopsy now reads HER2-low. Re-present to switch to the ADC.',
+  melanoma_checkpoint: 'Rising ctDNA after anti-PD-1 - three unrecognized subclones survived. Re-present to encode a personalized mRNA neoantigen vaccine.',
   sarcoma_surgery: 'Weeks on, a firm lump at the scar - the sarcoma has recurred in the surgical bed. Re-present for salvage radiotherapy.',
 }
 
@@ -257,7 +258,12 @@ export default class TumorBoard extends Phaser.Scene {
     const lines: DialogLine[] =
       def.id === CASE1_ID
         ? [{ text: t('board.relapse.her2.l1') }, { name: 'Dana R.', text: t('board.relapse.her2.l2'), portrait }]
-        : [{ text: 'Back on the board weeks later - a firm new mass at the old surgical scar.' }, { name: 'Mara T.', text: 'It came back. Tell me straight - what do we do now?', portrait }]
+        : def.id === 'melanoma_checkpoint'
+          ? [
+              { text: 'Follow-up ctDNA ticked upward after checkpoint blockade — tumor-vs-normal sequencing revealed three surviving subclones.' },
+              { name: 'Sofia L.', text: 'You took the brakes off my T-cells last time. How do we teach them to hunt down what’s left?', portrait },
+            ]
+          : [{ text: 'Back on the board weeks later - a firm new mass at the old surgical scar.' }, { name: 'Mara T.', text: 'It came back. Tell me straight - what do we do now?', portrait }]
     new Dialog(this).run(lines, () => this.launchBridge(def), undefined)
   }
 
@@ -368,7 +374,7 @@ export default class TumorBoard extends Phaser.Scene {
     const cy = 274
     panel(this, cx, cy, w, h)
     label(this, cx, cy - 150, '★  Congratulations, Doctor', 24, PAL.good)
-    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - nine cancers, ten treatment modalities.', 13, PAL.cream)
+    label(this, cx, cy - 120, 'You’ve treated every patient on the ward - nine cancers, eleven treatment modalities.', 13, PAL.cream)
     label(this, cx - w / 2 + 30, cy - 92, 'Experience gained across every major arm of modern oncology:', 12, PAL.muted, 0)
 
     const items = [
@@ -377,6 +383,7 @@ export default class TumorBoard extends Phaser.Scene {
       'CAR-T cell therapy',
       'Bispecific engagers (BiTE)',
       'Checkpoint immunotherapy',
+      'Personalized mRNA cancer vaccines',
       'Cytotoxic chemotherapy',
       'Radioligand therapy',
       'Surgical resection',
@@ -655,9 +662,27 @@ export default class TumorBoard extends Phaser.Scene {
   }
 
   private leaveToWard(): void {
-    // If any admitted patient is still waiting for treatment, nudge the player to the bedside.
-    if (CAMPAIGN.some((cd) => caseState(cd.id) === 'act1')) {
-      this.registry.set('hubFlash', 'Patients admitted - head to the Patient Wing to treat them.')
+    // Steer accurately: check if admitted Act-1 patients need a Diagnostics Lab run or Library primer
+    // BEFORE sending the player to the Patient Wing (prevents non-gamers walking to the wrong side of the hospital).
+    const act1 = CAMPAIGN.filter((cd) => caseState(cd.id) === 'act1')
+    if (act1.length > 0) {
+      const labNeed: Record<string, { token: string; label: string }> = {
+        her2_breast: { token: 'ihc', label: "Dana's HER2 slide" },
+        bcell_all: { token: 'flow', label: "Milo's flow cytometry" },
+        cml_tki: { token: 'pcr', label: "Ravi's BCR-ABL PCR" },
+      }
+      const needsLab = act1.filter((cd) => labNeed[cd.id] && !State.case(cd.id).roomsCleared.includes(labNeed[cd.id].token))
+      const needsLib = act1.some((cd) => cd.id === 'melanoma_checkpoint' && !State.hasResearched('checkpoint'))
+      const readyBed = act1.filter((cd) => !needsLab.includes(cd) && !(cd.id === 'melanoma_checkpoint' && needsLib))
+      if (needsLab.length > 0 && readyBed.length === 0) {
+        this.registry.set('hubFlash', `Head left to the Diagnostics Lab first to run ${labNeed[needsLab[0].id].label}.`)
+      } else if (needsLib && readyBed.length === 0) {
+        this.registry.set('hubFlash', 'Read the Checkpoint primer in the Library first, then treat Sofia in the Wing.')
+      } else if (needsLab.length > 0) {
+        this.registry.set('hubFlash', `Admitted - run ${labNeed[needsLab[0].id].label} in the Diagnostics Lab (← left), or treat ${readyBed[0].patient} in the Wing (→).`)
+      } else {
+        this.registry.set('hubFlash', 'Patients admitted - head to the Patient Wing to treat them.')
+      }
     }
     this.cameras.main.fadeOut(180, 0, 0, 0)
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))

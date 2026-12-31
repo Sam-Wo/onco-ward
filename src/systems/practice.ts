@@ -1,6 +1,9 @@
 import Phaser from 'phaser'
+import { GAME_W, PAL } from '../config'
+import { State } from '../state/GameState'
+import { Button } from '../ui/widgets'
 
-// Replayability. A minigame scene runs in one of two modes, chosen by the data passed to its
+// Replayability + Non-gamer safety nets. A minigame scene runs in one of two modes, chosen by the data passed to its
 // create():
 //   • CAMPAIGN (default) - advances progress (writes to the save) and returns to the ward Hub.
 //   • PRACTICE - launched from the Library "simulator" or a completed ward bed; it must NOT touch
@@ -14,9 +17,21 @@ export interface LaunchData {
   returnData?: Record<string, unknown> // data for that scene (e.g. { mode: 'wardA' })
   fromBridge?: boolean // entered via a narrated resistance bridge (RebiopsyRoom) → skip the room's own intro
   caseId?: string // override which campaign case a reused minigame writes to (e.g. RadiationRoom for the sarcoma recurrence)
+  calm?: number // non-gamer mercy tier (incremented when clicking "Retry (calmer pace)")
 }
 
+const roomFails: Record<string, number> = {}
+
 export const isPractice = (data?: LaunchData): boolean => !!data?.practice
+
+// Hazard/pressure multiplier: Attending Mode runs at full clinical pressure (1.0); General Audience
+// runs ~24% gentler out of the box (0.76), and each "Retry (calmer pace)" eases it further so
+// non-gamers can experience the mechanism without getting out-clicked by timers.
+export function paceScale(data?: LaunchData): number {
+  const base = State.difficulty === 'attending' ? 1.0 : 0.76
+  const calm = Math.min(2, data?.calm ?? 0)
+  return base * Math.pow(0.75, calm)
+}
 
 // The label an exit button should use, so practice reads as "Back" not "Return to ward".
 export const exitLabel = (data?: LaunchData): string => (data?.practice ? '‹ Back' : 'Return to ward →')
@@ -32,4 +47,88 @@ export function leaveRoom(scene: Phaser.Scene, data: LaunchData | undefined, cam
       scene.scene.start('Hub')
     }
   })
+}
+
+export interface LoseActionOpts {
+  y: number
+  depth?: number
+  retryLabel?: string
+  onAssist: () => void
+  onLeave: () => void
+}
+
+// Universal non-gamer lifeline on any minigame lose screen:
+//   1. Retry (Calmer Pace) - restarts with gentler timers/toxicity so a second attempt feels noticeably fairer.
+//   2. Dr. Okafor Assists - available in General Audience mode (or after 2 fails in Attending) so a player
+//      never hits a hard progress wall and misses the rest of the story.
+//   3. Return to ward / Back.
+export function renderLoseActions(scene: Phaser.Scene, launch: LaunchData, opts: LoseActionOpts): void {
+  const key = scene.scene.key
+  roomFails[key] = (roomFails[key] ?? 0) + 1
+  const depth = opts.depth ?? 62
+  const showAssist = State.difficulty === 'general' || roomFails[key] >= 2
+  const nextLaunch: LaunchData = { ...launch, calm: (launch.calm ?? 0) + 1 }
+
+  if (showAssist) {
+    new Button(scene, {
+      x: GAME_W / 2 - 196,
+      y: opts.y,
+      w: 186,
+      h: 44,
+      fontSize: 14,
+      label: '↻ Retry (calmer)',
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => scene.scene.restart(nextLaunch),
+    }).setDepth(depth)
+
+    new Button(scene, {
+      x: GAME_W / 2,
+      y: opts.y,
+      w: 188,
+      h: 44,
+      fontSize: 14,
+      label: '★ Okafor assists',
+      color: PAL.warn,
+      textColor: PAL.ink,
+      onClick: () => {
+        roomFails[key] = 0
+        opts.onAssist()
+      },
+    }).setDepth(depth)
+
+    new Button(scene, {
+      x: GAME_W / 2 + 196,
+      y: opts.y,
+      w: 184,
+      h: 44,
+      fontSize: 14,
+      label: exitLabel(launch),
+      color: PAL.scrub,
+      textColor: PAL.ink,
+      onClick: opts.onLeave,
+    }).setDepth(depth)
+  } else {
+    new Button(scene, {
+      x: GAME_W / 2 - 130,
+      y: opts.y,
+      w: 210,
+      h: 46,
+      label: opts.retryLabel ?? '↻ Retry',
+      color: PAL.good,
+      textColor: PAL.ink,
+      onClick: () => scene.scene.restart(nextLaunch),
+    }).setDepth(depth)
+
+    new Button(scene, {
+      x: GAME_W / 2 + 130,
+      y: opts.y,
+      w: 210,
+      h: 46,
+      label: exitLabel(launch),
+      color: PAL.scrub,
+      textColor: PAL.ink,
+      onClick: opts.onLeave,
+    }).setDepth(depth)
+  }
 }

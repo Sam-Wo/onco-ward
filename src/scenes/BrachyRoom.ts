@@ -27,6 +27,7 @@ import { Button, label } from '../ui/widgets'
 import { Audio } from '../systems/audio'
 import { type LaunchData, isPractice, leaveRoom, exitLabel } from '../systems/practice'
 import { addExitHatch } from '../ui/exitHatch'
+import { howToCustom } from '../ui/howto'
 import { State } from '../state/GameState'
 import { t } from '../i18n'
 
@@ -617,54 +618,21 @@ export default class BrachyRoom extends Phaser.Scene {
 
   // ================================================================ self-contained how-to intro
   private showIntro(): void {
-    const objs: Phaser.GameObjects.GameObject[] = []
-    const cw = 648
-    const ch = 372
-    const cx = GAME_W / 2
-    const cy = GAME_H / 2
-    const left = cx - cw / 2
-    const top = cy - ch / 2
-    const pad = 30
-    const x0 = left + pad
-
-    objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg, 0.85).setOrigin(0).setDepth(500).setInteractive())
-    objs.push(this.add.rectangle(cx, cy, cw, ch, PAL.panel).setStrokeStyle(2, PAL.scrub).setDepth(501))
-    objs.push(this.add.text(x0, top + pad, t('brachy.intro.eyebrow'), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) }).setDepth(502))
-    objs.push(
-      this.add
-        .text(x0, top + pad + 20, t('brachy.intro.title'), { fontFamily: FONT, fontSize: '22px', color: css(PAL.scrub), fontStyle: 'bold', wordWrap: { width: cw - pad * 2 } })
-        .setDepth(502),
-    )
-    objs.push(this.add.rectangle(x0, top + pad + 58, 130, 2, PAL.scrub).setOrigin(0).setDepth(502))
-
-    const rows: [string, string][] = [
-      [t('brachy.intro.whyLabel'), t('brachy.intro.why')],
-      [t('brachy.intro.doLabel'), t('brachy.intro.do')],
-      [t('brachy.intro.goalLabel'), t('brachy.intro.goal')],
-    ]
-    let ry = top + pad + 80
-    for (const [lab, body] of rows) {
-      objs.push(this.add.text(x0, ry, lab, { fontFamily: FONT, fontSize: '13px', color: css(PAL.scrub), fontStyle: 'bold' }).setDepth(502))
-      const b = this.add.text(x0 + 56, ry - 1, body, { fontFamily: FONT, fontSize: '13px', color: css(PAL.cream), wordWrap: { width: cw - pad * 2 - 56 }, lineSpacing: 4 }).setDepth(502)
-      objs.push(b)
-      ry += Math.max(b.height, 18) + 12
-    }
-
-    const begin = new Button(this, {
-      x: cx + cw / 2 - 96,
-      y: cy + ch / 2 - 34,
-      w: 152,
-      h: 40,
-      label: t('brachy.btn.begin'),
-      color: PAL.scrub,
-      textColor: PAL.ink,
-      onClick: () => {
-        objs.forEach((o) => o.destroy())
-        begin.destroy()
-        this.start()
+    howToCustom(
+      this,
+      {
+        kicker: t('brachy.intro.eyebrow'),
+        title: t('brachy.intro.title'),
+        accent: PAL.scrub,
+        beginLabel: t('brachy.btn.begin'),
+        rows: [
+          [t('brachy.intro.whyLabel'), t('brachy.intro.why')],
+          [t('brachy.intro.doLabel'), t('brachy.intro.do')],
+          [t('brachy.intro.goalLabel'), t('brachy.intro.goal')],
+        ],
       },
-    })
-    begin.setDepth(503)
+      () => this.start(),
+    )
   }
 
   private start(): void {
