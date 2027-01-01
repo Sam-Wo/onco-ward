@@ -1376,9 +1376,12 @@ export default class Hub extends Phaser.Scene {
       return
     }
     State.reset()
-    this.registry.set('hubMode', 'corridor')
-    this.registry.set('hubFlash', 'New game - all progress cleared. Start at the Tumor Board.')
-    this.scene.start('Hub', { mode: 'corridor' })
+    this.registry.remove('hubMode')
+    this.registry.remove('hubFlash')
+    this.registry.remove('hubReturnDoor')
+    this.registry.remove('hubPendingCase')
+    this.cameras.main.fadeOut(200, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Intro'))
   }
 
   // Map a campaign caseId to its physical ward wing + door pad.
