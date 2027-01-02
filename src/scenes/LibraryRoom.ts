@@ -39,6 +39,7 @@ import { GLOSSARY } from '../data/glossary'
 import { QUIZ } from '../data/quiz'
 import { t, type I18nKey } from '../i18n'
 import { Audio } from '../systems/audio'
+import { Telemetry } from '../systems/telemetry'
 
 interface Card {
   id: string
@@ -378,6 +379,7 @@ const SIMS: Sim[] = [
   { id: 'surgery', scene: 'SurgeryRoom', case: 'sarcoma_surgery', title: 'Surgical resection', sub: 'Clear margins, spare OARs', accent: PAL.good },
   { id: 'radiation', scene: 'RadiationRoom', case: 'pancreatic_rt', title: 'Radiation therapy', sub: 'Cross-fire on the target', accent: PAL.warn },
   { id: 'tki', scene: 'KinaseRoom', case: 'cml_tki', title: 'Tyrosine kinase inhibitor', sub: 'Plug the ATP pocket, switch at T315I', accent: PAL.good },
+  { id: 'sepsis', scene: 'SepsisRoom', case: 'crc_hcc', title: 'Febrile neutropenia', sub: '3 AM Sepsis Six emergency', accent: PAL.bad },
   { id: 'flow', group: 'diagnostic', scene: 'FlowRoom', case: 'bcell_all', title: 'Flow cytometry', sub: 'Gate the CD19+ blasts', accent: PAL.scrub },
   { id: 'pcr', group: 'diagnostic', scene: 'PcrRoom', case: 'cml_tki', title: 'qPCR (BCR-ABL1)', sub: 'Amplify, read the Ct', accent: PAL.antigen },
   { id: 'ihc', group: 'diagnostic', scene: 'IHCRoom', case: 'her2_breast', title: 'IHC (HER2)', sub: 'Stain & score the membrane', accent: PAL.antibody },
@@ -547,6 +549,7 @@ export default class LibraryRoom extends Phaser.Scene {
   private animTiles: Phaser.GameObjects.GameObject[] = []
   private simGroup: SimGroup = 'therapy'
   private simTiles: Phaser.GameObjects.GameObject[] = []
+  private quickPlay = false
   private station?: Station
   private activePanel?: MechPanel
   private panelViewObjs: Phaser.GameObjects.GameObject[] = []
@@ -561,15 +564,18 @@ export default class LibraryRoom extends Phaser.Scene {
     super('LibraryRoom')
   }
 
-  create(): void {
+  create(data?: { quickPlay?: boolean }): void {
+    this.quickPlay = Boolean(data?.quickPlay)
     this.lobbyObjs = []
     this.stationObjs = []
     this.modal = []
     this.modalOpen = false
     this.station = undefined
     this.quizObjs = []
-    this.syncCodex()
-    State.markLibrarySeen() // visiting clears the "new material" badge on the Library door
+    if (!this.quickPlay) {
+      this.syncCodex()
+      State.markLibrarySeen() // visiting clears the "new material" badge on the Library door
+    }
 
     this.cameras.main.fadeIn(180, 0, 0, 0)
     this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.bg).setOrigin(0).setDepth(-20)
@@ -581,21 +587,45 @@ export default class LibraryRoom extends Phaser.Scene {
       y: 512,
       w: 190,
       h: 40,
-      label: '‹ Back to ward',
+      label: this.quickPlay ? t('intro.backToTitle') : '‹ Back to ward',
       color: PAL.panelHi,
       textColor: PAL.cream,
       onClick: () => this.backToWard(),
     }).setDepth(20)
 
-    // ESC steps back one level: panel view → modal → station → ward.
+    if (this.quickPlay) {
+      const hasProgress = Object.values(State.data.cases).some((c) => c.briefingDone || c.complete) || State.data.codex.length > 0
+      new Button(this, {
+        x: GAME_W - 134,
+        y: 512,
+        w: 212,
+        h: 40,
+        label: hasProgress ? t('intro.continue') : t('intro.startStory'),
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => {
+          Telemetry.track('quickplay_to_story')
+          this.cameras.main.fadeOut(180, 0, 0, 0)
+          const coldOpen = !State.hasBeat('day1_open')
+          this.registry.set('hubMode', 'lobby')
+          this.cameras.main.once('camerafadeoutcomplete', () => {
+            if (coldOpen) this.scene.start('Commute')
+            else this.scene.start('Hub', { mode: 'lobby' })
+          })
+        },
+      }).setDepth(20)
+    }
+
+    // ESC steps back one level: panel view → modal → station → ward/title.
     this.input.keyboard!.on('keydown-ESC', () => {
       if (this.activePanel) this.closePanelViewer()
       else if (this.modalOpen) this.closeModal()
-      else if (this.station) this.closeStation()
+      else if (this.station && !this.quickPlay) this.closeStation()
       else this.backToWard()
     })
 
-    this.showLobby()
+    if (this.quickPlay) this.openStation('sim')
+    else this.showLobby()
   }
 
   // Reveal a card once its case is complete (so clearing a case unlocks its mechanism card).
@@ -702,10 +732,21 @@ export default class LibraryRoom extends Phaser.Scene {
 
     const objs: Phaser.GameObjects.GameObject[] = []
     objs.push(this.add.rectangle(0, 0, GAME_W, GAME_H, PAL.ink, 0.6).setOrigin(0).setDepth(-9)) // dim so the UI reads
-    objs.push(label(this, GAME_W / 2, 30, m.head, 18, m.accent).setDepth(5))
     objs.push(
-      new Button(this, { x: 328, y: 512, w: 150, h: 40, label: '‹ Library', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeStation() }).setDepth(20),
+      label(
+        this,
+        GAME_W / 2,
+        30,
+        this.quickPlay ? '⚡ QUICK PLAY - pick any cancer therapy or diagnostic lab to play immediately' : m.head,
+        17,
+        m.accent,
+      ).setDepth(5),
     )
+    if (!this.quickPlay) {
+      objs.push(
+        new Button(this, { x: 328, y: 512, w: 150, h: 40, label: '‹ Library', color: PAL.panelHi, textColor: PAL.cream, onClick: () => this.closeStation() }).setDepth(20),
+      )
+    }
     this.stationObjs = objs
 
     if (kind === 'mech') this.buildMechGrid(objs)
@@ -1340,7 +1381,7 @@ export default class LibraryRoom extends Phaser.Scene {
       const x = marginX + col * (tileW + gapX)
       const y = top + row * (tileH + gapY)
       const cx = x + tileW / 2
-      const unlocked = State.case(sim.case).complete
+      const unlocked = this.quickPlay || State.case(sim.case).complete
 
       if (unlocked) {
         const bg = this.add.rectangle(x, y, tileW, tileH, PAL.panel).setOrigin(0).setDepth(1).setStrokeStyle(2, PAL.line).setInteractive({ useHandCursor: true })
@@ -1754,8 +1795,12 @@ export default class LibraryRoom extends Phaser.Scene {
 
   // Launch a minigame in PRACTICE mode (no campaign save changes); returns here on exit.
   private playScene(sceneKey: string): void {
+    Telemetry.track(this.quickPlay ? 'quickplay_room' : 'sim_room', { room: sceneKey })
+    const retData = this.quickPlay ? { quickPlay: true } : undefined
     this.cameras.main.fadeOut(180, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(sceneKey, { practice: true, returnScene: 'LibraryRoom' }))
+    this.cameras.main.once('camerafadeoutcomplete', () =>
+      this.scene.start(sceneKey, { practice: true, returnScene: 'LibraryRoom', returnData: retData }),
+    )
   }
 
   private closeModal(): void {
@@ -1773,6 +1818,6 @@ export default class LibraryRoom extends Phaser.Scene {
     this.activePanel?.destroy()
     this.activePanel = undefined
     this.cameras.main.fadeOut(180, 0, 0, 0)
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Hub'))
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(this.quickPlay ? 'Intro' : 'Hub'))
   }
 }

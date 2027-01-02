@@ -25,6 +25,11 @@ export const it: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Nuova partita',
   'intro.confirmWipe': 'Conferma - cancellare i dati?',
   'intro.start': '▶ Inizia',
+  'intro.startStory': '▶ Modalità Storia',
+  'intro.quickPlay': '⚡ Gioco rapido',
+  'intro.quickPlayHint': 'Storia: vivi il reparto e 9 pazienti  ·  Gioco rapido: prova subito qualsiasi terapia o laboratorio',
+  'intro.backToTitle': '‹ Schermata iniziale',
+  'commute.skip': 'Salta intro ▸',
   'intro.controls': 'Clicca ovunque (o WASD / frecce + E)  ·  un reparto di oncologia per giocatore singolo',
   'intro.credit': 'creato da PFR  ·  {version}',
 

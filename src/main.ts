@@ -86,6 +86,15 @@ const game = new Phaser.Game({
 // Exposed for debugging / automated smoke tests (jump scenes, inspect state). Harmless in prod.
 ;(globalThis as Record<string, unknown>).__game = game
 Telemetry.init(() => ({ locale: getLocale(), difficulty: State.difficulty }))
+game.events.once(Phaser.Core.Events.READY, () => {
+  for (const s of game.scene.scenes) {
+    s.events.on(Phaser.Scenes.Events.CREATE, () => {
+      const d = (s.sys.settings.data ?? {}) as Record<string, unknown>
+      const hm = game.registry.get('hubMode') as string | undefined
+      Telemetry.trackScene(s.scene.key, d, hm)
+    })
+  }
+})
 
 // Dev-only: backtick (`) opens the DevMenu scene launcher from anywhere. Gated on import.meta.env.DEV,
 // so this listener is dead code in the shipped build (Vite strips the branch). Physical-key check

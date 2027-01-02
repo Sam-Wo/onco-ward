@@ -28,6 +28,11 @@ export const en = {
   'intro.newGame': 'New Game',
   'intro.confirmWipe': 'Confirm - wipe save?',
   'intro.start': '▶ Start',
+  'intro.startStory': '▶ Start Story',
+  'intro.quickPlay': '⚡ Quick Play',
+  'intro.quickPlayHint': 'Story: walk the ward & treat 9 patients  ·  Quick Play: jump straight into any therapy or lab',
+  'intro.backToTitle': '‹ Title screen',
+  'commute.skip': 'Skip intro ▸',
   'intro.controls': 'Click anywhere (or WASD / arrows + E)  ·  a single-player oncology ward',
   'intro.credit': 'made by PFR  ·  {version}',
 

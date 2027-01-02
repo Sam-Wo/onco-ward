@@ -40,6 +40,9 @@ export const exitLabel = (data?: LaunchData): string => (data?.practice ? '‹ B
 // Fade out and return: practice → back to the launcher; campaign → back to the ward (optionally
 // flashing a message, which is ignored in practice).
 export function leaveRoom(scene: Phaser.Scene, data: LaunchData | undefined, campaignFlash?: string): void {
+  if (data?.practice && campaignFlash && (campaignFlash.includes('✓') || /approved|confirmed|detected|remission|spared|cleared/i.test(campaignFlash))) {
+    Telemetry.track('room_clear', { room: scene.scene.key, detail: 'quickplay' })
+  }
   scene.cameras.main.fadeOut(180, 0, 0, 0)
   scene.cameras.main.once('camerafadeoutcomplete', () => {
     if (data?.practice) scene.scene.start(data.returnScene ?? 'Hub', data.returnData)
@@ -66,6 +69,7 @@ export interface LoseActionOpts {
 export function renderLoseActions(scene: Phaser.Scene, launch: LaunchData, opts: LoseActionOpts): void {
   const key = scene.scene.key
   roomFails[key] = (roomFails[key] ?? 0) + 1
+  Telemetry.track('room_lose', { room: key, detail: launch.practice ? 'quickplay' : 'campaign' })
   const depth = opts.depth ?? 62
   const showAssist = State.difficulty === 'general' || roomFails[key] >= 2
   const nextLaunch: LaunchData = { ...launch, calm: (launch.calm ?? 0) + 1 }

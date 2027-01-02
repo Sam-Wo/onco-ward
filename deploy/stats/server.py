@@ -152,7 +152,63 @@ def init_db() -> None:
                 );
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(sessions)").fetchall()}
+            if "is_bot" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0")
+            if "rooms_entered" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN rooms_entered INTEGER NOT NULL DEFAULT 0")
+            if "rooms_cleared" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN rooms_cleared INTEGER NOT NULL DEFAULT 0")
+            if "used_quickplay" not in cols:
+                conn.execute("ALTER TABLE sessions ADD COLUMN used_quickplay INTEGER NOT NULL DEFAULT 0")
+
+            # Flag synthetic 15-min uptime/headless probes that hit www.google.com -> onco-ward.xyz with 0 interaction
+            conn.execute(
+                """
+                UPDATE sessions
+                SET is_bot = 1
+                WHERE referrer_host = 'www.google.com'
+                  AND country = 'US'
+                  AND cases_started = 0
+                  AND rooms_entered = 0
+                  AND is_bot = 0
+                """
+            )
         conn.close()
+
+
+BOT_UA_RE = re.compile(
+    r"HeadlessChrome|Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|UptimeRobot|StatusCake|Lighthouse|PTST|GPTBot|ClaudeBot|PerplexityBot|PetalBot|YandexBot",
+    re.IGNORECASE,
+)
+
+ROOM_CANON = {
+    "mab": "MabRoom",
+    "adc": "AdcRoom",
+    "car_t": "CarTRoom",
+    "cart": "CarTRoom",
+    "bite": "BiteRoom",
+    "checkpoint": "CheckpointRoom",
+    "vaccine": "VaccineRoom",
+    "mrna_vaccine": "VaccineRoom",
+    "chemo": "ChemoRoom",
+    "rlt": "RltRoom",
+    "surgery": "SurgeryRoom",
+    "radiation": "RadiationRoom",
+    "brachy": "BrachyRoom",
+    "kinase": "KinaseRoom",
+    "tki": "KinaseRoom",
+    "TkiRoom": "KinaseRoom",
+    "sepsis": "SepsisRoom",
+    "flow": "FlowRoom",
+    "pcr": "PcrRoom",
+    "ihc": "IHCRoom",
+    "fish": "FishRoom",
+    "pdl1": "PdlRoom",
+    "pdl": "PdlRoom",
+    "ngs": "NgsRoom",
+    "recist": "RecistRoom",
+}
 
 
 def clean_str(val: object, max_len: int = 80) -> str:
@@ -411,7 +467,12 @@ class CollectorHandler(BaseHTTPRequestHandler):
         version = clean_str(data.get("version"), 16)
         case_id = clean_str(data.get("case_id"), 32)
         room = clean_str(data.get("room"), 32)
+        if ev in ("room_enter", "room_clear", "room_lose", "assist_used", "retry_calmer", "quickplay_room", "sim_room") and room:
+            room = ROOM_CANON.get(room, room)
         detail = clean_str(data.get("detail"), 64)
+        ua = self.headers.get("User-Agent", "") or ""
+        is_bot = 1 if (data.get("bot") or BOT_UA_RE.search(ua)) else 0
+        is_qp = 1 if (ev in ("click_quickplay", "quickplay_room") or room == "LibraryRoom:quickplay" or detail == "quickplay") else 0
 
         with DB_LOCK:
             conn = get_conn()
@@ -420,23 +481,30 @@ class CollectorHandler(BaseHTTPRequestHandler):
                     """
                     INSERT INTO sessions (
                         session_id, started_at, day, channel, referrer_host, utm_source, utm_campaign,
-                        host, country, device, locale, difficulty, version, last_seen_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        host, country, device, locale, difficulty, version, is_bot, used_quickplay, last_seen_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(session_id) DO UPDATE SET
                         last_seen_at = excluded.last_seen_at,
                         locale = excluded.locale,
                         difficulty = excluded.difficulty,
+                        used_quickplay = MAX(sessions.used_quickplay, excluded.used_quickplay),
                         country = CASE WHEN sessions.country = '' THEN excluded.country ELSE sessions.country END
                     """,
-                    (sid, ts, day, channel, ref_host, utm_source, utm_campaign, page_host, country, device, locale, difficulty, version, ts),
+                    (sid, ts, day, channel, ref_host, utm_source, utm_campaign, page_host, country, device, locale, difficulty, version, is_bot, is_qp, ts),
                 )
 
-                # Deduplicate case_start / case_complete per session so replays don't inflate completion %
+                # Deduplicate case_start / case_complete / room_clear per session so replays don't inflate funnel %
                 already = False
                 if ev in ("case_start", "case_complete") and case_id:
                     row = conn.execute(
                         "SELECT 1 FROM events WHERE session_id = ? AND event = ? AND case_id = ? LIMIT 1",
                         (sid, ev, case_id),
+                    ).fetchone()
+                    already = row is not None
+                elif ev == "room_clear" and room:
+                    row = conn.execute(
+                        "SELECT 1 FROM events WHERE session_id = ? AND event = 'room_clear' AND room = ? LIMIT 1",
+                        (sid, room),
                     ).fetchone()
                     already = row is not None
 
@@ -449,6 +517,10 @@ class CollectorHandler(BaseHTTPRequestHandler):
                         conn.execute("UPDATE sessions SET cases_started = cases_started + 1 WHERE session_id = ?", (sid,))
                     elif ev == "case_complete":
                         conn.execute("UPDATE sessions SET cases_completed = cases_completed + 1 WHERE session_id = ?", (sid,))
+                    elif ev == "room_enter":
+                        conn.execute("UPDATE sessions SET rooms_entered = rooms_entered + 1 WHERE session_id = ?", (sid,))
+                    elif ev == "room_clear":
+                        conn.execute("UPDATE sessions SET rooms_cleared = rooms_cleared + 1 WHERE session_id = ?", (sid,))
                     elif ev == "assist_used":
                         conn.execute("UPDATE sessions SET assists_used = assists_used + 1 WHERE session_id = ?", (sid,))
             conn.close()
@@ -624,21 +696,26 @@ def build_summary(days: int) -> dict[str, object]:
     with DB_LOCK:
         conn = get_conn()
 
-        total_sessions = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
-        today_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE day = ?", (today_s,)).fetchone()[0]
-        d7_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE day >= ?", (d7,)).fetchone()[0]
-        d30_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE day >= ?", (d30,)).fetchone()[0]
+        bots_filtered = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 1").fetchone()[0]
+        total_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0").fetchone()[0]
+        today_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND day = ?", (today_s,)).fetchone()[0]
+        d7_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND day >= ?", (d7,)).fetchone()[0]
+        d30_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND day >= ?", (d30,)).fetchone()[0]
 
-        engaged_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE cases_completed >= 1").fetchone()[0]
-        total_case_clears = conn.execute("SELECT COALESCE(SUM(cases_completed), 0) FROM sessions").fetchone()[0]
+        engaged_sessions = conn.execute(
+            "SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND (cases_started >= 1 OR rooms_entered >= 1 OR rooms_cleared >= 1 OR cases_completed >= 1)"
+        ).fetchone()[0]
+        total_case_clears = conn.execute("SELECT COALESCE(SUM(cases_completed), 0) FROM sessions WHERE is_bot = 0").fetchone()[0]
+        total_room_clears = conn.execute("SELECT COALESCE(SUM(rooms_cleared), 0) FROM sessions WHERE is_bot = 0").fetchone()[0]
+        quickplay_sessions = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND used_quickplay = 1").fetchone()[0]
 
         cf_totals = conn.execute(
             "SELECT COALESCE(SUM(uniques), 0) AS u, COALESCE(SUM(pageviews), 0) AS pv, MAX(fetched_at) AS last_sync FROM cloudflare_daily"
         ).fetchone()
 
-        # Daily series by channel
+        # Daily series by channel (human sessions only)
         daily_rows = conn.execute(
-            "SELECT day, channel, COUNT(*) AS n FROM sessions WHERE day >= ? GROUP BY day, channel ORDER BY day ASC",
+            "SELECT day, channel, COUNT(*) AS n FROM sessions WHERE is_bot = 0 AND day >= ? GROUP BY day, channel ORDER BY day ASC",
             (since_day,),
         ).fetchall()
 
@@ -647,19 +724,92 @@ def build_summary(days: int) -> dict[str, object]:
             (since_day,),
         ).fetchall()
 
-        # Channel attribution table (all-time)
+        # Channel attribution table (all-time human sessions)
         ch_rows = conn.execute(
             """
             SELECT
                 channel,
                 COUNT(*) AS sessions,
-                SUM(CASE WHEN cases_started >= 1 THEN 1 ELSE 0 END) AS started_any,
-                SUM(CASE WHEN cases_completed >= 1 THEN 1 ELSE 0 END) AS completed_any,
-                ROUND(AVG(cases_completed), 2) AS avg_completed,
+                SUM(CASE WHEN (cases_started >= 1 OR rooms_entered >= 1) THEN 1 ELSE 0 END) AS started_any,
+                SUM(CASE WHEN (rooms_cleared >= 1 OR cases_completed >= 1) THEN 1 ELSE 0 END) AS completed_any,
+                SUM(CASE WHEN used_quickplay = 1 THEN 1 ELSE 0 END) AS quickplay_any,
+                ROUND(AVG(rooms_cleared + cases_completed), 2) AS avg_completed,
                 SUM(CASE WHEN device = 'touch' THEN 1 ELSE 0 END) AS touch_sessions
             FROM sessions
+            WHERE is_bot = 0
             GROUP BY channel
             ORDER BY sessions DESC
+            """
+        ).fetchall()
+
+        # Step-by-step Player Journey & Drop-off Funnel (unique non-bot sessions at each stage)
+        clicked_start = conn.execute(
+            """
+            SELECT COUNT(DISTINCT s.session_id)
+            FROM sessions s
+            LEFT JOIN events e ON e.session_id = s.session_id AND e.event != 'session_start'
+            WHERE s.is_bot = 0 AND (e.id IS NOT NULL OR s.cases_started >= 1 OR s.rooms_entered >= 1)
+            """
+        ).fetchone()[0]
+        commute_seen = conn.execute(
+            "SELECT COUNT(DISTINCT e.session_id) FROM events e JOIN sessions s ON s.session_id = e.session_id WHERE s.is_bot = 0 AND e.event = 'scene_enter' AND e.room = 'Commute'"
+        ).fetchone()[0]
+        commute_skips = conn.execute(
+            "SELECT COUNT(DISTINCT e.session_id) FROM events e JOIN sessions s ON s.session_id = e.session_id WHERE s.is_bot = 0 AND e.event = 'commute_skip'"
+        ).fetchone()[0]
+        reached_ward = conn.execute(
+            """
+            SELECT COUNT(DISTINCT s.session_id)
+            FROM sessions s
+            LEFT JOIN events e ON e.session_id = s.session_id AND e.event = 'scene_enter' AND (e.room LIKE 'Hub:%' OR e.room = 'TumorBoard')
+            WHERE s.is_bot = 0 AND (e.id IS NOT NULL OR s.cases_started >= 1)
+            """
+        ).fetchone()[0]
+        opened_board = conn.execute(
+            """
+            SELECT COUNT(DISTINCT s.session_id)
+            FROM sessions s
+            LEFT JOIN events e ON e.session_id = s.session_id AND e.event = 'scene_enter' AND e.room = 'TumorBoard'
+            WHERE s.is_bot = 0 AND (e.id IS NOT NULL OR s.cases_started >= 1)
+            """
+        ).fetchone()[0]
+        admitted_patient = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND cases_started >= 1").fetchone()[0]
+        entered_minigame = conn.execute(
+            "SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND (rooms_entered >= 1 OR rooms_cleared >= 1 OR cases_completed >= 1)"
+        ).fetchone()[0]
+        cleared_minigame = conn.execute(
+            "SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND (rooms_cleared >= 1 OR cases_completed >= 1)"
+        ).fetchone()[0]
+        completed_case = conn.execute("SELECT COUNT(*) FROM sessions WHERE is_bot = 0 AND cases_completed >= 1").fetchone()[0]
+
+        journey_funnel = [
+            {"stage": "1. Landed on Title Screen", "sessions": total_sessions, "note": f"Filtered {bots_filtered} automated bot pings"},
+            {"stage": "2. Clicked Story or ⚡ Quick Play", "sessions": clicked_start, "note": f"⚡ Quick Play used by {quickplay_sessions} sessions"},
+            {"stage": "3. Reached Hospital Ward / Lobby", "sessions": reached_ward, "note": f"Bike commute seen: {commute_seen} · skipped: {commute_skips}"},
+            {"stage": "4. Opened Tumor Board", "sessions": opened_board, "note": "Clicked into case board"},
+            {"stage": "5. Admitted ≥1 Patient (Workup)", "sessions": admitted_patient, "note": "Completed 4-step clinical briefing"},
+            {"stage": "6. Entered a Lab or Therapy Minigame", "sessions": entered_minigame, "note": "Story bed/lab or ⚡ Quick Play"},
+            {"stage": "7. Cleared ≥1 Lab / Therapy Minigame", "sessions": cleared_minigame, "note": f"{total_room_clears} total minigames cleared"},
+            {"stage": "8. Completed Full Multi-Act Case", "sessions": completed_case, "note": f"{total_case_clears} full cases completed"},
+        ]
+
+        # Per-Minigame Plays / Clears / Losses / Assists
+        mg_rows = conn.execute(
+            """
+            SELECT
+                e.room,
+                SUM(CASE WHEN e.event = 'room_enter' AND e.detail != 'quickplay' THEN 1 ELSE 0 END) AS story_plays,
+                SUM(CASE WHEN e.event = 'room_enter' AND e.detail = 'quickplay' THEN 1 ELSE 0 END) AS quick_plays,
+                SUM(CASE WHEN e.event = 'room_clear' THEN 1 ELSE 0 END) AS clears,
+                SUM(CASE WHEN e.event = 'room_lose' THEN 1 ELSE 0 END) AS losses,
+                SUM(CASE WHEN e.event IN ('assist_used', 'retry_calmer') THEN 1 ELSE 0 END) AS assists
+            FROM events e
+            JOIN sessions s ON s.session_id = e.session_id
+            WHERE s.is_bot = 0
+              AND e.room != ''
+              AND e.event IN ('room_enter', 'room_clear', 'room_lose', 'assist_used', 'retry_calmer')
+            GROUP BY e.room
+            ORDER BY (story_plays + quick_plays + clears) DESC
             """
         ).fetchall()
 
@@ -667,12 +817,13 @@ def build_summary(days: int) -> dict[str, object]:
         funnel_rows = conn.execute(
             """
             SELECT
-                case_id,
-                SUM(CASE WHEN event = 'case_start' THEN 1 ELSE 0 END) AS starts,
-                SUM(CASE WHEN event = 'case_complete' THEN 1 ELSE 0 END) AS completes
-            FROM events
-            WHERE case_id != ''
-            GROUP BY case_id
+                e.case_id,
+                SUM(CASE WHEN e.event = 'case_start' THEN 1 ELSE 0 END) AS starts,
+                SUM(CASE WHEN e.event = 'case_complete' THEN 1 ELSE 0 END) AS completes
+            FROM events e
+            JOIN sessions s ON s.session_id = e.session_id
+            WHERE s.is_bot = 0 AND e.case_id != ''
+            GROUP BY e.case_id
             """
         ).fetchall()
 
@@ -688,13 +839,13 @@ def build_summary(days: int) -> dict[str, object]:
 
         # Countries & Locales
         country_rows = conn.execute(
-            "SELECT country, COUNT(*) AS n FROM sessions WHERE country != '' GROUP BY country ORDER BY n DESC LIMIT 10"
+            "SELECT country, COUNT(*) AS n FROM sessions WHERE is_bot = 0 AND country != '' GROUP BY country ORDER BY n DESC LIMIT 10"
         ).fetchall()
         locale_rows = conn.execute(
-            "SELECT locale, COUNT(*) AS n FROM sessions GROUP BY locale ORDER BY n DESC"
+            "SELECT locale, COUNT(*) AS n FROM sessions WHERE is_bot = 0 GROUP BY locale ORDER BY n DESC"
         ).fetchall()
         mode_rows = conn.execute(
-            "SELECT difficulty, COUNT(*) AS n FROM sessions GROUP BY difficulty ORDER BY n DESC"
+            "SELECT difficulty, COUNT(*) AS n FROM sessions WHERE is_bot = 0 GROUP BY difficulty ORDER BY n DESC"
         ).fetchall()
 
         # Feedback aggregation & recent entries
@@ -714,11 +865,14 @@ def build_summary(days: int) -> dict[str, object]:
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "kpis": {
             "total_sessions": total_sessions,
+            "bots_filtered": bots_filtered,
             "today_sessions": today_sessions,
             "d7_sessions": d7_sessions,
             "d30_sessions": d30_sessions,
             "engaged_sessions": engaged_sessions,
+            "quickplay_sessions": quickplay_sessions,
             "total_case_clears": total_case_clears,
+            "total_room_clears": total_room_clears,
             "cf_uniques_all_time": cf_totals["u"],
             "cf_pageviews_all_time": cf_totals["pv"],
             "cf_last_sync": cf_totals["last_sync"] or "",
@@ -729,6 +883,8 @@ def build_summary(days: int) -> dict[str, object]:
         "daily_sessions": [dict(r) for r in daily_rows],
         "cloudflare_daily": [dict(r) for r in cf_rows],
         "channels": [dict(r) for r in ch_rows],
+        "journey_funnel": journey_funnel,
+        "minigame_stats": [dict(r) for r in mg_rows],
         "case_funnel": [dict(r) for r in funnel_rows],
         "assists": [dict(r) for r in assist_rows],
         "countries": [dict(r) for r in country_rows],

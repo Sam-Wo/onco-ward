@@ -46,12 +46,14 @@ class GameStateStore {
   data: SaveData
   private reportedStart = new Set<string>()
   private reportedComplete = new Set<string>()
+  private reportedRooms = new Set<string>()
 
   constructor() {
     this.data = this.load()
     for (const [id, c] of Object.entries(this.data.cases)) {
       if (c.briefingDone) this.reportedStart.add(id)
       if (c.complete) this.reportedComplete.add(id)
+      for (const r of c.roomsCleared ?? []) this.reportedRooms.add(`${id}:${r}`)
     }
   }
 
@@ -92,6 +94,13 @@ class GameStateStore {
         this.reportedStart.add(id)
         Telemetry.track('case_start', { case_id: id })
       }
+      for (const r of c.roomsCleared ?? []) {
+        const rk = `${id}:${r}`
+        if (!this.reportedRooms.has(rk)) {
+          this.reportedRooms.add(rk)
+          Telemetry.track('room_clear', { case_id: id, room: r, detail: 'campaign' })
+        }
+      }
       if (c.complete && !this.reportedComplete.has(id)) {
         this.reportedComplete.add(id)
         Telemetry.track('case_complete', { case_id: id })
@@ -102,6 +111,7 @@ class GameStateStore {
   reset(): void {
     this.reportedStart.clear()
     this.reportedComplete.clear()
+    this.reportedRooms.clear()
     this.data = freshSave()
     this.save()
   }

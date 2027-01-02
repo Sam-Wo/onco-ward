@@ -4,6 +4,7 @@ import { State } from '../state/GameState'
 import { Button, label } from '../ui/widgets'
 import { isTouch } from '../ui/touch'
 import { Audio } from '../systems/audio'
+import { Telemetry } from '../systems/telemetry'
 import { t, cycleLocale, getLocale, LOCALE_NAMES } from '../i18n'
 
 // Title / load screen (design: set the tone in a few words before the ward). An atmospheric card - 
@@ -72,17 +73,71 @@ export default class Intro extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(2)
 
-    // entry buttons
+    // entry buttons: Story Campaign vs. instant Quick Play (all therapies & diagnostics unlocked for practice)
     const hasProgress = Object.values(State.data.cases).some((c) => c.briefingDone || c.complete) || State.data.codex.length > 0
-    const by = 420
+    const by = 412
     if (hasProgress) {
-      new Button(this, { x: tx - 132, y: by, w: 244, h: 52, label: t('intro.continue'), color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
-      this.newGameBtn = new Button(this, { x: tx + 132, y: by, w: 244, h: 52, label: t('intro.newGame'), color: PAL.panel, textColor: PAL.cream, onClick: () => this.onNewGame() })
+      new Button(this, {
+        x: tx - 198,
+        y: by,
+        w: 184,
+        h: 50,
+        label: t('intro.continue'),
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => {
+          Telemetry.track('click_continue')
+          this.enter()
+        },
+      })
+      new Button(this, {
+        x: tx,
+        y: by,
+        w: 184,
+        h: 50,
+        label: t('intro.quickPlay'),
+        color: PAL.panelHi,
+        textColor: PAL.antigen,
+        onClick: () => this.openQuickPlay(),
+      })
+      this.newGameBtn = new Button(this, {
+        x: tx + 198,
+        y: by,
+        w: 184,
+        h: 50,
+        label: t('intro.newGame'),
+        color: PAL.panel,
+        textColor: PAL.cream,
+        onClick: () => this.onNewGame(),
+      })
     } else {
-      new Button(this, { x: tx, y: by, w: 260, h: 54, label: t('intro.start'), color: PAL.good, textColor: PAL.ink, onClick: () => this.enter() })
+      new Button(this, {
+        x: tx - 134,
+        y: by,
+        w: 248,
+        h: 52,
+        label: t('intro.startStory'),
+        color: PAL.good,
+        textColor: PAL.ink,
+        onClick: () => {
+          Telemetry.track('click_campaign')
+          this.enter()
+        },
+      })
+      new Button(this, {
+        x: tx + 134,
+        y: by,
+        w: 248,
+        h: 52,
+        label: t('intro.quickPlay'),
+        color: PAL.panelHi,
+        textColor: PAL.antigen,
+        onClick: () => this.openQuickPlay(),
+      })
     }
 
-    label(this, tx, GAME_H - 40, t(isTouch() ? 'touch.introControls' : 'intro.controls'), 12, PAL.muted).setDepth(2)
+    label(this, tx, 458, t('intro.quickPlayHint'), 11.5, PAL.antigen).setDepth(2).setAlpha(0.88)
+    label(this, tx, GAME_H - 36, t(isTouch() ? 'touch.introControls' : 'intro.controls'), 11.5, PAL.muted).setDepth(2)
     this.add
       .text(GAME_W - 12, GAME_H - 14, t('intro.credit', { version: VERSION }), { fontFamily: FONT, fontSize: '12px', color: css(PAL.muted) })
       .setOrigin(1, 1)
@@ -161,6 +216,14 @@ export default class Intro extends Phaser.Scene {
     }
     State.reset()
     this.enter()
+  }
+
+  private openQuickPlay(): void {
+    Telemetry.track('click_quickplay')
+    this.cameras.main.fadeOut(180, 0, 0, 0)
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.start('LibraryRoom', { quickPlay: true })
+    })
   }
 
   private enter(): void {

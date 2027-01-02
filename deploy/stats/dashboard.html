@@ -268,7 +268,7 @@
   <main>
     <div class="kpi-grid">
       <div class="card">
-        <div class="kpi-label">Game Sessions (All-Time)</div>
+        <div class="kpi-label">Human Sessions (Bots Filtered)</div>
         <div class="kpi-val" id="kTotal">0</div>
         <div class="kpi-sub" id="kRecent">Today: 0 · 7d: 0 · 30d: 0</div>
       </div>
@@ -278,9 +278,9 @@
         <div class="kpi-sub" id="kCfSub">Connect token to archive &gt;30d history</div>
       </div>
       <div class="card">
-        <div class="kpi-label">Engaged Learners (≥1 Case)</div>
+        <div class="kpi-label">Active Players (Board / Minigame)</div>
         <div class="kpi-val" id="kEngaged">0</div>
-        <div class="kpi-sub" id="kClears">0 total cases treated</div>
+        <div class="kpi-sub" id="kClears">0 minigames · 0 full cases cleared</div>
       </div>
       <div class="card">
         <div class="kpi-label">Player Feedback &amp; Quotes</div>
@@ -310,6 +310,47 @@
     <div class="grid-2">
       <div class="card">
         <div class="section-title">
+          <span>Where Players Go &amp; Drop Off (Onboarding → Gameplay Funnel)</span>
+          <span style="font-size:11.5px;color:var(--muted)" id="botNote">Real players only</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Players</th>
+              <th>% of Landed</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="journeyBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Minigame Plays, Clears &amp; Difficulty (Story + ⚡ Quick Play)</span>
+          <span style="font-size:11.5px;color:var(--muted)">Tracks every lab &amp; therapy room</span>
+        </div>
+        <div style="max-height:290px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Minigame</th>
+                <th>Plays (Story / ⚡)</th>
+                <th>Clears</th>
+                <th>Losses</th>
+                <th>Assists</th>
+              </tr>
+            </thead>
+            <tbody id="minigameBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">
           <span>Channel Impact Comparison (LinkedIn vs HN vs itch.io)</span>
           <span style="font-size:11.5px;color:var(--muted)">Use ?ref=linkedin / ?ref=hn on links</span>
         </div>
@@ -318,9 +359,9 @@
             <tr>
               <th>Channel</th>
               <th>Sessions</th>
-              <th>Started Case</th>
-              <th>Cleared ≥1 Case</th>
-              <th>Avg Cases</th>
+              <th>Engaged</th>
+              <th>Cleared ≥1 Room</th>
+              <th>⚡ Quick</th>
               <th>Mobile %</th>
             </tr>
           </thead>
@@ -436,6 +477,29 @@
       lymphoma_bite: '9. Nadia R. · Lymphoma (BiTE)'
     };
 
+    const ROOM_NAMES = {
+      MabRoom: 'Trastuzumab · HER2 mAb (ADCC)',
+      AdcRoom: 'T-DXd · HER2 ADC (Bystander)',
+      CarTRoom: 'CAR-T Cell Therapy (CD19)',
+      BiteRoom: 'Bispecific Engager (BiTE)',
+      CheckpointRoom: 'Checkpoint Blockade (Melanoma)',
+      VaccineRoom: 'Personalized mRNA Vaccine',
+      ChemoRoom: 'Cytotoxic Chemotherapy (S-phase)',
+      RltRoom: 'Lu-177 Radioligand Therapy',
+      SurgeryRoom: 'Wide Surgical Resection (R0)',
+      RadiationRoom: 'External-Beam Radiotherapy',
+      BrachyRoom: 'Interstitial Brachytherapy',
+      KinaseRoom: 'BCR-ABL TKI (T315I Switch)',
+      SepsisRoom: 'Febrile Neutropenia (Sepsis Six)',
+      IHCRoom: 'Lab · HER2 Immunohistochemistry',
+      FlowRoom: 'Lab · CD19 Flow Cytometry',
+      PcrRoom: 'Lab · BCR-ABL1 qPCR',
+      FishRoom: 'Lab · HER2 FISH',
+      PdlRoom: 'Lab · PD-L1 TPS Scoring',
+      NgsRoom: 'Lab · NGS Variant Calling',
+      RecistRoom: 'Lab · RECIST CT Response'
+    };
+
     document.getElementById('msDay').value = new Date().toISOString().slice(0, 10);
 
     function pillClass(ch) {
@@ -454,6 +518,8 @@
       const d = await res.json();
       renderKpis(d);
       renderChart(d, parseInt(days, 10));
+      renderJourney(d.journey_funnel || [], d.kpis.total_sessions, d.kpis.bots_filtered || 0);
+      renderMinigames(d.minigame_stats || []);
       renderChannels(d.channels);
       renderFunnel(d.case_funnel);
       renderFeedback(d);
@@ -474,7 +540,7 @@
 
       const pct = k.total_sessions > 0 ? Math.round((k.engaged_sessions / k.total_sessions) * 100) : 0;
       document.getElementById('kEngaged').textContent = `${k.engaged_sessions.toLocaleString()} (${pct}%)`;
-      document.getElementById('kClears').textContent = `${k.total_case_clears.toLocaleString()} total cases completed`;
+      document.getElementById('kClears').textContent = `${(k.total_room_clears || 0).toLocaleString()} minigames · ${k.total_case_clears.toLocaleString()} full cases · ${k.quickplay_sessions || 0} ⚡ quick`;
 
       document.getElementById('kFeedback').textContent = k.feedback_total.toLocaleString();
       const posRow = (d.feedback.clicked || []).filter(r => r.clicked.toLowerCase().includes('yes') || r.clicked.toLowerCase().includes('somewhat'));
@@ -579,6 +645,48 @@
       ).join('');
     }
 
+    function renderJourney(rows, total, botsFiltered) {
+      document.getElementById('botNote').textContent = `Excluded ${botsFiltered} synthetic monitor/bot pings`;
+      const tb = document.getElementById('journeyBody');
+      if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="4" style="color:var(--muted)">Waiting for v0.8.5 step events…</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map(r => {
+        const pct = total > 0 ? Math.round((r.sessions / total) * 100) : 0;
+        return `<tr>
+          <td><b>${escapeHtml(r.stage)}</b></td>
+          <td>${r.sessions}</td>
+          <td style="min-width:105px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <span style="font-size:11.5px;color:var(--muted)">${pct}%</span>
+            </div>
+          </td>
+          <td style="font-size:11.5px;color:var(--muted)">${escapeHtml(r.note || '')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderMinigames(rows) {
+      const tb = document.getElementById('minigameBody');
+      if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">Minigame plays &amp; clears appear here as players enter rooms in v0.8.5+.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map(r => {
+        const tot = (r.story_plays || 0) + (r.quick_plays || 0);
+        const nm = ROOM_NAMES[r.room] || r.room;
+        return `<tr>
+          <td>${escapeHtml(nm)}</td>
+          <td><b>${tot}</b> <span style="color:var(--muted);font-size:11.5px">(${r.story_plays || 0} / ⚡${r.quick_plays || 0})</span></td>
+          <td style="color:#7ee2a8"><b>${r.clears || 0}</b></td>
+          <td style="color:${r.losses ? '#ff9494' : 'var(--muted)'}">${r.losses || 0}</td>
+          <td style="color:var(--muted)">${r.assists || 0}</td>
+        </tr>`;
+      }).join('');
+    }
+
     function renderChannels(rows) {
       const tb = document.getElementById('channelBody');
       if (!rows.length) {
@@ -594,7 +702,7 @@
           <td><b>${r.sessions}</b></td>
           <td>${r.started_any} (${startPct}%)</td>
           <td>${r.completed_any} (${compPct}%)</td>
-          <td>${r.avg_completed}</td>
+          <td>${r.quickplay_any || 0}</td>
           <td>${mobPct}%</td>
         </tr>`;
       }).join('');

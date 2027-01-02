@@ -2,7 +2,7 @@
 
 **A narrative oncology game where the drug's mechanism is the game mechanic.** You work a hospital ward, read each case at the tumor board, and treat it by playing how the therapy really works. Then the tumor evolves, and the same weapon stops working.
 
-**[Play it in your browser → onco-ward.xyz](https://onco-ward.xyz)** · free, no install, no account
+**[Play it in your browser → onco-ward.xyz](https://onco-ward.xyz)** · **[Play on itch.io → samwo.itch.io/onco-ward](https://samwo.itch.io/onco-ward)** · free, no install, no account
 
 ![Walking the ward corridor](docs/img/hub_walk.gif)
 

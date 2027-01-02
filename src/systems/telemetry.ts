@@ -30,6 +30,39 @@ interface ContextState {
 
 let ctxGetter: () => ContextState = () => ({ locale: 'en', difficulty: 'general' })
 let started = false
+const seenScenes = new Set<string>()
+
+const MINIGAME_SCENES = new Set([
+  'MabRoom',
+  'AdcRoom',
+  'CarTRoom',
+  'BiteRoom',
+  'CheckpointRoom',
+  'VaccineRoom',
+  'ChemoRoom',
+  'RltRoom',
+  'SurgeryRoom',
+  'RadiationRoom',
+  'BrachyRoom',
+  'KinaseRoom',
+  'TkiRoom',
+  'SepsisRoom',
+  'FlowRoom',
+  'PcrRoom',
+  'IHCRoom',
+  'FishRoom',
+  'PdlRoom',
+  'NgsRoom',
+  'RecistRoom',
+])
+
+function isAutomatedBot(): boolean {
+  if (typeof navigator === 'undefined') return false
+  if (new URLSearchParams(location.search).has('telemetry')) return false
+  if (navigator.webdriver) return true
+  const ua = navigator.userAgent || ''
+  return /HeadlessChrome|Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|UptimeRobot|StatusCake|Lighthouse|PTST/i.test(ua)
+}
 
 function isLocalDev(): boolean {
   const h = location.hostname
@@ -93,7 +126,7 @@ function endpointFor(path: string): string {
 }
 
 function postBeacon(path: string, payload: Record<string, unknown>): void {
-  if (isLocalDev()) return
+  if (isLocalDev() || isAutomatedBot()) return
   const url = endpointFor(path)
   const body = JSON.stringify(payload)
   try {
@@ -133,6 +166,27 @@ export const Telemetry = {
       room: extra?.room ?? '',
       detail: extra?.detail ?? '',
     })
+  },
+
+  trackScene(sceneKey: string, data?: Record<string, unknown>, hubModeFallback?: string): void {
+    if (sceneKey === 'Boot' || sceneKey === 'DevMenu' || sceneKey === 'Intro') return
+    if (MINIGAME_SCENES.has(sceneKey)) {
+      const mode = data?.practice ? 'quickplay' : 'campaign'
+      this.track('room_enter', { room: sceneKey, detail: mode })
+      return
+    }
+    let stage = sceneKey
+    if (sceneKey === 'Hub') {
+      const m = (typeof data?.mode === 'string' && data.mode) || hubModeFallback || 'corridor'
+      stage = `Hub:${m}`
+    } else if (sceneKey === 'LibraryRoom' && data?.quickPlay) {
+      stage = 'LibraryRoom:quickplay'
+    } else if (sceneKey === 'Commute' && data?.mode === 'home') {
+      stage = 'Commute:home'
+    }
+    if (seenScenes.has(stage)) return
+    seenScenes.add(stage)
+    this.track('scene_enter', { room: stage })
   },
 
   async submitFeedback(data: {

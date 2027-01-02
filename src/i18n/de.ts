@@ -26,6 +26,11 @@ export const de: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Neues Spiel',
   'intro.confirmWipe': 'Bestätigen - Spielstand löschen?',
   'intro.start': '▶ Starten',
+  'intro.startStory': '▶ Story starten',
+  'intro.quickPlay': '⚡ Schnellspiel',
+  'intro.quickPlayHint': 'Story: Station & 9 Fälle erleben  ·  Schnellspiel: jede Therapie oder Diagnostik sofort testen',
+  'intro.backToTitle': '‹ Titelbild',
+  'commute.skip': 'Intro überspringen ▸',
   'intro.controls': 'Überall klicken (oder WASD / Pfeile + E)  ·  ein Onkologie-Spiel für einen Spieler',
   'intro.credit': 'erstellt von PFR  ·  {version}',
 

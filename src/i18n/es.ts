@@ -25,6 +25,11 @@ export const es: Partial<Record<I18nKey, string>> = {
   'intro.newGame': 'Nueva partida',
   'intro.confirmWipe': 'Confirmar - ¿borrar la partida?',
   'intro.start': '▶ Empezar',
+  'intro.startStory': '▶ Modo Historia',
+  'intro.quickPlay': '⚡ Juego rápido',
+  'intro.quickPlayHint': 'Historia: recorre la planta y 9 casos  ·  Juego rápido: prueba al instante cualquier terapia o lab',
+  'intro.backToTitle': '‹ Pantalla inicial',
+  'commute.skip': 'Saltar intro ▸',
   'intro.controls': 'Haz clic en cualquier sitio (o WASD / flechas + E)  ·  un juego de oncología para un jugador',
   'intro.credit': 'creado por PFR  ·  {version}',
 

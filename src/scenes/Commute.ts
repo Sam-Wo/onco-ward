@@ -3,6 +3,8 @@ import { PAL, css, FONT, GAME_W, GAME_H } from '../config'
 import { State } from '../state/GameState'
 import { isPractice, LaunchData } from '../systems/practice'
 import { Audio } from '../systems/audio'
+import { Telemetry } from '../systems/telemetry'
+import { Button } from '../ui/widgets'
 import { t } from '../i18n'
 
 // Day-1 cold-open. Two beats:
@@ -72,6 +74,25 @@ export default class Commute extends Phaser.Scene {
     Audio.music(this.home ? 'melancholy' : 'calm') // the ride HOME (epilogue) gets the reflective bed
     this.buildRide()
     this.showTitle()
+    if (!this.home) {
+      const skip = new Button(this, {
+        x: GAME_W - 86,
+        y: GAME_H - 28,
+        w: 140,
+        h: 32,
+        fontSize: 12.5,
+        label: t('commute.skip'),
+        color: PAL.ink,
+        textColor: PAL.cream,
+        onClick: () => {
+          if (this.phase === 'done') return
+          Telemetry.track('commute_skip')
+          this.carTimer?.remove()
+          this.finish()
+        },
+      })
+      skip.setDepth(40)
+    }
     this.time.delayedCall(1400, () => this.spawnCar())
     this.carTimer = this.time.addEvent({ delay: 3000, loop: true, callback: () => this.spawnCar() })
     this.time.delayedCall(3300, () => this.narrate())
